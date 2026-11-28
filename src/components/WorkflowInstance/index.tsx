@@ -102,6 +102,7 @@ function ItemWorkflowInstance({
   }, []);
   const isCurrentLifecycle = (): boolean => mounted.current;
   const actionLock = useRef(false);
+  const detailPanelRef = useRef<HTMLDivElement>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const handledEntry = useRef<string | null>(null);
   const [entryError, setEntryError] = useState("");
@@ -199,6 +200,16 @@ function ItemWorkflowInstance({
   const selectNode = useCallback((nodeId: string) => {
     setSelectedNodeId(nodeId);
     setEntryError("");
+    if (window.matchMedia?.("(max-width: 1279px)").matches) {
+      requestAnimationFrame(() => {
+        detailPanelRef.current?.scrollIntoView?.({
+          behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+            ? "instant"
+            : "smooth",
+          block: "start",
+        });
+      });
+    }
   }, []);
 
   async function runInstanceAction(
@@ -555,7 +566,7 @@ function ItemWorkflowInstance({
         />
       </div>
 
-      <div className="min-w-0 xl:sticky xl:top-0">
+      <div ref={detailPanelRef} className="min-w-0 xl:sticky xl:top-0">
         {selectedNode ? (
           <div>
             <TaskDetailPanel

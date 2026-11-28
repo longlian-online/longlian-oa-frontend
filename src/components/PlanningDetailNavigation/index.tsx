@@ -96,7 +96,7 @@ export default function PlanningDetailNavigation({
   }
 
   return (
-    <nav aria-label="本页目录" className="sticky top-6 self-start border-l pl-4">
+    <nav aria-label="本页目录" className="sticky top-6 hidden self-start border-l pl-4 lg:block">
       <p className="mb-3 text-xs text-muted-foreground">本页目录</p>
       <ul className="flex flex-col gap-1">
         {SECTIONS.map((section) => (

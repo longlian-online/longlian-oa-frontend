@@ -137,24 +137,40 @@ async function click(button: HTMLButtonElement): Promise<void> {
   });
 }
 
+function userMenuTrigger(): HTMLButtonElement {
+  const button = document.querySelector("button[aria-label='打开个人菜单']");
+  if (!(button instanceof HTMLButtonElement)) throw new Error("缺少个人菜单按钮");
+  return button;
+}
+
 test.each([null, "", "  ", "a@example.com"])(
   "邮箱 %j 时菜单只进入个人设置",
   async (email): Promise<void> => {
     currentUser.user = user(email);
     await mount();
-    expect(document.querySelector("a[href='/dashboard/settings']")?.textContent).toContain(
-      "个人设置",
+    await click(userMenuTrigger());
+    await vi.waitFor(() =>
+      expect(document.querySelector("a[href='/dashboard/settings']")?.textContent).toContain(
+        "个人设置",
+      ),
     );
     expect(buttonsNamed("绑定邮箱")).toHaveLength(0);
     expect(buttonsNamed("修改密码")).toHaveLength(0);
     expect(buttonsNamed("修改昵称")).toHaveLength(0);
+    await click(userMenuTrigger());
+    await vi.waitFor(() =>
+      expect(document.querySelector("a[href='/dashboard/settings']")).toBeNull(),
+    );
   },
 );
 
 test("用户资料未返回时仍可进入个人设置", async (): Promise<void> => {
   currentUser.user = null;
   await mount();
-  expect(document.querySelector("a[href='/dashboard/settings']")).not.toBeNull();
+  await click(userMenuTrigger());
+  await vi.waitFor(() =>
+    expect(document.querySelector("a[href='/dashboard/settings']")).not.toBeNull(),
+  );
   expect(buttonsNamed("绑定邮箱")).toHaveLength(0);
 });
 

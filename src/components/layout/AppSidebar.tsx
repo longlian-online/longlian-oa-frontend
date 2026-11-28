@@ -1,3 +1,4 @@
+import { useEffect, useRef, type ReactElement } from "react";
 import { BookOpen, type LucideIcon, Magnet } from "lucide-react";
 import { Link } from "react-router";
 
@@ -165,5 +166,51 @@ export default function AppSidebar() {
         })}
       </nav>
     </aside>
+  );
+}
+
+export function MobileSubNav(): ReactElement | null {
+  const pathname = usePendingPathname();
+  const { role } = useCurrentUser();
+  const items = sidebarItems(pathname, isOrganizationManagerRole(role));
+  const activeRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    activeRef.current?.scrollIntoView?.({ block: "nearest", inline: "center" });
+  }, [pathname]);
+
+  if (items.length === 0) return null;
+
+  return (
+    <nav
+      aria-label="子导航"
+      className="border-border bg-sidebar flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b px-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
+    >
+      {items.map((item) => {
+        const isActive = isSidebarItemActive(pathname, item);
+        const Icon = item.icon;
+
+        return (
+          <Link
+            key={item.to}
+            ref={isActive ? activeRef : undefined}
+            to={item.to}
+            aria-current={isActive ? "page" : undefined}
+            onFocus={() => {
+              if (!isActive) prefetchSidebarTarget(item.to);
+            }}
+            className={cn(
+              "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs whitespace-nowrap transition-colors duration-150",
+              isActive
+                ? "bg-accent-soft font-medium text-accent-soft-foreground"
+                : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+            )}
+          >
+            {Icon && <Icon className="size-3.5 shrink-0" />}
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

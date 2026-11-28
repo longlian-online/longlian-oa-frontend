@@ -68,9 +68,9 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
               {data.list.map((member) => (
                 <li
                   key={member.userId}
-                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_5rem_minmax(10.5rem,12rem)] items-center gap-4 px-4 py-3"
+                  className="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_5rem_minmax(10.5rem,12rem)] sm:gap-y-0"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="col-span-2 flex min-w-0 items-center gap-3 sm:col-span-1">
                     {member.avatarUrl ? (
                       <RemoteImage
                         src={member.avatarUrl}
@@ -97,7 +97,7 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
                       )}
                     </div>
                   </div>
-                  <dl className="px-2 py-2 text-center">
+                  <dl className="px-0 py-0 text-left sm:px-2 sm:py-2 sm:text-center">
                     <dt className="text-xs text-muted-foreground">完成</dt>
                     <dd
                       className={`mt-1 text-lg font-medium leading-none tabular-nums ${
