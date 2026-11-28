@@ -324,7 +324,7 @@ export default function TaskFlowViewer(props: TaskFlowViewerProps) {
         </div>
         <StageTimeline groups={groups} currentStageSort={currentStageSort} />
       </div>
-      <div className="h-[clamp(480px,calc(100svh-21rem),760px)] bg-muted/20">
+      <div className="h-[48svh] min-h-72 bg-muted/20 md:h-[clamp(480px,calc(100svh-21rem),760px)]">
         <ReactFlow<TaskFlowNode, Edge>
           nodes={flowNodes}
           edges={edges}

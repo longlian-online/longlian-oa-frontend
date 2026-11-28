@@ -110,7 +110,7 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
               }
             }}
           >
-            <SelectTrigger className="h-9 w-36 shrink-0 rounded-full border-0 bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 dark:bg-transparent">
+            <SelectTrigger className="h-9 w-32 shrink-0 rounded-full border-0 bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 sm:w-36 dark:bg-transparent">
               <Clock className="mr-1.5 h-3.5 w-3.5" />
               <SelectValue>
                 {timeSortOptions.find(
@@ -132,7 +132,7 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
               if (value) onTypeChange(value);
             }}
           >
-            <SelectTrigger className="h-9 w-36 shrink-0 rounded-full border-0 bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 dark:bg-transparent">
+            <SelectTrigger className="h-9 w-32 shrink-0 rounded-full border-0 bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 sm:w-36 dark:bg-transparent">
               <Filter className="mr-1.5 h-3.5 w-3.5" />
               <SelectValue>
                 {selectedType === "all"
@@ -434,7 +434,7 @@ const ProjectCard = memo(function ProjectCard({
         )}
       </Link>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col p-4">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col p-3 sm:p-4">
         <div className="flex shrink-0 items-start justify-between gap-2">
           <h3
             title={project.title}

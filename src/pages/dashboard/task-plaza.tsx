@@ -253,7 +253,7 @@ export default function TaskPlaza() {
             >
               <SelectTrigger
                 aria-label="排序"
-                className="h-9 w-36 shrink-0 rounded-full border-0 bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 dark:bg-transparent"
+                className="h-9 w-32 shrink-0 rounded-full border-0 bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 sm:w-36 dark:bg-transparent"
               >
                 <ArrowUpDown className="mr-1.5 h-3.5 w-3.5" />
                 <SelectValue>
@@ -353,7 +353,7 @@ export default function TaskPlaza() {
       ) : (
         <>
           <div className="space-y-6">
-            <div className="flex items-center gap-4 border-b pb-3 text-xs font-medium text-muted-foreground">
+            <div className="hidden items-center gap-4 border-b pb-3 text-xs font-medium text-muted-foreground sm:flex">
               <div className="grid min-w-0 flex-1 grid-cols-[1rem_minmax(0,1fr)_5rem_2.5rem] items-center gap-2">
                 <span aria-hidden="true" />
                 <span>作品</span>
@@ -475,10 +475,10 @@ function ProjectGroupSection({
 
   return (
     <section>
-      <div className="flex items-center gap-4 rounded-lg transition-colors hover:bg-muted/50 focus-within:bg-muted/50">
+      <div className="flex items-center gap-2 rounded-lg transition-colors hover:bg-muted/50 focus-within:bg-muted/50 sm:gap-4">
         <button
           type="button"
-          className="group grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)_5rem_2.5rem] items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="group grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[auto_minmax(0,1fr)_5rem_2.5rem]"
           aria-expanded={expanded}
           aria-controls={expanded ? panelId : undefined}
           aria-label={expanded ? `收起${group.title}` : `展开${group.title}`}
@@ -498,7 +498,7 @@ function ProjectGroupSection({
               {group.title}
             </span>
           </span>
-          <span className="min-w-0">
+          <span className="hidden min-w-0 sm:block">
             <Badge variant="outline" className="max-w-full font-normal" title={group.typeName}>
               <span className="truncate">{group.typeName}</span>
             </Badge>

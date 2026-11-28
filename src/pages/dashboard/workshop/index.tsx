@@ -164,89 +164,93 @@ export default function WorkshopPage() {
             </FilterSelectContent>
           </Select>
         </div>
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <div
-              role="group"
-              aria-label="企划类型筛选"
-              className="flex min-w-0 items-center gap-1.5 overflow-x-auto py-1"
-            >
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className={
-                  selectedType === "all"
-                    ? "h-8 shrink-0 rounded-full bg-accent-soft px-3.5 font-medium whitespace-nowrap text-accent-soft-foreground hover:bg-accent-soft"
-                    : "h-8 shrink-0 rounded-full px-3.5 whitespace-nowrap text-muted-foreground hover:text-foreground"
-                }
-                aria-pressed={selectedType === "all"}
-                onClick={() => {
-                  updateView({ type: null, page: 1 });
-                }}
+        <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <div
+                role="group"
+                aria-label="企划类型筛选"
+                className="flex min-w-0 items-center gap-1.5 overflow-x-auto py-1"
               >
-                所有类型
-              </Button>
-              {projectTypes.map((type) => (
                 <Button
-                  key={type.id}
                   type="button"
                   variant="ghost"
                   size="sm"
                   className={
-                    selectedType === type.name
+                    selectedType === "all"
                       ? "h-8 shrink-0 rounded-full bg-accent-soft px-3.5 font-medium whitespace-nowrap text-accent-soft-foreground hover:bg-accent-soft"
                       : "h-8 shrink-0 rounded-full px-3.5 whitespace-nowrap text-muted-foreground hover:text-foreground"
                   }
-                  aria-pressed={selectedType === type.name}
+                  aria-pressed={selectedType === "all"}
                   onClick={() => {
-                    updateView({ type: type.name, page: 1 });
+                    updateView({ type: null, page: 1 });
                   }}
                 >
-                  {type.name}
+                  所有类型
                 </Button>
-              ))}
+                {projectTypes.map((type) => (
+                  <Button
+                    key={type.id}
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className={
+                      selectedType === type.name
+                        ? "h-8 shrink-0 rounded-full bg-accent-soft px-3.5 font-medium whitespace-nowrap text-accent-soft-foreground hover:bg-accent-soft"
+                        : "h-8 shrink-0 rounded-full px-3.5 whitespace-nowrap text-muted-foreground hover:text-foreground"
+                    }
+                    aria-pressed={selectedType === type.name}
+                    onClick={() => {
+                      updateView({ type: type.name, page: 1 });
+                    }}
+                  >
+                    {type.name}
+                  </Button>
+                ))}
+              </div>
             </div>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={
-              isMyCreated
-                ? "h-8 shrink-0 rounded-full bg-accent-soft px-3.5 font-medium whitespace-nowrap text-accent-soft-foreground hover:bg-accent-soft"
-                : "h-8 shrink-0 rounded-full px-3.5 whitespace-nowrap text-muted-foreground hover:text-foreground"
-            }
-            aria-pressed={isMyCreated}
-            onClick={() => {
-              updateView({ mine: isMyCreated ? null : "1", page: 1 });
-            }}
-          >
-            我创建的
-          </Button>
-
-          <div className="relative w-32 shrink-0 sm:w-52 lg:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") handleSearch();
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={
+                isMyCreated
+                  ? "h-8 shrink-0 rounded-full bg-accent-soft px-3.5 font-medium whitespace-nowrap text-accent-soft-foreground hover:bg-accent-soft"
+                  : "h-8 shrink-0 rounded-full px-3.5 whitespace-nowrap text-muted-foreground hover:text-foreground"
+              }
+              aria-pressed={isMyCreated}
+              onClick={() => {
+                updateView({ mine: isMyCreated ? null : "1", page: 1 });
               }}
-              placeholder="搜索企划"
-              aria-label="搜索企划"
-              className="h-9 rounded-full border-border/75 bg-card/70 pl-9 pr-3.5 text-sm transition-colors hover:border-border focus-visible:bg-card dark:bg-card/60"
-            />
+            >
+              我创建的
+            </Button>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-9 shrink-0 rounded-full border-border/80 px-4"
-            onClick={handleSearch}
-          >
-            搜索
-          </Button>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="relative min-w-0 flex-1 sm:w-52 sm:flex-none lg:w-64">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchText}
+                onChange={(event) => setSearchText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") handleSearch();
+                }}
+                placeholder="搜索企划"
+                aria-label="搜索企划"
+                className="h-9 rounded-full border-border/75 bg-card/70 pl-9 pr-3.5 text-sm transition-colors hover:border-border focus-visible:bg-card dark:bg-card/60"
+              />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 shrink-0 rounded-full border-border/80 px-4"
+              onClick={handleSearch}
+            >
+              搜索
+            </Button>
+          </div>
         </div>
 
         {loading ? (

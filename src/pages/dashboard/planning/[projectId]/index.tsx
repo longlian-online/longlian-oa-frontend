@@ -189,7 +189,7 @@ export default function ProjectDetail() {
   return (
     <div
       ref={pageRef}
-      className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)_8rem] items-start gap-8"
+      className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_8rem] lg:gap-8"
     >
       <div className="flex min-w-0 flex-col gap-8">
         <ProjectItemSection
