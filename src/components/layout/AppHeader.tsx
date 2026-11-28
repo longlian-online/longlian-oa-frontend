@@ -1,3 +1,4 @@
+import { Popover } from "@base-ui/react/popover";
 import { useEffect, useState, type ReactElement } from "react";
 import { BookOpen, Check, LogOut, ScrollText, Settings, UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router";
@@ -25,15 +26,10 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTheme } from "@/hooks/useTheme";
 import { clearSession, getSessionSnapshot } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { DASHBOARD_NAV_ITEMS, isPrimaryNavActive } from "./navigation";
 import OrganizationIdentity from "./OrganizationIdentity";
 
 import type { UseOrganizationSwitcherResult } from "@/hooks/useOrganizationSwitcher";
-
-const navigationItems = [
-  { to: "/dashboard/planning", label: "广场" },
-  { to: "/dashboard/workshop", label: "工坊" },
-  { to: "/dashboard/org-admin", label: "管理", adminOnly: true },
-];
 
 const ROLE_LABELS: Record<string, string> = {
   ORG_OWNER: "组织所有者",
@@ -47,11 +43,6 @@ const themeOptions = [
   { value: "pink", label: "Pink" },
 ] as const;
 
-function isSubMenuActive(pathname: string, targetPath: string): boolean {
-  if (targetPath === "/dashboard/planning" && pathname === "/dashboard/task-plaza") return true;
-  return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
-}
-
 interface AppHeaderProps {
   switcher: UseOrganizationSwitcherResult;
   onMore: () => void;
@@ -62,6 +53,7 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
   const navigate = useNavigate();
   const { user, role } = useCurrentUser();
   const { theme, setTheme } = useTheme();
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isJoinOpen, setIsJoinOpen] = useState(false);
   const [isInviteConfirmOpen, setIsInviteConfirmOpen] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
@@ -137,7 +129,7 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
   };
 
   return (
-    <header className="border-border bg-sidebar grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center border-b px-4">
+    <header className="border-border bg-sidebar flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-4">
       <div className="min-w-0">
         <OrganizationIdentity
           switcher={switcher}
@@ -149,114 +141,137 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
         />
       </div>
 
-      <nav aria-label="主导航" className="flex items-center gap-1">
-        {navigationItems
-          .filter((item) => !item.adminOnly || isOrganizationManagerRole(role))
-          .map(({ to, label }) => (
-            <Link
-              key={to}
-              to={to}
-              aria-current={isSubMenuActive(pathname, to) ? "page" : undefined}
-              className={cn(
-                "rounded-full px-3.5 py-1.5 text-sm transition-colors duration-150",
-                isSubMenuActive(pathname, to)
-                  ? "bg-accent-soft font-medium text-accent-soft-foreground"
-                  : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
-              )}
-            >
-              {label}
-            </Link>
-          ))}
+      <nav aria-label="主导航" className="hidden items-center gap-1 md:flex">
+        {DASHBOARD_NAV_ITEMS.filter(
+          (item) => !item.adminOnly || isOrganizationManagerRole(role),
+        ).map(({ to, label }) => (
+          <Link
+            key={to}
+            to={to}
+            aria-current={isPrimaryNavActive(pathname, to) ? "page" : undefined}
+            className={cn(
+              "rounded-full px-3.5 py-1.5 text-sm transition-colors duration-150",
+              isPrimaryNavActive(pathname, to)
+                ? "bg-accent-soft font-medium text-accent-soft-foreground"
+                : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+            )}
+          >
+            {label}
+          </Link>
+        ))}
       </nav>
 
-      <div className="flex items-center justify-end gap-1">
-        <ThemeToggle />
+      <div className="flex shrink-0 items-center justify-end gap-1">
+        <span className="hidden md:inline-flex">
+          <ThemeToggle />
+        </span>
         <NotificationCenter />
-        <div className="group relative ml-1 border-l border-border pl-3">
-          <button
-            type="button"
-            aria-label="打开个人菜单"
-            className="block rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            <Avatar>
-              <AvatarImage src={user?.avatarUrl} alt="" />
-              <AvatarFallback>
-                <UserRound className="h-4 w-4" />
-              </AvatarFallback>
-            </Avatar>
-          </button>
-
-          <div className="pointer-events-none absolute right-0 top-full z-50 w-56 rounded-xl border border-border bg-popover p-2 opacity-0 transition-opacity duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
-            <div className="flex items-center gap-3 px-2 py-2.5">
+        <div className="ml-1 border-l border-border pl-2 md:pl-3">
+          <Popover.Root open={isUserMenuOpen} onOpenChange={setIsUserMenuOpen}>
+            <Popover.Trigger
+              aria-label="打开个人菜单"
+              className="block rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
               <Avatar>
                 <AvatarImage src={user?.avatarUrl} alt="" />
                 <AvatarFallback>
                   <UserRound className="h-4 w-4" />
                 </AvatarFallback>
               </Avatar>
-              <div className="min-w-0">
-                <div className="truncate text-sm font-medium text-foreground">
-                  {user?.nickname || user?.username || "用户"}
-                </div>
-                <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                  {(role ? (ROLE_LABELS[role.toUpperCase()] ?? role) : "") || "平台用户"}
-                </div>
-              </div>
-            </div>
-            <div className="my-1 border-t border-border" />
-            <div className="px-2 py-2">
-              <div className="mb-1.5 text-xs text-muted-foreground">主题</div>
-              <div className="grid grid-cols-3 gap-1">
-                {themeOptions.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className={cn(
-                      "flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-xs transition-colors",
-                      theme === option.value
-                        ? "bg-secondary font-medium text-foreground"
-                        : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                    )}
-                    onClick={() => setTheme(option.value)}
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Positioner
+                side="bottom"
+                align="end"
+                sideOffset={8}
+                collisionPadding={16}
+                className="z-50"
+              >
+                <Popover.Popup
+                  initialFocus={false}
+                  className="w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-2 text-popover-foreground outline-none"
+                >
+                  <div className="flex items-center gap-3 px-2 py-2.5">
+                    <Avatar>
+                      <AvatarImage src={user?.avatarUrl} alt="" />
+                      <AvatarFallback>
+                        <UserRound className="h-4 w-4" />
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium text-foreground">
+                        {user?.nickname || user?.username || "用户"}
+                      </div>
+                      <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {(role ? (ROLE_LABELS[role.toUpperCase()] ?? role) : "") || "平台用户"}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="my-1 border-t border-border" />
+                  <div className="px-2 py-2">
+                    <div className="mb-1.5 text-xs text-muted-foreground">主题</div>
+                    <div className="grid grid-cols-3 gap-1">
+                      {themeOptions.map((option) => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          className={cn(
+                            "flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-xs transition-colors",
+                            theme === option.value
+                              ? "bg-secondary font-medium text-foreground"
+                              : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                          )}
+                          onClick={() => setTheme(option.value)}
+                        >
+                          {theme === option.value && <Check className="h-3 w-3" />}
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <Link
+                    to="/dashboard/settings"
+                    onClick={() => setIsUserMenuOpen(false)}
+                    className="flex w-full items-center justify-start gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
                   >
-                    {theme === option.value && <Check className="h-3 w-3" />}
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <Link
-              to="/dashboard/settings"
-              className="flex w-full items-center justify-start gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
-            >
-              <Settings className="h-4 w-4" />
-              个人设置
-            </Link>
-            <Button
-              variant="ghost"
-              className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground"
-              onClick={() => void navigate("/dashboard/updates")}
-            >
-              <ScrollText className="h-4 w-4" />
-              更新记录
-            </Button>
-            <Link
-              to="/docs/"
-              className="flex w-full items-center justify-start gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
-            >
-              <BookOpen className="h-4 w-4" />
-              使用帮助
-            </Link>
-            <Button
-              variant="ghost"
-              className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground"
-              disabled={isLoggingOut}
-              onClick={handleLogout}
-            >
-              <LogOut className="h-4 w-4" />
-              退出登录
-            </Button>
-          </div>
+                    <Settings className="h-4 w-4" />
+                    个人设置
+                  </Link>
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      setIsUserMenuOpen(false);
+                      void navigate("/dashboard/updates");
+                    }}
+                  >
+                    <ScrollText className="h-4 w-4" />
+                    更新记录
+                  </Button>
+                  <Link
+                    to="/docs/"
+                    onClick={() => setIsUserMenuOpen(false)}
+                    className="flex w-full items-center justify-start gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  >
+                    <BookOpen className="h-4 w-4" />
+                    使用帮助
+                  </Link>
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground"
+                    disabled={isLoggingOut}
+                    onClick={() => {
+                      setIsUserMenuOpen(false);
+                      void handleLogout();
+                    }}
+                  >
+                    <LogOut className="h-4 w-4" />
+                    退出登录
+                  </Button>
+                </Popover.Popup>
+              </Popover.Positioner>
+            </Popover.Portal>
+          </Popover.Root>
         </div>
       </div>
 

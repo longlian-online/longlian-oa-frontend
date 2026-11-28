@@ -91,13 +91,19 @@ export default function PaginationBar({
           onClick={() => onPageChange(normalizedPage - 1)}
           onMouseEnter={() => prefetch(normalizedPage - 1)}
           onFocus={() => prefetch(normalizedPage - 1)}
-          className="h-9 gap-1.5 rounded-full px-3 text-sm font-normal text-muted-foreground hover:text-foreground disabled:opacity-40"
+          className="h-9 gap-1.5 rounded-full px-2 text-sm font-normal text-muted-foreground hover:text-foreground disabled:opacity-40 sm:px-3"
         >
           <ChevronLeft data-icon="inline-start" />
           上一页
         </Button>
 
-        <div className="flex h-9 items-center gap-1">
+        {!isPageFooter && (
+          <span className="px-2 text-xs tabular-nums text-muted-foreground sm:hidden">
+            {normalizedPage} / {totalPages}
+          </span>
+        )}
+
+        <div className="hidden h-9 items-center gap-1 sm:flex">
           {getPaginationItems(normalizedPage, totalPages).map((item, index) =>
             item === "gap" ? (
               <span
@@ -134,7 +140,7 @@ export default function PaginationBar({
           onClick={() => onPageChange(normalizedPage + 1)}
           onMouseEnter={() => prefetch(normalizedPage + 1)}
           onFocus={() => prefetch(normalizedPage + 1)}
-          className="h-9 gap-1.5 rounded-full px-3 text-sm font-normal text-muted-foreground hover:text-foreground disabled:opacity-40"
+          className="h-9 gap-1.5 rounded-full px-2 text-sm font-normal text-muted-foreground hover:text-foreground disabled:opacity-40 sm:px-3"
         >
           下一页
           <ChevronRight data-icon="inline-end" />

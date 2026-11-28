@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
+import { Building2 } from "lucide-react";
 import { Outlet, useLocation } from "react-router";
 import AppBreadcrumb from "./AppBreadcrumb";
 import AppHeader from "./AppHeader";
-import AppSidebar from "./AppSidebar";
+import AppSidebar, { MobileSubNav } from "./AppSidebar";
+import MobileBottomNav from "./MobileBottomNav";
 import PageContainer from "./PageContainer";
 import PageTransition from "./PageTransition";
 import OrganizationSidebar from "@/components/layout/OrganizationSidebar";
 import PageLoading from "@/components/PageLoading";
 import AttachmentPreviewHost from "@/components/AttachmentPreview";
 import ProductReleaseNotice from "@/components/ProductReleaseNotice";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useOrganizationSwitcher } from "@/hooks/useOrganizationSwitcher";
 import { usePageLoadingVisible } from "@/hooks/usePendingPathname";
 import { cn } from "@/lib/utils";
@@ -23,28 +28,39 @@ export default function AppLayout(): ReactElement {
     pathname === "/dashboard/org-admin/create" || pathname === "/dashboard/workshop/create";
   const switcher = useOrganizationSwitcher();
   const [isOrganizationListOpen, setIsOrganizationListOpen] = useState(false);
+  const [isMobileOrgDialogOpen, setIsMobileOrgDialogOpen] = useState(false);
   const isSidebarHidden = isWorkshop && !isOrganizationListOpen;
 
   useEffect(() => {
     setIsOrganizationListOpen(false);
+    setIsMobileOrgDialogOpen(false);
   }, [pathname]);
 
   useEffect(() => {
     if (showPageLoading) mainRef.current?.scrollTo(0, 0);
   }, [showPageLoading]);
 
+  function handleMoreOrganizations(): void {
+    if (window.matchMedia?.("(max-width: 767px)").matches) {
+      setIsMobileOrgDialogOpen(true);
+      return;
+    }
+    setIsOrganizationListOpen(true);
+  }
+
   return (
     <CurrentUserProvider>
       <div className="bg-background flex h-svh flex-col overflow-hidden">
         <ProductReleaseNotice />
         <AttachmentPreviewHost />
-        <AppHeader switcher={switcher} onMore={() => setIsOrganizationListOpen(true)} />
+        <AppHeader switcher={switcher} onMore={handleMoreOrganizations} />
+        <MobileSubNav />
         <div className="flex min-h-0 flex-1 overflow-hidden">
           {/* 宽度立即切换。对 width 做过渡会在收起过程中逐帧重排主区域。 */}
           <div
             aria-hidden={isSidebarHidden}
             className={cn(
-              "h-full shrink-0 overflow-hidden",
+              "hidden h-full shrink-0 overflow-hidden md:block",
               isSidebarHidden ? "pointer-events-none w-0" : "w-56",
             )}
             inert={isSidebarHidden}
@@ -58,7 +74,10 @@ export default function AppLayout(): ReactElement {
               <AppSidebar />
             )}
           </div>
-          <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto px-6 py-6 lg:px-8 lg:py-7">
+          <main
+            ref={mainRef}
+            className="min-w-0 flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-6 lg:px-8 lg:py-7"
+          >
             {showPageLoading ? (
               <PageLoading message="页面加载中..." className="h-full" />
             ) : (
@@ -71,6 +90,67 @@ export default function AppLayout(): ReactElement {
             )}
           </main>
         </div>
+        <MobileBottomNav />
+
+        <Dialog open={isMobileOrgDialogOpen} onOpenChange={setIsMobileOrgDialogOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>切换组织</DialogTitle>
+            </DialogHeader>
+            <div className="max-h-[60svh] space-y-1 overflow-y-auto">
+              {switcher.isLoading ? (
+                <p className="text-muted-foreground px-2 py-3 text-sm">加载中...</p>
+              ) : switcher.error ? (
+                <div className="space-y-2 px-2 py-3">
+                  <p className="text-muted-foreground text-sm">组织列表加载失败</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void switcher.refreshOrganizations()}
+                  >
+                    重试
+                  </Button>
+                </div>
+              ) : switcher.organizations.length === 0 ? (
+                <p className="text-muted-foreground px-2 py-3 text-sm">暂无已加入的组织</p>
+              ) : (
+                switcher.organizations.map((organization) => (
+                  <Button
+                    key={organization.id}
+                    variant="ghost"
+                    className={cn(
+                      "h-auto w-full justify-start gap-2.5 px-2 py-2.5",
+                      organization.id === switcher.currentOrgId &&
+                        "bg-secondary disabled:opacity-100",
+                    )}
+                    disabled={
+                      organization.id === switcher.currentOrgId || switcher.switchingOrgId !== null
+                    }
+                    onClick={async () => {
+                      await switcher.switchOrganization(organization.id);
+                      setIsMobileOrgDialogOpen(false);
+                    }}
+                  >
+                    <Avatar size="sm">
+                      <AvatarImage src={organization.avatarUrl} alt="" />
+                      <AvatarFallback>
+                        {organization.name?.slice(0, 1) || <Building2 className="size-3.5" />}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="min-w-0 flex-1 truncate text-left">{organization.name}</span>
+                    {switcher.switchingOrgId === organization.id ? (
+                      <span className="text-muted-foreground text-xs">切换中...</span>
+                    ) : (
+                      organization.id === switcher.currentOrgId && (
+                        <span className="text-muted-foreground text-xs">当前</span>
+                      )
+                    )}
+                  </Button>
+                ))
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </CurrentUserProvider>
   );
