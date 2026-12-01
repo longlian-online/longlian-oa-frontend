@@ -93,6 +93,11 @@ const orgAdminItems: readonly SidebarItem[] = [
     activePrefixes: ["/dashboard/org-admin/workflows", "/dashboard/org-admin/create"],
   },
   {
+    to: "/dashboard/org-admin/webhooks",
+    label: "Webhook",
+    activePrefixes: ["/dashboard/org-admin/webhooks"],
+  },
+  {
     to: "/dashboard/org-admin/settings",
     label: "组织设置",
     activePrefixes: ["/dashboard/org-admin/settings"],

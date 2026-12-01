@@ -1,0 +1,319 @@
+import { useState, type ReactElement } from "react";
+import { Plus, Webhook } from "lucide-react";
+
+import { ApiError } from "@/api/apiError";
+import {
+  deleteOrgWebhook,
+  rotateOrgWebhookSecret,
+  testOrgWebhook,
+  updateOrgWebhook,
+} from "@/api/orgWebhook";
+import CenteredLoading from "@/components/CenteredLoading";
+import EmptyState from "@/components/EmptyState";
+import ListPageLayout from "@/components/ListPageLayout";
+import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
+import WebhookDeliveriesDialog from "@/components/org-webhook/WebhookDeliveriesDialog";
+import WebhookFormDialog from "@/components/org-webhook/WebhookFormDialog";
+import WebhookSecretDialog, {
+  type RevealedWebhookSecret,
+} from "@/components/org-webhook/WebhookSecretDialog";
+import { $tip } from "@/components/tip";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
+import { useConfirm } from "@/hooks/useConfirm";
+import { formatDate } from "@/lib/format";
+import { ORG_WEBHOOKS_QUERY_KEY, orgWebhooksQuery } from "@/queries/orgWebhook";
+import {
+  WEBHOOK_ALL_EVENT_LABELS,
+  type OrgWebhookEndpointVO,
+  type WebhookEndpointStatus,
+} from "@/types/orgWebhook";
+
+const ENDPOINT_STATUS_META: Record<
+  WebhookEndpointStatus,
+  { label: string; variant: "default" | "secondary" | "destructive" }
+> = {
+  ENABLED: { label: "启用", variant: "default" },
+  DISABLED: { label: "停用", variant: "secondary" },
+  CIRCUIT_OPEN: { label: "连续失败熔断", variant: "destructive" },
+};
+
+function showFailure(error: unknown, fallback: string): void {
+  if (error instanceof ApiError) {
+    error.silence();
+    $tip(error.message, "error");
+  } else {
+    $tip(fallback, "error");
+  }
+}
+
+function OrgWebhooksContent(): ReactElement {
+  const confirm = useConfirm();
+  const endpointsQuery = useApiQuery(orgWebhooksQuery());
+  const endpoints = endpointsQuery.data ?? [];
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingEndpoint, setEditingEndpoint] = useState<OrgWebhookEndpointVO | null>(null);
+  const [revealedSecret, setRevealedSecret] = useState<RevealedWebhookSecret | null>(null);
+  const [logsEndpoint, setLogsEndpoint] = useState<OrgWebhookEndpointVO | null>(null);
+  const [testingId, setTestingId] = useState<string | null>(null);
+
+  const toggleMutation = useApiMutation({
+    mutationFn: (input: { endpoint: OrgWebhookEndpointVO; enabled: boolean }) =>
+      updateOrgWebhook(input.endpoint.id, {
+        name: input.endpoint.name,
+        url: input.endpoint.url,
+        events: input.endpoint.events,
+        enabled: input.enabled,
+      }),
+    invalidate: [ORG_WEBHOOKS_QUERY_KEY],
+  });
+
+  const rotateMutation = useApiMutation({
+    mutationFn: rotateOrgWebhookSecret,
+    invalidate: [ORG_WEBHOOKS_QUERY_KEY],
+  });
+
+  const deleteMutation = useApiMutation({
+    mutationFn: deleteOrgWebhook,
+    invalidate: [ORG_WEBHOOKS_QUERY_KEY],
+  });
+
+  async function handleToggle(endpoint: OrgWebhookEndpointVO, nextEnabled: boolean): Promise<void> {
+    try {
+      await toggleMutation.mutateAsync({ endpoint, enabled: nextEnabled });
+      $tip(nextEnabled ? "已启用端点" : "已停用端点", "success");
+    } catch (error) {
+      showFailure(error, "状态切换失败，请稍后重试");
+    }
+  }
+
+  async function handleRotateSecret(endpoint: OrgWebhookEndpointVO): Promise<void> {
+    const confirmed = await confirm({
+      title: "轮换签名密钥？",
+      description: `轮换后「${endpoint.name}」的旧密钥立即失效，请同步更新接收端配置。`,
+      confirmText: "轮换",
+    });
+    if (!confirmed) return;
+    try {
+      const result = await rotateMutation.mutateAsync(endpoint.id);
+      setRevealedSecret({
+        title: "新签名密钥已生成",
+        endpointName: endpoint.name,
+        secret: result.secret,
+      });
+    } catch (error) {
+      showFailure(error, "轮换失败，请稍后重试");
+    }
+  }
+
+  async function handleDelete(endpoint: OrgWebhookEndpointVO): Promise<void> {
+    const confirmed = await confirm({
+      title: "删除 Webhook 端点？",
+      description: `删除后「${endpoint.name}」将停止接收所有事件推送。`,
+      confirmText: "删除",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
+    try {
+      await deleteMutation.mutateAsync(endpoint.id);
+      $tip("已删除端点", "success");
+    } catch (error) {
+      showFailure(error, "删除失败，请稍后重试");
+    }
+  }
+
+  async function handleTest(endpoint: OrgWebhookEndpointVO): Promise<void> {
+    setTestingId(endpoint.id);
+    try {
+      const result = await testOrgWebhook(endpoint.id);
+      if (result.success) {
+        $tip(
+          `测试成功 · HTTP ${result.httpStatus ?? 200}${result.durationMs !== null ? ` (${result.durationMs} ms)` : ""}`,
+          "success",
+        );
+      } else {
+        $tip(`测试失败：${result.errorMessage ?? `HTTP ${result.httpStatus ?? "-"}`}`, "error");
+      }
+    } catch (error) {
+      showFailure(error, "测试请求失败，请稍后重试");
+    } finally {
+      setTestingId(null);
+    }
+  }
+
+  return (
+    <ListPageLayout className="gap-4">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-xl font-semibold text-foreground">Webhook</h1>
+        <Button
+          onClick={() => {
+            setEditingEndpoint(null);
+            setFormOpen(true);
+          }}
+        >
+          <Plus aria-hidden="true" />
+          新建端点
+        </Button>
+      </div>
+
+      {endpointsQuery.isError && !endpointsQuery.data ? (
+        <Button variant="outline" className="w-fit" onClick={() => void endpointsQuery.refetch()}>
+          加载失败，重试
+        </Button>
+      ) : endpointsQuery.isLoading ? (
+        <CenteredLoading message="正在加载 Webhook 端点..." />
+      ) : endpoints.length === 0 ? (
+        <EmptyState
+          icon={<Webhook className="size-5 text-muted-foreground" />}
+          title="暂无 Webhook 端点"
+          description="创建组织级 Webhook 端点后，系统将在任务、企划或治理事件发生时异步推送通知。"
+        />
+      ) : (
+        <div className="overflow-x-auto rounded-xl border bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>名称</TableHead>
+                <TableHead>投递地址</TableHead>
+                <TableHead>订阅事件</TableHead>
+                <TableHead>状态</TableHead>
+                <TableHead>最近投递</TableHead>
+                <TableHead className="text-right">操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {endpoints.map((endpoint) => {
+                const statusMeta = ENDPOINT_STATUS_META[endpoint.status];
+                const isEnabled = endpoint.status === "ENABLED";
+                return (
+                  <TableRow key={endpoint.id}>
+                    <TableCell className="font-medium">{endpoint.name}</TableCell>
+                    <TableCell className="max-w-60 truncate font-mono text-xs text-muted-foreground">
+                      {endpoint.url}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex max-w-64 flex-wrap gap-1">
+                        {endpoint.events.slice(0, 3).map((eventType) => (
+                          <Badge key={eventType} variant="outline" className="text-xs">
+                            {WEBHOOK_ALL_EVENT_LABELS[eventType] ?? eventType}
+                          </Badge>
+                        ))}
+                        {endpoint.events.length > 3 ? (
+                          <Badge variant="outline" className="text-xs">
+                            +{endpoint.events.length - 3}
+                          </Badge>
+                        ) : null}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={isEnabled}
+                          disabled={toggleMutation.isPending}
+                          aria-label={`切换 ${endpoint.name} 启用状态`}
+                          onCheckedChange={(checked) => void handleToggle(endpoint, checked)}
+                        />
+                        <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {endpoint.lastDeliveredAt
+                        ? `${endpoint.lastStatusCode ?? "-"} · ${formatDate(endpoint.lastDeliveredAt)}`
+                        : "暂无"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={testingId === endpoint.id}
+                          onClick={() => void handleTest(endpoint)}
+                        >
+                          {testingId === endpoint.id ? "测试中..." : "测试"}
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => setLogsEndpoint(endpoint)}>
+                          日志
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setEditingEndpoint(endpoint);
+                            setFormOpen(true);
+                          }}
+                        >
+                          编辑
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={rotateMutation.isPending}
+                          onClick={() => void handleRotateSecret(endpoint)}
+                        >
+                          轮换密钥
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive hover:text-destructive"
+                          disabled={deleteMutation.isPending}
+                          onClick={() => void handleDelete(endpoint)}
+                        >
+                          删除
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      <WebhookFormDialog
+        key={editingEndpoint ? `edit-${editingEndpoint.id}` : formOpen ? "create" : "closed"}
+        open={formOpen}
+        editingEndpoint={editingEndpoint}
+        onClose={() => {
+          setFormOpen(false);
+          setEditingEndpoint(null);
+        }}
+        onCreatedSecret={(name, secret) =>
+          setRevealedSecret({
+            title: "Webhook 端点已创建",
+            endpointName: name,
+            secret,
+          })
+        }
+      />
+
+      <WebhookSecretDialog secretInfo={revealedSecret} onClose={() => setRevealedSecret(null)} />
+
+      <WebhookDeliveriesDialog
+        key={logsEndpoint?.id ?? "none"}
+        endpoint={logsEndpoint}
+        onClose={() => setLogsEndpoint(null)}
+      />
+    </ListPageLayout>
+  );
+}
+
+export default function OrgAdminWebhooksPage(): ReactElement {
+  return (
+    <OrganizationAdminGuard>
+      <OrgWebhooksContent />
+    </OrganizationAdminGuard>
+  );
+}
