@@ -6,7 +6,7 @@ import * as z from "zod";
 
 import { useApiMutation } from "@/hooks/queries/useApiQuery";
 import { resetPassword, sendVerificationCode } from "@/api/auth";
-import { newPasswordSchema } from "@/lib/password";
+import { NEW_PASSWORD_HINT, newPasswordSchema } from "@/lib/password";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
