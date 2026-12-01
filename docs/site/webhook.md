@@ -5,13 +5,16 @@ icon: Webhook
 
 组织级 Webhook 会在任务流转、企划与项目变更、组织治理等事件发生时，向你配置的 HTTPS 地址异步推送 JSON 事件，避免机器人或自动化脚本高频轮询 `/open/v1` 接口。
 
-## 配置端点
+## 使用说明与联调流程
 
-只有组织所有者或组织管理员可以管理 Webhook：
+只有组织所有者或组织管理员可以管理 Webhook，推荐按以下步骤完成配置与联调：
 
-1. 打开组织管理下的 [Webhook](/dashboard/org-admin/webhooks)，点击「新建端点」。
-2. 填写端点名称、投递地址，并勾选需要订阅的事件（或勾选「全部事件 (`*`)」）。
-3. 创建后完整签名密钥（`whsec_` 前缀）**只展示这一次**，立即复制保存。
+1. **创建端点并保存密钥**：打开组织管理下的 [Webhook](/dashboard/org-admin/webhooks)，点击「新建端点」，填写名称、HTTPS 投递地址并勾选订阅事件（或勾选 `全部事件 (*)`）。创建成功后，完整签名密钥（`whsec_` 前缀）**只展示这一次**，请立即复制并配置到你的接收服务中。
+2. **先用 Ping 验证连通性**：先不要直接跑业务流程，在端点列表点击**「测试」**发送一条 `webhook.ping` 事件，确认接收端能正常收到 `POST` 请求、返回 HTTP `2xx`，且 `X-Longlian-Signature` 验签逻辑通过。
+3. **触发真实业务事件**：连通性通过后，再在系统中执行新建企划、接取或提交任务等操作，观察对应业务事件是否按预期到达并处理。
+4. **反复调试与重放**：
+   - **失败/跳过记录重放**：打开该端点的**「日志」**，对于状态为「投递失败」或「已跳过」的记录，修复接收端后可直接点击**「重放」**，系统会重新将其加入投递队列。
+   - **复制请求体手动调试**：如果需要对某条事件反复测试（包括已经投递成功的记录），可在「日志」中点击**「详情」**展开并复制完整的 `Payload` JSON，自行构造 `POST` 请求（按下方协议计算 `X-Longlian-Timestamp` 与 `X-Longlian-Signature`）向本地或测试接收端重复发送。
 
 > 每个组织最多配置 10 个 Webhook 端点。
 
@@ -19,23 +22,6 @@ icon: Webhook
 
 - 仅支持 `https://` 协议与默认 `443` 端口，不允许携带 `user:pass@` 用户信息。
 - 投递时不跟随 HTTP 重定向，且会在投递前解析域名全部 IP，拒绝本地、内网（RFC 1918）、链路本地（云元数据）、CGNAT 等保留地址。
-
-## 订阅事件目录
-
-| 分类       | 事件类型              | 说明                               |
-| ---------- | --------------------- | ---------------------------------- |
-| 全部       | `*`                   | 订阅以下全部业务事件               |
-| 连通性测试 | `webhook.ping`        | 点击「测试」按钮时同步触发         |
-| 任务流转   | `task.claimed`        | 任务被接取                         |
-| 任务流转   | `task.unlocked`       | 前置并行组完成，后续节点解锁       |
-| 任务流转   | `task.submitted`      | 产生有效提交（含普通提交与代提交） |
-| 任务流转   | `task.rejected`       | 任务被打回                         |
-| 任务流转   | `task.abandoned`      | 接取人放弃任务                     |
-| 企划与项目 | `project.created`     | 新建企划                           |
-| 企划与项目 | `item.created`        | 新建项目                           |
-| 企划与项目 | `item.completed`      | 项目完成                           |
-| 组织治理   | `member.join_applied` | 提交入组申请                       |
-| 组织治理   | `deletion.requested`  | 提交企划/项目删除申请              |
 
 ## 投递协议与签名验证
 
@@ -50,43 +36,234 @@ icon: Webhook
 
 验证签名时必须使用**原始请求体字符串/字节流**拼接 `{timestamp}.{rawJsonBody}` 计算 HMAC，不要先反序列化 JSON 再重新序列化；建议同时校验 `X-Longlian-Timestamp` 与当前时间的偏差以防重放。
 
-### 事件信封示例
+## 通用事件信封与公共对象
+
+所有 Webhook 请求体均采用统一信封结构：
 
 ```json
 {
-  "eventId": "evt_1894321098765432100",
+  "eventId": "evt_2127762292711837697",
   "eventType": "task.submitted",
-  "occurredAt": "2026-12-01 20:15:00",
-  "orgId": "10001",
+  "occurredAt": "2026-12-01 21:50:37",
+  "orgId": "2127762278124048386",
   "actor": {
-    "userId": "20005",
+    "userId": "2127762278082105345",
     "nickname": "小王"
   },
-  "data": {
-    "project": {
-      "id": "30001",
-      "title": "某漫画汉化",
-      "coverUrl": "https://cos.example.com/...?sign=...",
-      "coverUrlExpireAt": "2026-12-08 20:15:00"
-    },
-    "item": { "id": "40002", "title": "第 12 话" },
-    "taskInstanceId": "50008",
-    "nodeName": "翻译",
-    "revision": 3,
-    "submissionId": "60012",
-    "versionNo": 2,
-    "isProxySubmit": false
-  }
+  "data": {}
 }
 ```
 
-- 所有 ID 字段统一以字符串返回，避免前端或脚本解析 64 位整数时丢失精度。
-- 企划 `coverUrl` 为投递时实时签发的 **7 天**有效期预签名链接（无封面时为 `null`）。
-- 如需进一步拉取任务提交表单详情或附件链接，可配合 [接入开放接口](/docs/openapi) 回查 `/open/v1/**`。
+- **外层字段**：
+  - `eventId`：事件唯一标识（`evt_` 前缀；Ping 测试为 `evt_ping_` 前缀）。
+  - `eventType`：事件类型标识。
+  - `occurredAt`：事件发生时间（`yyyy-MM-dd HH:mm:ss`）。
+  - `orgId`：所属组织 ID（字符串）。
+  - `actor`：触发人 `{ userId, nickname }`；系统触发或外部匿名注册（如 `member.join_applied`）时为 `null`，Ping 事件仅含 `userId`。
+  - `data`：各事件的业务载荷（见下文）。
+- **公共摘要对象**：
+  - `project`：`{ id, title, coverUrl, coverUrlExpireAt }`。`coverUrl` 为投递时实时签发的 **7 天**有效期预签名链接（无封面时为 `null`），`coverUrlExpireAt` 为过期时间（`yyyy-MM-dd HH:mm:ss`）。
+  - `item`：`{ id, title }`。
+  - 所有 ID 字段统一以字符串返回，避免 64 位整数在 JS/TS 等环境中丢失精度。如需进一步读取表单字段或附件链接，可配合 [接入开放接口](/docs/openapi) 回查 `/open/v1/**`。
 
-## 失败重试、熔断与日志重放
+## 各事件 `data` 结构详解
+
+### 1. 连通性测试：`webhook.ping`
+
+点击端点「测试」按钮时同步触发。
+
+```json
+{
+  "endpointId": "2127762279164235778",
+  "message": "pong"
+}
+```
+
+### 2. 新建企划：`project.created`
+
+```json
+{
+  "projectId": "2127762282834251777",
+  "title": "某漫画汉化",
+  "coverUrl": "https://cos.example.com/...?sign=...",
+  "coverUrlExpireAt": "2026-12-08 21:50:40",
+  "projectType": { "id": "2127762280141508609", "name": "漫画" },
+  "creator": { "userId": "2127762278082105345", "nickname": "小王" }
+}
+```
+
+### 3. 新建项目：`item.created`
+
+```json
+{
+  "project": {
+    "id": "2127762282834251777",
+    "title": "某漫画汉化",
+    "coverUrl": "https://cos.example.com/...?sign=...",
+    "coverUrlExpireAt": "2026-12-08 21:50:40"
+  },
+  "itemId": "2127762284465836034",
+  "title": "第 1 话",
+  "taskTemplate": { "id": "2127762280816791553", "name": "漫画标准流程" },
+  "creator": { "userId": "2127762278082105345", "nickname": "小王" }
+}
+```
+
+### 4. 项目完成：`item.completed`
+
+当项目内全部任务完成或项目被标记为完成时触发。
+
+```json
+{
+  "project": {
+    "id": "2127762282834251777",
+    "title": "某漫画汉化",
+    "coverUrl": "https://cos.example.com/...?sign=...",
+    "coverUrlExpireAt": "2026-12-08 21:50:40"
+  },
+  "item": { "id": "2127762284465836034", "title": "第 1 话" },
+  "completedAt": "2026-12-01 21:50:37"
+}
+```
+
+### 5. 任务接取：`task.claimed`
+
+```json
+{
+  "project": {
+    "id": "2127762282834251777",
+    "title": "某漫画汉化",
+    "coverUrl": "https://cos.example.com/...?sign=...",
+    "coverUrlExpireAt": "2026-12-08 21:50:40"
+  },
+  "item": { "id": "2127762284465836034", "title": "第 1 话" },
+  "taskInstanceId": "2127762284889460738",
+  "nodeName": "翻译",
+  "revision": 1,
+  "assignee": { "userId": "2127762278082105345", "nickname": "小王" }
+}
+```
+
+### 6. 任务放弃：`task.abandoned`
+
+```json
+{
+  "project": {
+    "id": "2127762282834251777",
+    "title": "某漫画汉化",
+    "coverUrl": "https://cos.example.com/...?sign=...",
+    "coverUrlExpireAt": "2026-12-08 21:50:40"
+  },
+  "item": { "id": "2127762284465836034", "title": "第 1 话" },
+  "taskInstanceId": "2127762284889460738",
+  "nodeName": "翻译",
+  "revision": 2,
+  "previousAssignee": { "userId": "2127762278082105345", "nickname": "小王" }
+}
+```
+
+### 7. 任务提交：`task.submitted`
+
+普通提交与代提交都会触发，通过 `isProxySubmit` 区分。
+
+```json
+{
+  "project": {
+    "id": "2127762282834251777",
+    "title": "某漫画汉化",
+    "coverUrl": "https://cos.example.com/...?sign=...",
+    "coverUrlExpireAt": "2026-12-08 21:50:40"
+  },
+  "item": { "id": "2127762284465836034", "title": "第 1 话" },
+  "taskInstanceId": "2127762284889460738",
+  "nodeName": "翻译",
+  "revision": 4,
+  "submissionId": "2127762289192816641",
+  "isProxySubmit": false
+}
+```
+
+### 8. 任务解锁：`task.unlocked`
+
+当前置并行组全部完成、后续阶段的节点解锁时触发，`tasks` 为本次解锁的任务列表（未指派固定负责人时 `assignee` 为 `null`）。
+
+```json
+{
+  "project": {
+    "id": "2127762282834251777",
+    "title": "某漫画汉化",
+    "coverUrl": "https://cos.example.com/...?sign=...",
+    "coverUrlExpireAt": "2026-12-08 21:50:40"
+  },
+  "item": { "id": "2127762284465836034", "title": "第 1 话" },
+  "tasks": [
+    {
+      "taskInstanceId": "2127762284964958210",
+      "nodeName": "校对",
+      "assignee": null
+    }
+  ],
+  "unlockedAt": "2026-12-01 21:50:36"
+}
+```
+
+### 9. 任务打回：`task.rejected`
+
+```json
+{
+  "project": {
+    "id": "2127762282834251777",
+    "title": "某漫画汉化",
+    "coverUrl": "https://cos.example.com/...?sign=...",
+    "coverUrlExpireAt": "2026-12-08 21:50:40"
+  },
+  "item": { "id": "2127762284465836034", "title": "第 1 话" },
+  "taskInstanceId": "2127762284889460738",
+  "nodeName": "翻译",
+  "revision": 5,
+  "assignee": { "userId": "2127762278082105345", "nickname": "小王" },
+  "submissionId": "2127762289192816641",
+  "reviewComment": "请核对第 3 页人名译法"
+}
+```
+
+### 10. 入组申请：`member.join_applied`
+
+通过组织邀请码提交注册入组或已登录用户申请加入组织时触发；`applicationType` 为 `"register"` 或 `"join"`。
+
+```json
+{
+  "applicationId": "2127762302371319810",
+  "applicationType": "register",
+  "username": "new_member",
+  "nickname": "新成员"
+}
+```
+
+### 11. 删除申请：`deletion.requested`
+
+提交企划或项目删除申请时触发；`targetType` 为 `"project"` 或 `"item"`。
+
+```json
+{
+  "requestId": "2127762296524460034",
+  "targetType": "item",
+  "targetId": "2127762284465836034",
+  "project": {
+    "id": "2127762282834251777",
+    "title": "某漫画汉化",
+    "coverUrl": "https://cos.example.com/...?sign=...",
+    "coverUrlExpireAt": "2026-12-08 21:50:40"
+  },
+  "targetTitle": "第 1 话",
+  "reason": "重复创建",
+  "requester": { "userId": "2127762278082105345", "nickname": "小王" }
+}
+```
+
+## 失败重试、熔断与轮换密钥
 
 - **成功判定**：接收端返回 HTTP `2xx` 视为投递成功。
 - **退避重试**：遇到网络超时或 HTTP `408` / `429` / `5xx`，系统按 `1 分钟 → 5 分钟 → 15 分钟 → 60 分钟 → 3 小时 → 6 小时...` 退避重试，最长持续 7 天；其他 `4xx` 响应或 SSRF 拦截会直接停止重试并标记为失败。
 - **自动熔断**：端点连续失败超过 7 天且期间无成功记录时，状态会变为「连续失败熔断」并暂停新事件入队；排查恢复后在列表中重新启用即可。
-- **轮换密钥与重放**：轮换密钥会立即使旧密钥失效；在端点的「日志」中可按状态或事件类型筛选投递记录，展开查看请求 Payload 与响应摘要，并对失败或跳过的记录点击「重放」。
+- **轮换密钥**：轮换密钥会立即使旧密钥失效，请同步更新接收端配置。
