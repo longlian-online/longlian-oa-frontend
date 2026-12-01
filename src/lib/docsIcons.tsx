@@ -7,6 +7,7 @@ import {
   Settings,
   UserRoundPlus,
   UsersRound,
+  Webhook,
   Workflow,
   type LucideIcon,
 } from "lucide-react";
@@ -21,6 +22,7 @@ const docsIcons: Record<string, LucideIcon> = {
   Settings,
   UserRoundPlus,
   UsersRound,
+  Webhook,
   Workflow,
 };
 
