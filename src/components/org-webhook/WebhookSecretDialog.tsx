@@ -41,7 +41,7 @@ export default function WebhookSecretDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent showCloseButton={false} className="max-w-md">
+      <DialogContent showCloseButton={false} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{secretInfo?.title ?? "签名密钥"}</DialogTitle>
           <DialogDescription>

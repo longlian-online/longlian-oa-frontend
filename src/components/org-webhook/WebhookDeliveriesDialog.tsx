@@ -112,7 +112,7 @@ export default function WebhookDeliveriesDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>{endpoint ? `${endpoint.name} · 投递日志` : "投递日志"}</DialogTitle>
         </DialogHeader>

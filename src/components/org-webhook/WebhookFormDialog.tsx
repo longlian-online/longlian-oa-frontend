@@ -155,7 +155,7 @@ export default function WebhookFormDialog({
         if (!nextOpen) onClose();
       }}
     >
-      <DialogContent className="max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{isEditing ? "编辑 Webhook 端点" : "新建 Webhook 端点"}</DialogTitle>
         </DialogHeader>
