@@ -28,14 +28,20 @@ interface WebhookFormDialogProps {
   onCreatedSecret: (name: string, secret: string) => void;
 }
 
-function validateUrl(raw: string): string | null {
+function validateUrl(raw: string, allowHttp: boolean): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return "投递地址不能为空";
   if (trimmed.length > 500) return "投递地址最多 500 个字符";
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol !== "https:") return "仅支持 HTTPS 协议";
-    if (parsed.port && parsed.port !== "443") return "仅允许 443 端口";
+    if (allowHttp) {
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        return "仅支持 HTTP/HTTPS 协议";
+      }
+    } else {
+      if (parsed.protocol !== "https:") return "仅支持 HTTPS 协议";
+      if (parsed.port && parsed.port !== "443") return "仅允许 443 端口";
+    }
     return null;
   } catch {
     return "投递地址格式无效";
@@ -51,6 +57,7 @@ export default function WebhookFormDialog({
   const isEditing = editingEndpoint !== null;
   const [name, setName] = useState(editingEndpoint?.name ?? "");
   const [url, setUrl] = useState(editingEndpoint?.url ?? "");
+  const [allowHttp, setAllowHttp] = useState(editingEndpoint?.allowHttp ?? false);
   const [selectedEvents, setSelectedEvents] = useState<string[]>(
     editingEndpoint?.events ?? [WEBHOOK_WILDCARD_EVENT],
   );
@@ -65,12 +72,14 @@ export default function WebhookFormDialog({
       id: string;
       name: string;
       url: string;
+      allowHttp: boolean;
       events: string[];
       enabled?: boolean;
     }) =>
       updateOrgWebhook(input.id, {
         name: input.name,
         url: input.url,
+        allowHttp: input.allowHttp,
         events: input.events,
         enabled: input.enabled,
       }),
@@ -108,7 +117,7 @@ export default function WebhookFormDialog({
       setFormError("名称最多 50 个字符");
       return;
     }
-    const urlError = validateUrl(url);
+    const urlError = validateUrl(url, allowHttp);
     if (urlError !== null) {
       setFormError(urlError);
       return;
@@ -125,6 +134,7 @@ export default function WebhookFormDialog({
           id: editingEndpoint.id,
           name: trimmedName,
           url: url.trim(),
+          allowHttp,
           events: selectedEvents,
         });
         $tip("已更新端点", "success");
@@ -133,6 +143,7 @@ export default function WebhookFormDialog({
         const result = await createMutation.mutateAsync({
           name: trimmedName,
           url: url.trim(),
+          allowHttp,
           events: selectedEvents,
         });
         onClose();
@@ -184,13 +195,25 @@ export default function WebhookFormDialog({
             <Input
               id="webhook-url"
               maxLength={500}
-              placeholder="https://"
+              placeholder={allowHttp ? "https:// 或 http://" : "https://"}
               value={url}
               onChange={(event) => {
                 setUrl(event.target.value);
                 if (formError !== null) setFormError(null);
               }}
             />
+            <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={allowHttp}
+                onChange={(event) => {
+                  setAllowHttp(event.target.checked);
+                  if (formError !== null) setFormError(null);
+                }}
+                className="size-3.5 accent-primary"
+              />
+              <span>允许 HTTP 协议（含非 443 端口）</span>
+            </label>
           </div>
 
           <div className="flex flex-col gap-2">

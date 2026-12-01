@@ -21,6 +21,7 @@ const ENDPOINTS: OrgWebhookEndpointVO[] = [
     id: "101",
     name: "QQ 群播报机器人",
     url: "https://bot.example.com/hook",
+    allowHttp: false,
     events: ["task.submitted", "project.created"],
     status: "ENABLED",
     consecutiveFailures: 0,
@@ -143,6 +144,7 @@ test("渲染端点列表并支持新建与一次性展示密钥", async (): Prom
   expect(createSpy).toHaveBeenCalledWith({
     name: "Discord Bot",
     url: "https://discord.example.com/hook",
+    allowHttp: false,
     events: ["*"],
   });
   expect(document.body.textContent).toContain("whsec_created_secret_123");

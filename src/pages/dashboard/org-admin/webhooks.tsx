@@ -73,6 +73,7 @@ function OrgWebhooksContent(): ReactElement {
       updateOrgWebhook(input.endpoint.id, {
         name: input.endpoint.name,
         url: input.endpoint.url,
+        allowHttp: input.endpoint.allowHttp,
         events: input.endpoint.events,
         enabled: input.enabled,
       }),

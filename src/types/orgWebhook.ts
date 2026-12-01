@@ -6,6 +6,7 @@ export interface OrgWebhookEndpointVO {
   id: string;
   name: string;
   url: string;
+  allowHttp: boolean;
   events: string[];
   status: WebhookEndpointStatus;
   consecutiveFailures: number;
@@ -49,12 +50,14 @@ export interface OrgWebhookDeliveryVO {
 export interface OrgWebhookCreateDTO {
   name: string;
   url: string;
+  allowHttp: boolean;
   events: string[];
 }
 
 export interface OrgWebhookUpdateDTO {
   name: string;
   url: string;
+  allowHttp: boolean;
   events: string[];
   enabled?: boolean;
 }
