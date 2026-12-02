@@ -93,6 +93,16 @@ export async function deleteProject(projectId: number | string): Promise<void> {
   });
 }
 
+export async function transferProjectLeader(
+  projectId: number | string,
+  leaderId: string,
+): Promise<void> {
+  return request(`/projects/${projectId}/leader`, {
+    method: "PUT",
+    body: JSON.stringify({ leaderId }),
+  });
+}
+
 export async function createProjectDeletionRequest(
   projectId: number | string,
   reason: string,

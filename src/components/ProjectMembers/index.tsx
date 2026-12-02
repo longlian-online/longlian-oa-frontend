@@ -90,7 +90,7 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
                       <span className="min-w-0 break-words text-sm font-medium">
                         {member.nickname}
                       </span>
-                      {member.isCreator && (
+                      {(member.isLeader ?? member.isCreator) && (
                         <Badge variant="outline" className="shrink-0">
                           负责人
                         </Badge>

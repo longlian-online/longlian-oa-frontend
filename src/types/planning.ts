@@ -56,8 +56,10 @@ export interface ProjectDetailInfoVO {
   claimedTaskCount: number;
   pendingTaskCount: number;
   inWorkshop: boolean;
+  leaderId?: string;
   isCreator: boolean;
-  /** 可执行负责人操作。组织所有者和组织管理员对本组织企划为 true，不表示其为创建者。旧接口没有该字段时按 isCreator。 */
+  isLeader?: boolean;
+  /** 可执行负责人操作。组织所有者和组织管理员对本组织企划为 true，不表示其为创建者。旧接口没有该字段时按 isLeader / isCreator。 */
   canManage?: boolean;
   hasItems: boolean;
   createdAt?: string;
@@ -68,6 +70,7 @@ export interface ProjectMemberVO {
   nickname: string;
   avatarUrl?: string | null;
   isCreator: boolean;
+  isLeader?: boolean;
   /** 当前仍有效的提交里最晚的时间。没有有效提交时为空。 */
   lastSubmittedAt?: string | null;
   /** 当前仍有效的提交所对应的任务数，同一任务只计一次。 */

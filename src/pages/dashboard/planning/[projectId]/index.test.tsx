@@ -15,6 +15,7 @@ let root: Root;
 let container: HTMLDivElement;
 let client: QueryClient;
 let isCreator: boolean;
+let isLeader: boolean | undefined;
 let canManage: boolean | undefined;
 let attachments: unknown[];
 const calls: string[] = [];
@@ -23,6 +24,7 @@ beforeEach((): void => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   saveSession({ token: "test-token", userId: "1", defaultOrgId: "11" });
   isCreator = false;
+  isLeader = undefined;
   canManage = undefined;
   attachments = [];
   calls.length = 0;
@@ -30,6 +32,13 @@ beforeEach((): void => {
     const url = new URL(input, "http://localhost");
     calls.push(`${init?.method ?? "GET"} ${url.pathname}`);
     if (init?.method === "DELETE" && url.pathname === "/app/projects/21") return json(null);
+    if (init?.method === "PUT" && url.pathname === "/app/projects/21/leader") return json(null);
+    if (url.pathname === "/app/members") {
+      return json([
+        { userId: "1", nickname: "林间" },
+        { userId: "2", nickname: "新负责人" },
+      ]);
+    }
     if (url.pathname === "/app/projects/21") {
       return json({
         id: 21,
@@ -43,8 +52,10 @@ beforeEach((): void => {
         claimedTaskCount: 2,
         pendingTaskCount: 3,
         inWorkshop: true,
+        leaderId: "1",
         isCreator,
-        canManage: canManage ?? isCreator,
+        isLeader: isLeader ?? isCreator,
+        canManage: canManage ?? isLeader ?? isCreator,
         hasItems: false,
         createdAt: "2026-10-01 10:00:00",
       });
@@ -292,4 +303,66 @@ test("右上角导航包含附件入口", async (): Promise<void> => {
   expect(about.compareDocumentPosition(attachments) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
+});
+
+test("负责人可通过转移弹窗将企划负责人转给其他成员", async (): Promise<void> => {
+  isCreator = true;
+  isLeader = true;
+  await mount("/dashboard/planning/21");
+  await waitFor(() => expect(container.querySelector("h1")?.textContent).toBe("春季企划"));
+
+  await act(async () =>
+    [...document.querySelectorAll("button")]
+      .find((button) => button.textContent?.includes("更多"))
+      ?.click(),
+  );
+  const transferItem = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find(
+    (item) => item.textContent?.trim() === "转移负责人",
+  );
+  expect(transferItem).toBeDefined();
+  await act(async () => transferItem?.click());
+
+  await waitFor(() =>
+    expect(document.body.textContent).toContain("选择本组织启用中的成员作为新的企划负责人"),
+  );
+  const combobox = document.querySelector<HTMLInputElement>("#transfer-leader-member");
+  expect(combobox).not.toBeNull();
+  await act(async () => combobox?.click());
+
+  await waitFor(() =>
+    expect([...document.querySelectorAll("[role=option]")].map((o) => o.textContent)).toEqual([
+      "新负责人",
+    ]),
+  );
+  await act(async () => {
+    document.querySelector<HTMLElement>("[role=option]")?.click();
+  });
+
+  const submitBtn = [...document.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "确认转移",
+  );
+  expect(submitBtn?.disabled).toBe(false);
+  await act(async () => submitBtn?.click());
+
+  await waitFor(() => expect(calls).toContain("PUT /app/projects/21/leader"));
+});
+
+test("已转移的原创建者不再显示负责人标记，且可以退出企划", async (): Promise<void> => {
+  isCreator = true;
+  isLeader = false;
+  canManage = false;
+  await mount("/dashboard/planning/21");
+  await waitFor(() => expect(container.querySelector("h1")?.textContent).toBe("春季企划"));
+  const subtitle = container.querySelector("h1")?.parentElement?.nextElementSibling;
+  expect(subtitle?.textContent).not.toContain("负责人");
+  expect(subtitle?.textContent).toContain("已加入");
+
+  await act(async () =>
+    [...document.querySelectorAll("button")]
+      .find((button) => button.textContent?.includes("更多"))
+      ?.click(),
+  );
+  const items = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")];
+  expect(items.some((item) => item.textContent?.trim() === "退出企划")).toBe(true);
+  expect(items.some((item) => item.textContent?.trim() === "转移负责人")).toBe(false);
 });

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { Menu } from "@base-ui/react/menu";
 import {
+  ArrowRightLeft,
   BookOpen,
   ChevronDown,
   CirclePlus,
@@ -20,6 +21,7 @@ import {
   addProjectToWorkshop,
   createProjectDeletionRequest,
   removeProjectFromWorkshop,
+  transferProjectLeader,
 } from "@/api/planning";
 import { projectDetailQuery } from "@/queries/planning";
 import PageLoading from "@/components/PageLoading";
@@ -29,6 +31,7 @@ import ProjectAttachments from "@/components/ProjectAttachments";
 import PlanningDetailNavigation from "@/components/PlanningDetailNavigation";
 import ProjectCustomFields from "@/components/ProjectCustomFields";
 import ProjectMetadataTag from "@/components/ProjectMetadataTag";
+import MemberOptionField from "@/components/WorkflowInstance/MemberOptionField";
 import RemoteImage from "@/components/RemoteImage";
 import { $tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
@@ -78,6 +81,13 @@ export default function ProjectDetail() {
   });
   const [reasonOpen, setReasonOpen] = useState(false);
   const [reason, setReason] = useState("");
+  const transferMutation = useApiMutation({
+    mutationFn: (leaderId: string) => transferProjectLeader(projectId!, leaderId),
+    invalidate: [["projects"], ["workshop"]],
+  });
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [targetLeaderId, setTargetLeaderId] = useState("");
+  const transferLock = useRef(false);
   if (projectQuery.isError && !project) {
     return (
       <div role="alert">
@@ -174,6 +184,25 @@ export default function ProjectDetail() {
     }
   }
 
+  function handleOpenTransfer(): void {
+    setTargetLeaderId("");
+    setTransferOpen(true);
+  }
+
+  async function handleSubmitTransfer(): Promise<void> {
+    if (!targetLeaderId || transferLock.current) return;
+    transferLock.current = true;
+    try {
+      await transferMutation.mutateAsync(targetLeaderId);
+      setTransferOpen(false);
+      $tip("已转移企划负责人", "success");
+    } catch {
+      /* 全局 Mutation 错误提示保留当前数据。 */
+    } finally {
+      transferLock.current = false;
+    }
+  }
+
   if (loading) {
     return <PageLoading />;
   }
@@ -182,6 +211,8 @@ export default function ProjectDetail() {
     return <div className="py-8 text-center text-muted-foreground">企划不存在</div>;
   }
 
+  const isLeader = project.isLeader ?? project.isCreator;
+  const canManage = project.canManage ?? isLeader;
   const tags = parseProjectMetadataTags(project.metadata);
   const customFields = parseProjectCustomFields(project.metadata);
   const statusLabel = getStatusLabel(project.status);
@@ -195,7 +226,7 @@ export default function ProjectDetail() {
         <ProjectItemSection
           key={projectId}
           projectId={projectId!}
-          isCreator={project.canManage ?? project.isCreator}
+          isCreator={canManage}
           renderHeader={(onCreate) => (
             <header id="project-overview" className="flex scroll-mt-6 flex-col gap-5 border-b pb-6">
               <div className="flex flex-wrap items-start justify-between gap-5">
@@ -225,14 +256,14 @@ export default function ProjectDetail() {
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                       <span>{project.typeName}</span>
                       {project.alias && <span>· {project.alias}</span>}
-                      {(project.isCreator || project.inWorkshop) && (
-                        <span>· {project.isCreator ? "负责人" : "已加入"}</span>
+                      {(isLeader || project.inWorkshop) && (
+                        <span>· {isLeader ? "负责人" : "已加入"}</span>
                       )}
                     </p>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {(project.canManage ?? project.isCreator) ? (
+                  {canManage ? (
                     <>
                       <Button onClick={onCreate}>
                         <Plus data-icon="inline-start" />
@@ -251,7 +282,7 @@ export default function ProjectDetail() {
                       </Button>
                     </>
                   ) : null}
-                  {!project.isCreator && !project.inWorkshop ? (
+                  {!isLeader && !project.inWorkshop ? (
                     <Button disabled={workshopLoading} onClick={handleToggleWorkshop}>
                       {workshopLoading ? <Loader2 className="animate-spin" /> : <CirclePlus />}
                       加入企划
@@ -273,7 +304,7 @@ export default function ProjectDetail() {
                               <Share2 className="size-4" />
                               分享企划
                             </Menu.Item>
-                            {project.isCreator && !project.inWorkshop && (
+                            {isLeader && !project.inWorkshop && (
                               <Menu.Item
                                 disabled={workshopLoading}
                                 className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-disabled:opacity-50 data-highlighted:bg-muted"
@@ -283,7 +314,7 @@ export default function ProjectDetail() {
                                 加入企划
                               </Menu.Item>
                             )}
-                            {!project.isCreator && project.inWorkshop && (
+                            {!isLeader && project.inWorkshop && (
                               <Menu.Item
                                 disabled={workshopLoading}
                                 className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-disabled:opacity-50 data-highlighted:bg-muted"
@@ -294,10 +325,18 @@ export default function ProjectDetail() {
                               </Menu.Item>
                             )}
                           </Menu.Group>
-                          {(project.canManage ?? project.isCreator) && (
+                          {canManage && (
                             <>
                               <Menu.Separator className="my-1 h-px bg-border" />
                               <Menu.Group>
+                                <Menu.Item
+                                  disabled={transferMutation.isPending}
+                                  className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-disabled:opacity-50 data-highlighted:bg-muted"
+                                  onClick={handleOpenTransfer}
+                                >
+                                  <ArrowRightLeft className="size-4" />
+                                  转移负责人
+                                </Menu.Item>
                                 <Menu.Item
                                   disabled={deleteLoading || requestMutation.isPending}
                                   className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-destructive outline-none data-disabled:opacity-50 data-highlighted:bg-destructive/10"
@@ -344,6 +383,35 @@ export default function ProjectDetail() {
             </header>
           )}
         />
+
+        <Dialog open={transferOpen} onOpenChange={setTransferOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>转移企划负责人</DialogTitle>
+              <DialogDescription>选择本组织启用中的成员作为新的企划负责人</DialogDescription>
+            </DialogHeader>
+            <MemberOptionField
+              id="transfer-leader-member"
+              listId="transfer-leader-member-list"
+              label="新负责人"
+              value={targetLeaderId}
+              onChange={setTargetLeaderId}
+              excludeUserId={project.leaderId}
+            />
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setTransferOpen(false)}>
+                取消
+              </Button>
+              <Button
+                disabled={!targetLeaderId || transferMutation.isPending}
+                onClick={() => void handleSubmitTransfer()}
+              >
+                {transferMutation.isPending && <Loader2 className="animate-spin" />}
+                确认转移
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <Dialog open={reasonOpen} onOpenChange={setReasonOpen}>
           <DialogContent>
@@ -466,10 +534,7 @@ export default function ProjectDetail() {
           </div>
         </section>
 
-        <ProjectAttachments
-          projectId={projectId!}
-          isCreator={project.canManage ?? project.isCreator}
-        />
+        <ProjectAttachments projectId={projectId!} isCreator={canManage} />
       </div>
       <PlanningDetailNavigation key={projectId} pageRef={pageRef} />
     </div>
