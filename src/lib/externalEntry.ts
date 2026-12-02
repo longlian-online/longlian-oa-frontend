@@ -10,7 +10,13 @@ export type ExternalEntry =
       notificationId?: string;
     }
   | { type: "JOIN_APPLICATION"; orgId: string; applicationId: string; notificationId?: string }
-  | { type: "DELETION_REQUEST"; orgId: string; requestId: string; notificationId?: string };
+  | { type: "DELETION_REQUEST"; orgId: string; requestId: string; notificationId?: string }
+  | {
+      type: "PROJECT_LEADER_TRANSFERRED";
+      orgId: string;
+      projectId: string;
+      notificationId?: string;
+    };
 
 function notificationIdOf(params: URLSearchParams): { notificationId: string } | undefined {
   const notificationId = params.get("notificationId");
@@ -33,6 +39,11 @@ export function parseExternalEntry(search: string): ExternalEntry | null {
     if (!requestId || !ID.test(requestId)) return null;
     return { type, orgId, requestId, ...notification };
   }
+  if (type === "PROJECT_LEADER_TRANSFERRED") {
+    const projectId = params.get("projectId");
+    if (!projectId || !ID.test(projectId)) return null;
+    return { type, orgId, projectId, ...notification };
+  }
   const projectId = params.get("projectId");
   const itemId = params.get("itemId");
   if (!projectId || !itemId || !ID.test(projectId) || !ID.test(itemId)) return null;
@@ -50,6 +61,7 @@ export function parseExternalEntry(search: string): ExternalEntry | null {
 export function externalEntryPath(entry: ExternalEntry): string {
   if (entry.type === "JOIN_APPLICATION") return "/dashboard/org-admin/applications";
   if (entry.type === "DELETION_REQUEST") return "/dashboard/org-admin/deletion-requests";
+  if (entry.type === "PROJECT_LEADER_TRANSFERRED") return `/dashboard/planning/${entry.projectId}`;
   const path = `/dashboard/planning/${entry.projectId}/items/${entry.itemId}`;
   return entry.type === "ITEM_COMPLETED" ? path : `${path}?taskInstanceId=${entry.taskInstanceId}`;
 }

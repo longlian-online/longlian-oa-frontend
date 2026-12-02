@@ -38,6 +38,10 @@ export type NotificationVO = NotificationRecord &
     | { kind: "TASK_ASSIGNED"; source: NotificationTaskSourceVO | null }
     | { kind: "TASK_REJECTED"; source: NotificationTaskSourceVO | null }
     | { kind: "ITEM_COMPLETED"; source: (NotificationSourceVO & { taskSlot: null }) | null }
+    | {
+        kind: "PROJECT_LEADER_TRANSFERRED";
+        source: { projectId: string; projectTitle: string } | null;
+      }
     | { kind: "JOIN_APPLICATION"; source: { applicantName: string } | null }
     | {
         kind: "DELETION_REQUEST";

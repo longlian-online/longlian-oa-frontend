@@ -12,6 +12,7 @@ const NOTIFICATION_LABELS: Record<NotificationVO["kind"], string> = {
   TASK_ASSIGNED: "任务分配",
   TASK_REJECTED: "任务打回",
   ITEM_COMPLETED: "项目完成",
+  PROJECT_LEADER_TRANSFERRED: "负责人转移",
   JOIN_APPLICATION: "入组申请",
   DELETION_REQUEST: "删除申请",
 };
@@ -56,6 +57,14 @@ export function notificationPresentation(notification: NotificationVO): Notifica
         label,
         message: `「${source.projectTitle} · ${source.itemTitle}」的全部任务已完成。`,
         targetPath: `/dashboard/planning/${source.projectId}/items/${source.itemId}`,
+      };
+    }
+    case "PROJECT_LEADER_TRANSFERRED": {
+      const source = notification.source;
+      return {
+        label,
+        message: `你已成为企划「${source.projectTitle}」的负责人。`,
+        targetPath: `/dashboard/planning/${source.projectId}`,
       };
     }
     case "JOIN_APPLICATION":
