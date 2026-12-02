@@ -164,7 +164,7 @@ icon: Webhook
 
 ### 7. 任务提交：`task.submitted`
 
-普通提交与代提交都会触发，通过 `isProxySubmit` 区分。
+普通提交与代提交都会触发，通过 `isProxySubmit` 区分；`fields` 按节点表单顺序携带本次提交的字段内容，附件字段（`type: "file"`）在投递时会实时签发 **7 天**有效期的 `readUrl` 与 `readUrlExpireAt`（未上传时 `file` 为 `null`）。
 
 ```json
 {
@@ -179,7 +179,26 @@ icon: Webhook
   "nodeName": "翻译",
   "revision": 4,
   "submissionId": "2127762289192816641",
-  "isProxySubmit": false
+  "isProxySubmit": false,
+  "fields": [
+    {
+      "key": "note",
+      "label": "备注",
+      "type": "text",
+      "value": "已核对人名译法"
+    },
+    {
+      "key": "script",
+      "label": "译文文件",
+      "type": "file",
+      "file": {
+        "fileId": "2127762289192816649",
+        "fileName": "第1话_翻译.docx",
+        "readUrl": "https://cos.example.com/...?sign=...",
+        "readUrlExpireAt": "2026-12-08 21:50:40"
+      }
+    }
+  ]
 }
 ```
 
