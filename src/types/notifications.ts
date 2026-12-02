@@ -40,6 +40,7 @@ export interface NotificationVO {
   message?: string | null;
   targetPath?: string | null;
   avatarFallback?: string | null;
+  /** @deprecated 仅用于旧版兼容，新代码请使用 label / message / targetPath / avatarFallback，待后端下线后一并移除。 */
   source?: NotificationSourceVO | null;
 }
 
