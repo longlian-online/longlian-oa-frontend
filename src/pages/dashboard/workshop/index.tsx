@@ -223,7 +223,7 @@ export default function WorkshopPage() {
                 updateView({ mine: isMyCreated ? null : "1", page: 1 });
               }}
             >
-              我创建的
+              我负责的
             </Button>
           </div>
 
@@ -265,7 +265,7 @@ export default function WorkshopPage() {
             }
             description={
               keyword || selectedType !== "all" || isMyCreated
-                ? "换个类型或关键词，或关掉「我创建的」。"
+                ? "换个类型或关键词，或关掉「我负责的」。"
                 : "在企划详情里加入后，这里会列出可以浏览的企划。"
             }
             action={

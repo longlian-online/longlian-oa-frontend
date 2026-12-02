@@ -12,6 +12,7 @@ interface MemberOptionFieldProps {
   value: string;
   onChange: (userId: string) => void;
   label?: string;
+  excludeUserId?: string;
 }
 
 function memberLabel(member: MemberOption): string {
@@ -69,6 +70,7 @@ export default function MemberOptionField({
   value,
   onChange,
   label = "组员",
+  excludeUserId,
 }: MemberOptionFieldProps) {
   const [memberQuery, setMemberQuery] = useState("");
   const [memberListOpen, setMemberListOpen] = useState(false);
@@ -78,7 +80,10 @@ export default function MemberOptionField({
     queryFn: () => listMemberOptions(),
     staleTime: 0,
   });
-  const candidates = membersQuery.data ?? [];
+
+  const candidates = (membersQuery.data ?? []).filter(
+    (candidate) => !excludeUserId || candidate.userId !== excludeUserId,
+  );
   const selectedMember = candidates.find((candidate) => candidate.userId === value) ?? null;
   const normalizedQuery = memberQuery.trim().toLocaleLowerCase();
   const visibleMembers = candidates.filter((candidate) =>
