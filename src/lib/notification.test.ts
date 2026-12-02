@@ -31,6 +31,28 @@ test.each([
   expect(notificationTarget(value)).toBe(expected);
 });
 
+test("server-driven label, message, targetPath and avatarFallback render unknown kinds directly", (): void => {
+  const custom: NotificationVO = {
+    id: "99",
+    sourceId: "88",
+    createdAt: "2026-12-03 00:00:00",
+    readAt: null,
+    thumbnailUrl: null,
+    kind: "FUTURE_COLLABORATION_KIND",
+    label: "未来协作通知",
+    message: "服务端直接下发的正文。",
+    targetPath: "/dashboard/planning/88",
+    avatarFallback: "未",
+    source: null,
+  };
+  expect(notificationPresentation(custom)).toEqual({
+    label: "未来协作通知",
+    message: "服务端直接下发的正文。",
+    targetPath: "/dashboard/planning/88",
+  });
+  expect(notificationAvatarMark(custom)).toBe("未");
+});
+
 test("review notifications describe the request and open the administrator list", (): void => {
   const joined: NotificationVO = {
     id: "4",

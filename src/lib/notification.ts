@@ -7,30 +7,40 @@ interface NotificationPresentation {
   targetPath: string | null;
 }
 
-const NOTIFICATION_LABELS: Record<NotificationVO["kind"], string> = {
+const NOTIFICATION_LABELS: Record<string, string> = {
   TASK_READY: "可以开始",
   TASK_ASSIGNED: "任务分配",
   TASK_REJECTED: "任务打回",
   ITEM_COMPLETED: "项目完成",
   JOIN_APPLICATION: "入组申请",
   DELETION_REQUEST: "删除申请",
+  PROJECT_LEADER_TRANSFERRED: "负责人转移",
 };
 
 export function notificationPresentation(notification: NotificationVO): NotificationPresentation {
-  const label = NOTIFICATION_LABELS[notification.kind];
-  if (notification.source === null) {
+  const label =
+    notification.label?.trim() || NOTIFICATION_LABELS[notification.kind] || notification.kind;
+  if (typeof notification.message === "string" && notification.message.trim() !== "") {
+    return {
+      label,
+      message: notification.message,
+      targetPath: notification.targetPath ?? null,
+    };
+  }
+  const source = notification.source ?? null;
+  if (source === null) {
     return { label, message: "通知关联内容已不可访问", targetPath: null };
   }
   switch (notification.kind) {
     case "TASK_READY":
     case "TASK_ASSIGNED": {
-      const source = notification.source;
-      const title = `「${source.projectTitle} · ${source.itemTitle}」`;
+      const title = `「${source.projectTitle ?? ""} · ${source.itemTitle ?? ""}」`;
       const itemPath = `/dashboard/planning/${source.projectId}/items/${source.itemId}`;
+      const slot = source.taskSlot ? formatSlotLabel(source.taskSlot) : "";
       const action =
         notification.kind === "TASK_READY"
-          ? `的前置步骤已完成，你接取的「${formatSlotLabel(source.taskSlot)}」可以开始了。`
-          : `的「${formatSlotLabel(source.taskSlot)}」已分配给你，无需手动领取。`;
+          ? `的前置步骤已完成，你接取的「${slot}」可以开始了。`
+          : `的「${slot}」已分配给你，无需手动领取。`;
       return {
         label,
         message: `${title}${action}`,
@@ -38,47 +48,58 @@ export function notificationPresentation(notification: NotificationVO): Notifica
       };
     }
     case "TASK_REJECTED": {
-      const source = notification.source;
-      const title = `「${source.projectTitle} · ${source.itemTitle}」`;
+      const title = `「${source.projectTitle ?? ""} · ${source.itemTitle ?? ""}」`;
+      const slot = source.taskSlot ? formatSlotLabel(source.taskSlot) : "";
       const comment = truncateComment(source.reviewComment);
       const reason = comment ? `打回意见：${comment}` : "请修改后重新提交。";
       return {
         label,
-        message: `${title}的「${formatSlotLabel(source.taskSlot)}」已被打回，${reason}`,
+        message: `${title}的「${slot}」已被打回，${reason}`,
         targetPath: source.taskInstanceId
           ? `/dashboard/planning/${source.projectId}/items/${source.itemId}?taskInstanceId=${source.taskInstanceId}`
           : null,
       };
     }
     case "ITEM_COMPLETED": {
-      const source = notification.source;
       return {
         label,
-        message: `「${source.projectTitle} · ${source.itemTitle}」的全部任务已完成。`,
+        message: `「${source.projectTitle ?? ""} · ${source.itemTitle ?? ""}」的全部任务已完成。`,
         targetPath: `/dashboard/planning/${source.projectId}/items/${source.itemId}`,
       };
     }
     case "JOIN_APPLICATION":
       return {
         label,
-        message: `「${notification.source.applicantName}」申请加入组织。`,
+        message: `「${source.applicantName ?? ""}」申请加入组织。`,
         targetPath: "/dashboard/org-admin/applications",
       };
     case "DELETION_REQUEST": {
-      const target = notification.source.targetType === "PROJECT" ? "企划" : "项目";
+      const target = source.targetType === "PROJECT" ? "企划" : "项目";
       return {
         label,
-        message: `「${notification.source.requesterName}」申请删除${target}「${notification.source.targetTitle}」。`,
+        message: `「${source.requesterName ?? ""}」申请删除${target}「${source.targetTitle ?? ""}」。`,
         targetPath: "/dashboard/org-admin/deletion-requests",
       };
     }
+    case "PROJECT_LEADER_TRANSFERRED":
+      return {
+        label,
+        message: `你已成为企划「${source.projectTitle ?? ""}」的负责人。`,
+        targetPath: source.projectId ? `/dashboard/planning/${source.projectId}` : null,
+      };
+    default:
+      return { label, message: "通知关联内容已不可访问", targetPath: null };
   }
 }
 
-/** 无头像时与成员列表相同，取显示名首字。入组申请的显示名优先是昵称。 */
+/** 无头像时优先使用服务端下发的兜底文字，兼容旧结构回退。 */
 export function notificationAvatarMark(notification: NotificationVO): string | null {
-  if (notification.kind !== "JOIN_APPLICATION" || notification.source === null) return null;
-  const name = notification.source.applicantName.trim();
+  if (typeof notification.avatarFallback === "string") {
+    const trimmed = notification.avatarFallback.trim();
+    return trimmed ? trimmed.slice(0, 1) : null;
+  }
+  if (notification.kind !== "JOIN_APPLICATION" || !notification.source) return null;
+  const name = notification.source.applicantName?.trim() ?? "";
   return name ? name.slice(0, 1) : null;
 }
 

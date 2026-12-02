@@ -1,6 +1,7 @@
 const ID = /^[1-9]\d*$/;
 
 export type ExternalEntry =
+  | { type: "TARGET"; orgId: string; target: string; notificationId?: string }
   | {
       type: "TASK_READY" | "TASK_ASSIGNED" | "TASK_REJECTED" | "ITEM_COMPLETED";
       orgId: string;
@@ -17,12 +18,29 @@ function notificationIdOf(params: URLSearchParams): { notificationId: string } |
   return notificationId && ID.test(notificationId) ? { notificationId } : undefined;
 }
 
+function safeDashboardTarget(value: string | null): string | null {
+  if (!value?.startsWith("/dashboard/") || /[\\\s]|:\/\//.test(value)) return null;
+  try {
+    const url = new URL(value, "http://local.invalid");
+    if (url.origin !== "http://local.invalid" || !url.pathname.startsWith("/dashboard/")) {
+      return null;
+    }
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return null;
+  }
+}
+
 export function parseExternalEntry(search: string): ExternalEntry | null {
   const params = new URLSearchParams(search);
-  const type = params.get("type");
   const orgId = params.get("orgId");
   if (!orgId || !ID.test(orgId)) return null;
   const notification = notificationIdOf(params);
+  if (params.has("target")) {
+    const target = safeDashboardTarget(params.get("target"));
+    return target ? { type: "TARGET", orgId, target, ...notification } : null;
+  }
+  const type = params.get("type");
   if (type === "JOIN_APPLICATION") {
     const applicationId = params.get("applicationId");
     if (!applicationId || !ID.test(applicationId)) return null;
@@ -48,6 +66,7 @@ export function parseExternalEntry(search: string): ExternalEntry | null {
 }
 
 export function externalEntryPath(entry: ExternalEntry): string {
+  if (entry.type === "TARGET") return entry.target;
   if (entry.type === "JOIN_APPLICATION") return "/dashboard/org-admin/applications";
   if (entry.type === "DELETION_REQUEST") return "/dashboard/org-admin/deletion-requests";
   const path = `/dashboard/planning/${entry.projectId}/items/${entry.itemId}`;

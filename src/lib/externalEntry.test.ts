@@ -80,3 +80,29 @@ test("login resumes only a valid go link", (): void => {
   expect(loginResumePath("/go?type=TASK_READY&orgId=8")).toBeNull();
   expect(loginResumePath(null)).toBeNull();
 });
+
+test("generic target parameter works for any dashboard path without type-specific branches", (): void => {
+  const entry = parseExternalEntry(
+    "orgId=8&notificationId=9&target=%2Fdashboard%2Fplanning%2F42%3Ftab%3Ditems",
+  );
+  expect(entry).toEqual({
+    type: "TARGET",
+    orgId: "8",
+    notificationId: "9",
+    target: "/dashboard/planning/42?tab=items",
+  });
+  expect(entry && externalEntryPath(entry)).toBe("/dashboard/planning/42?tab=items");
+  expect(loginResumePath("/go?orgId=8&notificationId=9&target=%2Fdashboard%2Fplanning%2F42")).toBe(
+    "/go?orgId=8&notificationId=9&target=%2Fdashboard%2Fplanning%2F42",
+  );
+});
+
+test.each([
+  "orgId=8&target=%2Flogin",
+  "orgId=8&target=https%3A%2F%2Fevil.example%2Fdashboard%2F1",
+  "orgId=8&target=%2Fdashboard%2F..%2F..%2Flogin",
+  "orgId=8&target=%2Fdashboard%2F%5Cevil",
+  "orgId=8&target=",
+])("rejects unsafe or empty target %j", (search): void => {
+  expect(parseExternalEntry(search)).toBeNull();
+});
