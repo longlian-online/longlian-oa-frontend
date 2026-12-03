@@ -2,6 +2,12 @@ export interface NotificationStatusVO {
   hasUnread: boolean;
 }
 
+export interface CollaborationNotificationKindVO {
+  kind: string;
+  label: string;
+  hint: string;
+}
+
 export interface NotificationTaskSlotVO {
   name: string;
   slotIndex: number;
@@ -9,45 +15,34 @@ export interface NotificationTaskSlotVO {
   serialStep: number | null;
 }
 
-interface NotificationSourceVO {
-  projectId: string;
-  projectTitle: string;
-  itemId: string;
-  itemTitle: string;
-}
-
-interface NotificationTaskSourceVO extends NotificationSourceVO {
-  taskSlot: NotificationTaskSlotVO;
-  /** 打回通知专用：被打回提交所属的任务实例，用于跳转到对应任务。 */
+export interface NotificationSourceVO {
+  projectId?: string | null;
+  projectTitle?: string | null;
+  itemId?: string | null;
+  itemTitle?: string | null;
+  taskSlot?: NotificationTaskSlotVO | null;
   taskInstanceId?: string | null;
-  /** 打回通知专用：本次打回意见。 */
   reviewComment?: string | null;
+  applicantName?: string | null;
+  requesterName?: string | null;
+  targetType?: "PROJECT" | "ITEM" | null;
+  targetTitle?: string | null;
 }
 
-interface NotificationRecord {
+export interface NotificationVO {
   id: string;
+  kind: string;
   sourceId: string;
   createdAt: string;
   readAt: string | null;
   thumbnailUrl: string | null;
+  label?: string | null;
+  message?: string | null;
+  targetPath?: string | null;
+  avatarFallback?: string | null;
+  /** @deprecated 仅用于旧版兼容，新代码请使用 label / message / targetPath / avatarFallback，待后端下线后一并移除。 */
+  source?: NotificationSourceVO | null;
 }
-
-export type NotificationVO = NotificationRecord &
-  (
-    | { kind: "TASK_READY"; source: NotificationTaskSourceVO | null }
-    | { kind: "TASK_ASSIGNED"; source: NotificationTaskSourceVO | null }
-    | { kind: "TASK_REJECTED"; source: NotificationTaskSourceVO | null }
-    | { kind: "ITEM_COMPLETED"; source: (NotificationSourceVO & { taskSlot: null }) | null }
-    | { kind: "JOIN_APPLICATION"; source: { applicantName: string } | null }
-    | {
-        kind: "DELETION_REQUEST";
-        source: {
-          requesterName: string;
-          targetType: "PROJECT" | "ITEM";
-          targetTitle: string;
-        } | null;
-      }
-  );
 
 export interface NotificationCursor {
   createdAt: string;

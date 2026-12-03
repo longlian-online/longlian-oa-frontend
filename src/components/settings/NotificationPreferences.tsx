@@ -2,6 +2,7 @@ import { useId, useState, type ReactElement } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Info, LoaderCircle, RotateCw } from "lucide-react";
 
+import { getCollaborationNotificationKinds } from "@/api/notifications";
 import { getUserConfig, patchUserConfig } from "@/api/user";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -11,15 +12,7 @@ import { isScopeCurrent, scopedKey } from "@/lib/queryKeys";
 import type { UpdateUserConfigDTO, UserConfig, UserConfigVO } from "@/types/user";
 
 const USER_CONFIG_KEY = ["userConfig"];
-
-const KINDS = [
-  { kind: "TASK_READY", label: "可以开始", hint: "你接取的任务可以提交时发送邮件。" },
-  { kind: "TASK_ASSIGNED", label: "任务分配", hint: "有任务分配给你时发送邮件。" },
-  { kind: "TASK_REJECTED", label: "任务打回", hint: "你提交的任务被打回时发送邮件。" },
-  { kind: "ITEM_COMPLETED", label: "项目完成", hint: "你创建的项目全部完成时发送邮件。" },
-  { kind: "JOIN_APPLICATION", label: "入组申请", hint: "仅组织管理员会收到。" },
-  { kind: "DELETION_REQUEST", label: "删除申请", hint: "仅组织管理员会收到。" },
-] as const;
+const COLLABORATION_KINDS_KEY = ["collaborationNotificationKinds"];
 
 function Hint({ label, text }: { label: string; text: string }): ReactElement {
   const id = useId();
@@ -39,13 +32,11 @@ function Hint({ label, text }: { label: string; text: string }): ReactElement {
   );
 }
 
-type NotificationKind = (typeof KINDS)[number]["kind"];
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function kindEnabled(config: UserConfig, kind: NotificationKind): boolean {
+function kindEnabled(config: UserConfig, kind: string): boolean {
   const kinds = config.notificationKinds;
   if (!isRecord(kinds)) return true;
   return kinds[kind] !== false;
@@ -69,6 +60,11 @@ export default function NotificationPreferences(): ReactElement {
     staleTime: 0,
     refetchOnMount: true,
   });
+  const kindsQuery = useApiQuery({
+    key: COLLABORATION_KINDS_KEY,
+    queryFn: getCollaborationNotificationKinds,
+    scope: "account",
+  });
   const save = useApiMutation({
     key: USER_CONFIG_KEY,
     scope: "account",
@@ -83,13 +79,17 @@ export default function NotificationPreferences(): ReactElement {
     },
   });
   const config = preference.data?.config;
+  const kinds = kindsQuery.data;
 
-  if (preference.isError) {
+  if (preference.isError || kindsQuery.isError) {
     return (
       <Button
         variant="outline"
-        disabled={preference.isFetching}
-        onClick={() => void preference.refetch()}
+        disabled={preference.isFetching || kindsQuery.isFetching}
+        onClick={() => {
+          if (preference.isError) void preference.refetch();
+          if (kindsQuery.isError) void kindsQuery.refetch();
+        }}
       >
         <RotateCw aria-hidden="true" />
         通知设置加载失败，重试
@@ -97,7 +97,7 @@ export default function NotificationPreferences(): ReactElement {
     );
   }
 
-  if (!config) {
+  if (!config || !kinds) {
     return (
       <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
         <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
@@ -106,7 +106,7 @@ export default function NotificationPreferences(): ReactElement {
     );
   }
 
-  const busy = preference.isFetching || save.isPending;
+  const busy = preference.isFetching || kindsQuery.isFetching || save.isPending;
 
   return (
     <TooltipProvider>
@@ -129,7 +129,7 @@ export default function NotificationPreferences(): ReactElement {
           />
         </div>
         <div className="ml-3 flex flex-col gap-3 border-l pl-3">
-          {KINDS.map((item) => (
+          {kinds.map((item) => (
             <div key={item.kind} className="flex items-center justify-between gap-3">
               <span className="flex min-w-0 items-center gap-1">
                 <span id={`${item.kind}-label`} className="text-sm">

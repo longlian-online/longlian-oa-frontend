@@ -1,11 +1,18 @@
 import { request } from "@/api/request";
 import type {
+  CollaborationNotificationKindVO,
   NotificationCursor,
   NotificationPageVO,
   NotificationReadVO,
   NotificationReadAllVO,
   NotificationStatusVO,
 } from "@/types/notifications";
+
+export async function getCollaborationNotificationKinds(): Promise<
+  CollaborationNotificationKindVO[]
+> {
+  return request("/notifications/collaboration-kinds");
+}
 
 export async function getNotificationStatus(): Promise<NotificationStatusVO> {
   return request("/notifications/status");
