@@ -111,8 +111,8 @@ function expectFilteredRequests(): void {
   for (const params of requests) {
     expect(Object.fromEntries(params)).toMatchObject({
       pageNum: "3",
-      pageSize: "16",
-      offset: "31",
+      pageSize: "12",
+      offset: "23",
       keyword: "百合",
       projectType: "漫画",
       sortByTime: "CREATE",
@@ -167,6 +167,8 @@ test("URL 历史切换同步搜索输入；提交搜索原子重置分页", asyn
   expect(requests.length).toBeGreaterThan(0);
   for (const params of requests) {
     expect(params.get("pageNum")).toBe("1");
+    expect(params.get("pageSize")).toBe("11");
+    expect(params.has("offset")).toBe(false);
     expect(params.get("keyword")).toBe("旧词");
     expect(params.get("orderDir")).toBe("ASC");
   }

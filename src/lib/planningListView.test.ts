@@ -36,12 +36,38 @@ test("解析中文筛选并使请求条件和分页偏移一致", (): void => {
     "list",
     {
       pageNum: 3,
-      pageSize: 16,
-      offset: 31,
+      pageSize: 12,
+      offset: 23,
       keyword: "百合",
       projectType: "漫画",
       sortByTime: "UPDATE",
       orderDir: "ASC",
+    },
+  ]);
+  expect(projectListQuery(1).key).toEqual([
+    "projects",
+    "list",
+    {
+      pageNum: 1,
+      pageSize: 11,
+      offset: undefined,
+      keyword: undefined,
+      projectType: undefined,
+      sortByTime: "CREATE",
+      orderDir: "DESC",
+    },
+  ]);
+  expect(projectListQuery(2).key).toEqual([
+    "projects",
+    "list",
+    {
+      pageNum: 2,
+      pageSize: 12,
+      offset: 11,
+      keyword: undefined,
+      projectType: undefined,
+      sortByTime: "CREATE",
+      orderDir: "DESC",
     },
   ]);
 });
