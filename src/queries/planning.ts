@@ -29,7 +29,7 @@ import type { PlazaProjectGroup, PlazaSortBy, PlazaTaskTypeOption } from "@/type
 import type { ProjectItemListFilter, ProjectItemListVO } from "@/types/projectItem";
 import type { ItemTaskFlowVO, ItemTaskInstanceVO } from "@/types/workflowInstance";
 
-export const PLANNING_PAGE_SIZE = 16;
+export const PLANNING_PAGE_SIZE = 12;
 export const PROJECT_ITEMS_PAGE_SIZE = 4;
 export const PROJECT_MEMBERS_PAGE_SIZE = 12;
 export const PLAZA_PAGE_SIZE = 15;
@@ -75,7 +75,8 @@ export function projectListQuery(
 ): ApiQueryOptions<PageResult<ProjectInfoVO>> {
   const params = {
     pageNum,
-    pageSize: PLANNING_PAGE_SIZE,
+    pageSize: pageNum === 1 ? PLANNING_PAGE_SIZE - 1 : PLANNING_PAGE_SIZE,
+    offset: pageNum === 1 ? undefined : PLANNING_PAGE_SIZE - 1 + (pageNum - 2) * PLANNING_PAGE_SIZE,
     keyword: keyword || undefined,
     projectType: selectedType === "all" ? undefined : selectedType,
     ...timeSort,

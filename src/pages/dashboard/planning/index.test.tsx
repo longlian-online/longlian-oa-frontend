@@ -64,7 +64,7 @@ beforeEach((): void => {
         });
       }
       if (url.pathname.endsWith("/projects")) {
-        return json({ list: [project], total: 17, pageNum: 1, pageSize: 16, hasNext: true });
+        return json({ list: [project], total: 12, pageNum: 1, pageSize: 11, hasNext: true });
       }
       throw new Error(`未预期请求：${url.pathname}`);
     }),
@@ -172,17 +172,17 @@ test("an unusable page cannot request page zero", async (): Promise<void> => {
   await mount("/dashboard/planning?page=0");
   await waitFor((): void => {
     expect(listRequests().at(-1)?.searchParams.get("pageNum")).toBe("1");
-    expect(listRequests().at(-1)?.searchParams.get("pageSize")).toBe("16");
+    expect(listRequests().at(-1)?.searchParams.get("pageSize")).toBe("11");
     expect(listRequests().at(-1)?.searchParams.has("offset")).toBe(false);
   });
 });
 
-test("企划页首页与后续页均按每页 16 个分页", async (): Promise<void> => {
+test("企划页首页展示 11 个作品，后续页按每页 12 个分页", async (): Promise<void> => {
   await mount();
   await waitFor((): void => {
     expect(container.textContent).toContain("春季企划");
     expect(listRequests().at(-1)?.searchParams.get("pageNum")).toBe("1");
-    expect(listRequests().at(-1)?.searchParams.get("pageSize")).toBe("16");
+    expect(listRequests().at(-1)?.searchParams.get("pageSize")).toBe("11");
     expect(listRequests().at(-1)?.searchParams.has("offset")).toBe(false);
     expect(container.textContent).toContain("2 页");
   });
@@ -190,8 +190,8 @@ test("企划页首页与后续页均按每页 16 个分页", async (): Promise<v
   await click("2");
   await waitFor((): void => {
     expect(listRequests().at(-1)?.searchParams.get("pageNum")).toBe("2");
-    expect(listRequests().at(-1)?.searchParams.get("pageSize")).toBe("16");
-    expect(listRequests().at(-1)?.searchParams.has("offset")).toBe(false);
+    expect(listRequests().at(-1)?.searchParams.get("pageSize")).toBe("12");
+    expect(listRequests().at(-1)?.searchParams.get("offset")).toBe("11");
   });
 });
 
