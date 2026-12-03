@@ -6,7 +6,7 @@ export type PageContainerSize = "wide" | "content" | "fluid";
 
 const SIZE_CLASSES: Record<PageContainerSize, string> = {
   wide: "w-full",
-  content: "mx-auto w-full max-w-[1200px]",
+  content: "w-full max-w-[1200px]",
   fluid: "w-full",
 };
 

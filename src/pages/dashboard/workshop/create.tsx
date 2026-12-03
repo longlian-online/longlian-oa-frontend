@@ -113,7 +113,7 @@ function CreateWorkflowPageContent() {
   }
 
   return (
-    <div className="-mx-6 -mb-6 flex min-h-[calc(100svh-6.25rem)] flex-col bg-background">
+    <div className="-mx-4 -mb-4 flex min-h-[calc(100svh-6.25rem)] flex-col bg-background md:-mx-6 md:-mb-6 lg:-mx-8 lg:-mb-7">
       {baseTasksQuery.isError && !baseTasksQuery.data && (
         <div role="alert">
           {baseTasksQuery.error.message}

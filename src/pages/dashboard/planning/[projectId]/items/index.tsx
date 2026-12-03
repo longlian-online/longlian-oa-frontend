@@ -31,7 +31,7 @@ export default function ProjectItemListPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full">
       <ProjectItemSection
         projectId={projectId}
         isCreator={project.canManage ?? project.isCreator}
