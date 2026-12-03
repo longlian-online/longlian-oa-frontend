@@ -75,8 +75,7 @@ export function projectListQuery(
 ): ApiQueryOptions<PageResult<ProjectInfoVO>> {
   const params = {
     pageNum,
-    pageSize: pageNum === 1 ? PLANNING_PAGE_SIZE - 1 : PLANNING_PAGE_SIZE,
-    offset: pageNum === 1 ? undefined : PLANNING_PAGE_SIZE - 1 + (pageNum - 2) * PLANNING_PAGE_SIZE,
+    pageSize: PLANNING_PAGE_SIZE,
     keyword: keyword || undefined,
     projectType: selectedType === "all" ? undefined : selectedType,
     ...timeSort,

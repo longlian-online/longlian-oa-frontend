@@ -174,8 +174,6 @@ export default function Planning() {
   const projects = listQuery.data?.list ?? [];
   const total = listQuery.data?.total ?? 0;
   const loading = listQuery.isLoading;
-  const totalPages =
-    total <= PAGE_SIZE - 1 ? 1 : 1 + Math.ceil((total - (PAGE_SIZE - 1)) / PAGE_SIZE);
   const returnTo = `/dashboard/planning${location.search}`;
 
   const handleSearch = useCallback(
@@ -306,7 +304,6 @@ export default function Planning() {
             page={pageNum}
             pageSize={PAGE_SIZE}
             total={total}
-            totalPages={totalPages}
             disabled={loading}
             onPageChange={setPageNum}
             onPagePrefetch={handlePagePrefetch}

@@ -19,7 +19,7 @@ test("无参数与无效参数回退到默认筛选及第一页", (): void => {
   ).toEqual(defaults);
 });
 
-test("解析中文筛选并使请求条件和分页偏移一致", (): void => {
+test("解析中文筛选并使请求条件与每页 16 条分页一致", (): void => {
   const view = readPlanningListView(
     new URLSearchParams("page=3&keyword=+百合+&projectType=漫画&sortByTime=UPDATE&orderDir=ASC"),
   );
@@ -37,11 +37,22 @@ test("解析中文筛选并使请求条件和分页偏移一致", (): void => {
     {
       pageNum: 3,
       pageSize: 16,
-      offset: 31,
       keyword: "百合",
       projectType: "漫画",
       sortByTime: "UPDATE",
       orderDir: "ASC",
+    },
+  ]);
+  expect(projectListQuery(1).key).toEqual([
+    "projects",
+    "list",
+    {
+      pageNum: 1,
+      pageSize: 16,
+      keyword: undefined,
+      projectType: undefined,
+      sortByTime: "CREATE",
+      orderDir: "DESC",
     },
   ]);
 });
