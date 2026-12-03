@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { ChevronRight, Loader2, Plus, Trash2, Workflow } from "lucide-react";
+import { ArrowRight, Check, Loader2, Plus, Trash2, Workflow } from "lucide-react";
 
 import { createItemDeletionRequest } from "@/api/projectItem";
 import EmptyState from "@/components/EmptyState";
 import PaginationBar from "@/components/PaginationBar";
+import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +16,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
@@ -24,11 +24,71 @@ import { useConfirm } from "@/hooks/useConfirm";
 import { usePageQuery } from "@/hooks/usePageQuery";
 import { useListQueryState } from "@/hooks/useListQueryState";
 import { projectItemsDefaults, projectItemsChoices } from "@/lib/projectItemsListQuery";
+import { cn } from "@/lib/utils";
 import { PROJECT_ITEMS_PAGE_SIZE as PAGE_SIZE, projectItemsQuery } from "@/queries/planning";
 import ProjectItemNodeList from "./ProjectItemNodeList";
 import ProjectItemOrderDialog from "./ProjectItemOrderDialog";
 
-import type { ProjectItemListFilter, ProjectItemListVO } from "@/types/projectItem";
+import type {
+  ProjectItemListFilter,
+  ProjectItemListVO,
+  ProjectItemNodeVO,
+} from "@/types/projectItem";
+
+const STAGE_TONE_CLASSES = {
+  blue: "border-blue-300 bg-blue-100 text-blue-950 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-100",
+  emerald:
+    "border-emerald-300 bg-emerald-100 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100",
+  violet:
+    "border-violet-300 bg-violet-100 text-violet-950 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-100",
+  amber:
+    "border-amber-300 bg-amber-100 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100",
+  rose: "border-rose-300 bg-rose-100 text-rose-950 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-100",
+} as const;
+
+const FALLBACK_STAGE_TONES = ["blue", "violet", "amber", "emerald", "rose"] as const;
+
+function getStageToneClass(stageName: string): string {
+  if (stageName.includes("翻译") || stageName.includes("听译")) return STAGE_TONE_CLASSES.blue;
+  if (stageName.includes("校对") || stageName.includes("润色")) return STAGE_TONE_CLASSES.emerald;
+  if (
+    stageName.includes("嵌字") ||
+    stageName.includes("修图") ||
+    stageName.includes("美工") ||
+    stageName.includes("轴")
+  ) {
+    return STAGE_TONE_CLASSES.violet;
+  }
+  if (
+    stageName.includes("图源") ||
+    stageName.includes("扫图") ||
+    stageName.includes("审核") ||
+    stageName.includes("编辑")
+  ) {
+    return STAGE_TONE_CLASSES.amber;
+  }
+  if (stageName.includes("发布") || stageName.includes("压制") || stageName.includes("合成")) {
+    return STAGE_TONE_CLASSES.rose;
+  }
+  let hash = 0;
+  for (const ch of stageName) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return STAGE_TONE_CLASSES[FALLBACK_STAGE_TONES[hash % FALLBACK_STAGE_TONES.length]!];
+}
+
+function getStageSegments(nodes: ProjectItemNodeVO[]): Array<"done" | "active" | "upcoming"> {
+  if (nodes.length === 0) return [];
+  const sorted = [...nodes].sort(
+    (prev, next) => prev.sort - next.sort || prev.parallelSort - next.parallelSort,
+  );
+  const currentSort = sorted.find((node) => node.state === "IN_PROGRESS")?.sort;
+  const stageSorts = [...new Set(sorted.map((node) => node.sort))].slice(0, 10);
+  return stageSorts.map((sort) => {
+    const group = sorted.filter((node) => node.sort === sort);
+    if (group.every((node) => node.state === "COMPLETED")) return "done";
+    if (sort === currentSort || group.some((node) => node.state === "COMPLETED")) return "active";
+    return "upcoming";
+  });
+}
 
 function projectListEmpty(status: ProjectItemListFilter | ""): {
   title: string;
@@ -55,12 +115,14 @@ function projectListEmpty(status: ProjectItemListFilter | ""): {
 interface ProjectItemSectionProps {
   projectId: string;
   isCreator?: boolean;
+  showCreateAction?: boolean;
   renderHeader?: (onCreate: () => void) => ReactNode;
 }
 
 export default function ProjectItemSection({
   projectId,
   isCreator = false,
+  showCreateAction = true,
   renderHeader,
 }: ProjectItemSectionProps) {
   const navigate = useNavigate();
@@ -158,18 +220,32 @@ export default function ProjectItemSection({
       <section
         id="project-workspace"
         aria-labelledby="project-workspace-title"
-        className="scroll-mt-6"
+        className="scroll-mt-6 rounded-xl border border-border bg-card p-4"
       >
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-          <div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h2
               id="project-workspace-title"
               tabIndex={-1}
-              className="flex items-center gap-2 rounded-sm text-base font-semibold text-foreground outline-none data-[locate-highlight]:ring-2 data-[locate-highlight]:ring-ring data-[locate-highlight]:ring-offset-4"
+              className="flex items-center gap-2 rounded-sm text-sm font-medium text-foreground outline-none data-[locate-highlight]:ring-2 data-[locate-highlight]:ring-ring data-[locate-highlight]:ring-offset-4"
             >
-              <Workflow className="h-4 w-4 text-muted-foreground" />
+              <Workflow className="size-4 text-muted-foreground" />
               项目
             </h2>
+            <Tabs
+              value={status || "ALL"}
+              onValueChange={(value) => {
+                if (value === "IN_PROGRESS" || value === "COMPLETED" || value === "ALL") {
+                  updateQuery({ status: value });
+                }
+              }}
+            >
+              <TabsList aria-label="项目完成情况">
+                <TabsTrigger value="IN_PROGRESS">进行中</TabsTrigger>
+                <TabsTrigger value="COMPLETED">已完成</TabsTrigger>
+                <TabsTrigger value="ALL">全部</TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
           <div className="flex items-center gap-2">
             {isCreator && (
@@ -177,7 +253,7 @@ export default function ProjectItemSection({
                 调整顺序
               </Button>
             )}
-            {isCreator && !renderHeader && (
+            {isCreator && showCreateAction && !renderHeader && (
               <Button size="sm" onClick={openCreate}>
                 <Plus className="h-4 w-4" />
                 创建项目
@@ -185,30 +261,14 @@ export default function ProjectItemSection({
             )}
           </div>
         </div>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <Tabs
-            value={status || "ALL"}
-            onValueChange={(value) => {
-              if (value === "IN_PROGRESS" || value === "COMPLETED" || value === "ALL") {
-                updateQuery({ status: value });
-              }
-            }}
-          >
-            <TabsList variant="line" aria-label="项目完成情况">
-              <TabsTrigger value="IN_PROGRESS">进行中</TabsTrigger>
-              <TabsTrigger value="COMPLETED">已完成</TabsTrigger>
-              <TabsTrigger value="ALL">全部</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
 
         {loading ? (
-          <div className="flex min-h-40 items-center justify-center text-sm text-muted-foreground">
+          <div className="flex min-h-36 items-center justify-center border-t border-border text-sm text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             正在加载项目...
           </div>
         ) : itemsQuery.isError && !itemsQuery.data ? (
-          <div className="py-8 text-center">
+          <div className="border-t border-border py-6 text-center">
             <p>项目加载失败</p>
             <Button onClick={() => void itemsQuery.refetch()}>重新加载</Button>
           </div>
@@ -216,7 +276,7 @@ export default function ProjectItemSection({
           <EmptyState
             icon={<Workflow className="h-5 w-5 text-muted-foreground" />}
             {...projectListEmpty(status)}
-            className="min-h-44"
+            className="min-h-40 rounded-none border-0 border-t border-border bg-transparent px-0 py-8"
             action={
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {status === "COMPLETED" ? (
@@ -247,64 +307,137 @@ export default function ProjectItemSection({
             }
           />
         ) : (
-          <div className="flex flex-col divide-y border-y">
-            {items.map((item) => (
-              <article
-                key={item.id}
-                className="grid gap-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] lg:items-center"
-              >
-                <div className="min-w-0">
-                  <h3 className="break-words text-base font-semibold text-foreground">
+          <div className="flex flex-col gap-2 border-t border-border pt-3">
+            {items.map((item) => {
+              const totalNodes = item.nodes.length;
+              const completedNodes = item.nodes.filter((node) => node.state === "COMPLETED").length;
+              const allCompleted = totalNodes > 0 && completedNodes === totalNodes;
+              const stageName = item.currentNodeName?.trim() ?? "";
+              const sortedNodes = [...item.nodes].sort(
+                (prev, next) => prev.sort - next.sort || prev.parallelSort - next.parallelSort,
+              );
+              const activeNode =
+                sortedNodes.find((node) => node.state === "IN_PROGRESS") ??
+                sortedNodes.find((node) => node.name === stageName);
+              const segments = getStageSegments(item.nodes);
+
+              return (
+                <article
+                  key={item.id}
+                  className="group grid gap-x-4 gap-y-2 rounded-xl bg-secondary/45 px-3.5 py-2.5 transition-colors hover:bg-secondary/85 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center lg:grid-cols-[minmax(10rem,1.2fr)_8.5rem_minmax(0,2.2fr)_8.5rem_auto]"
+                >
+                  <h3
+                    className="min-w-0 truncate text-sm font-medium text-foreground"
+                    title={item.title}
+                  >
                     {item.title}
                   </h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    当前阶段
-                    <span className="ml-1.5 font-medium text-foreground">
-                      {item.currentNodeName || "尚未开始"}
-                    </span>
-                  </p>
-                </div>
-                <div className="flex min-w-0 flex-col gap-2 sm:col-span-2 sm:row-start-2 lg:col-span-1 lg:row-start-auto">
-                  <ProjectItemNodeList nodes={item.nodes} />
-                  <div className="flex items-center gap-3">
-                    <Progress
-                      value={item.progressPercent}
-                      aria-label={`${item.title}进度`}
-                      className="flex-1"
-                    />
-                    <span className="w-10 text-right text-xs tabular-nums text-muted-foreground">
-                      {item.progressPercent}%
+
+                  <div className="flex min-w-0 items-center">
+                    {allCompleted ? (
+                      <span
+                        className={cn(
+                          "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                          STAGE_TONE_CLASSES.emerald,
+                        )}
+                      >
+                        <Check className="size-3.5 shrink-0" aria-hidden />
+                        <span className="truncate">已完成</span>
+                      </span>
+                    ) : stageName ? (
+                      <span
+                        title={stageName}
+                        className={cn(
+                          "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                          getStageToneClass(stageName),
+                        )}
+                      >
+                        <WorkflowTaskIcon
+                          taskName={activeNode?.name ?? stageName}
+                          iconName={activeNode?.baseTaskIcon ?? undefined}
+                          className="size-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{stageName}</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex max-w-full items-center rounded-full border border-border bg-card px-2.5 py-0.5 text-xs text-muted-foreground">
+                        尚未开始
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="min-w-0 sm:col-span-3 lg:col-span-1">
+                    <ProjectItemNodeList nodes={item.nodes} />
+                  </div>
+
+                  <div
+                    aria-label={`${item.title}完成度`}
+                    className="hidden items-center justify-end gap-2 lg:flex"
+                  >
+                    {segments.length > 0 && (
+                      <div className="flex items-center gap-0.5" aria-hidden>
+                        {segments.map((seg, idx) => (
+                          <span
+                            key={idx}
+                            className={cn(
+                              "h-1.5 w-2.5 rounded-[2px]",
+                              seg === "done"
+                                ? "bg-status-success"
+                                : seg === "active"
+                                  ? "bg-status-info"
+                                  : "bg-border",
+                            )}
+                          />
+                        ))}
+                      </div>
+                    )}
+                    <span className="w-9 text-right text-xs tabular-nums text-muted-foreground">
+                      {totalNodes > 0 ? (
+                        <>
+                          <strong className="font-medium text-foreground">{completedNodes}</strong>/
+                          {totalNodes}
+                        </>
+                      ) : (
+                        "-"
+                      )}
                     </span>
                   </div>
-                </div>
-                <div className="flex items-center justify-end gap-2 sm:col-start-2 sm:row-start-1 lg:col-start-3">
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      void navigate(`/dashboard/planning/${projectId}/items/${item.id}`, {
-                        state: itemState,
-                      })
-                    }
-                  >
-                    进入任务
-                    <ChevronRight data-icon="inline-end" />
-                  </Button>
-                  {isCreator && (
+
+                  <div className="flex shrink-0 items-center justify-end gap-1">
                     <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`删除项目：${item.title}`}
-                      title="删除项目"
-                      className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                      disabled={deleting}
-                      onClick={() => void handleDeleteItem(item)}
+                      size="sm"
+                      variant="outline"
+                      className="h-7 rounded-full bg-card px-3 text-xs font-medium transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"
+                      onClick={() =>
+                        void navigate(`/dashboard/planning/${projectId}/items/${item.id}`, {
+                          state: itemState,
+                        })
+                      }
                     >
-                      <Trash2 />
+                      进入任务
+                      <ArrowRight
+                        data-icon="inline-end"
+                        className="size-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                      />
                     </Button>
-                  )}
-                </div>
-              </article>
-            ))}
+                    {isCreator && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`删除项目：${item.title}`}
+                        title="删除项目"
+                        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        disabled={deleting}
+                        onClick={() => void handleDeleteItem(item)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
 

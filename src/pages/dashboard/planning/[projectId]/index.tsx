@@ -28,7 +28,6 @@ import PageLoading from "@/components/PageLoading";
 import ProjectItemSection from "@/components/ProjectItem";
 import ProjectMembers from "@/components/ProjectMembers";
 import ProjectAttachments from "@/components/ProjectAttachments";
-import PlanningDetailNavigation from "@/components/PlanningDetailNavigation";
 import ProjectCustomFields from "@/components/ProjectCustomFields";
 import ProjectMetadataTag from "@/components/ProjectMetadataTag";
 import MemberOptionField from "@/components/WorkflowInstance/MemberOptionField";
@@ -217,267 +216,245 @@ export default function ProjectDetail() {
   const customFields = parseProjectCustomFields(project.metadata);
   const statusLabel = getStatusLabel(project.status);
 
+  function handleOpenCreateItem(): void {
+    if (!projectId) return;
+    void navigate(`/dashboard/planning/${projectId}/items/new`, {
+      state: {
+        ...location.state,
+        projectItemsReturnTo: location.pathname + location.search,
+      },
+    });
+  }
+
   return (
-    <div
-      ref={pageRef}
-      className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_8rem] lg:gap-8"
-    >
-      <div className="flex min-w-0 flex-col gap-8">
-        <ProjectItemSection
-          key={projectId}
-          projectId={projectId!}
-          isCreator={canManage}
-          renderHeader={(onCreate) => (
-            <header id="project-overview" className="flex scroll-mt-6 flex-col gap-5 border-b pb-6">
-              <div className="flex flex-wrap items-start justify-between gap-5">
-                <div className="flex min-w-0 flex-1 items-center gap-4">
-                  <div className="flex aspect-[2/3] h-20 w-auto shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
+    <div ref={pageRef} className="flex w-full flex-col gap-3.5">
+      <header
+        id="project-overview"
+        className="flex scroll-mt-6 flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4"
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-3.5">
+          <div className="flex aspect-[2/3] h-16 w-auto shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
+            {project.coverUrl ? (
+              <RemoteImage
+                src={project.coverUrl}
+                alt={project.title}
+                className="size-full"
+                fallback={<BookOpen className="size-5" />}
+              />
+            ) : (
+              <BookOpen className="size-5" />
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1
+                tabIndex={-1}
+                className="break-words rounded-sm text-base font-medium tracking-tight text-foreground outline-none data-[locate-highlight]:ring-2 data-[locate-highlight]:ring-ring data-[locate-highlight]:ring-offset-4 sm:text-lg"
+              >
+                {project.title}
+              </h1>
+              <Badge variant="outline">{statusLabel}</Badge>
+            </div>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+              <span>{project.typeName}</span>
+              {project.alias && <span>· {project.alias}</span>}
+              {(isLeader || project.inWorkshop) && <span>· {isLeader ? "负责人" : "已加入"}</span>}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-0.5 text-xs text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <span>整体进度</span>
+                <span className="font-medium tabular-nums text-foreground">
+                  {project.progressPercent}%
+                </span>
+                <Progress
+                  value={project.progressPercent}
+                  aria-label="企划整体进度"
+                  className="w-20"
+                />
+              </div>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                <span>
+                  待提交{" "}
+                  <span className="font-medium tabular-nums text-foreground">
+                    {project.claimedTaskCount}
+                  </span>
+                </span>
+                <span>·</span>
+                <span>
+                  待接取{" "}
+                  <span className="font-medium tabular-nums text-foreground">
+                    {project.pendingTaskCount}
+                  </span>
+                </span>
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {canManage ? (
+            <>
+              <Button size="sm" onClick={handleOpenCreateItem}>
+                <Plus data-icon="inline-start" />
+                创建项目
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  void navigate(`/dashboard/planning/${project.id}/edit`, {
+                    state: location.state,
+                  })
+                }
+              >
+                <Pencil data-icon="inline-start" />
+                编辑资料
+              </Button>
+            </>
+          ) : null}
+          {!isLeader && !project.inWorkshop ? (
+            <Button size="sm" disabled={workshopLoading} onClick={handleToggleWorkshop}>
+              {workshopLoading ? <Loader2 className="animate-spin" /> : <CirclePlus />}
+              加入企划
+            </Button>
+          ) : null}
+          <Menu.Root>
+            <Menu.Trigger render={<Button size="sm" variant="ghost" />}>
+              更多
+              <Ellipsis data-icon="inline-end" />
+            </Menu.Trigger>
+            <Menu.Portal>
+              <Menu.Positioner align="end" sideOffset={6}>
+                <Menu.Popup className="min-w-40 rounded-lg border bg-popover p-1 text-sm text-popover-foreground outline-none">
+                  <Menu.Group>
+                    <Menu.Item
+                      className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-highlighted:bg-muted"
+                      onClick={() => void handleShare()}
+                    >
+                      <Share2 className="size-4" />
+                      分享企划
+                    </Menu.Item>
+                    {isLeader && !project.inWorkshop && (
+                      <Menu.Item
+                        disabled={workshopLoading}
+                        className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-disabled:opacity-50 data-highlighted:bg-muted"
+                        onClick={() => void handleToggleWorkshop()}
+                      >
+                        <CirclePlus className="size-4" />
+                        加入企划
+                      </Menu.Item>
+                    )}
+                    {!isLeader && project.inWorkshop && (
+                      <Menu.Item
+                        disabled={workshopLoading}
+                        className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-disabled:opacity-50 data-highlighted:bg-muted"
+                        onClick={() => void handleToggleWorkshop()}
+                      >
+                        <X className="size-4" />
+                        退出企划
+                      </Menu.Item>
+                    )}
+                  </Menu.Group>
+                  {canManage && (
+                    <>
+                      <Menu.Separator className="my-1 h-px bg-border" />
+                      <Menu.Group>
+                        <Menu.Item
+                          disabled={transferMutation.isPending}
+                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-disabled:opacity-50 data-highlighted:bg-muted"
+                          onClick={handleOpenTransfer}
+                        >
+                          <ArrowRightLeft className="size-4" />
+                          转移负责人
+                        </Menu.Item>
+                        <Menu.Item
+                          disabled={deleteLoading || requestMutation.isPending}
+                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-destructive outline-none data-disabled:opacity-50 data-highlighted:bg-destructive/10"
+                          onClick={() => void handleDelete()}
+                        >
+                          <Trash2 className="size-4" />
+                          删除企划
+                        </Menu.Item>
+                      </Menu.Group>
+                    </>
+                  )}
+                </Menu.Popup>
+              </Menu.Positioner>
+            </Menu.Portal>
+          </Menu.Root>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="flex min-w-0 flex-col gap-3.5">
+          <ProjectItemSection
+            key={projectId}
+            projectId={projectId!}
+            isCreator={canManage}
+            showCreateAction={false}
+          />
+          <ProjectAttachments projectId={projectId!} isCreator={canManage} />
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-3.5">
+          <section
+            aria-labelledby="project-info-title"
+            className="rounded-xl border border-border bg-card p-4"
+          >
+            <details
+              key={`${projectId}-${browseView}`}
+              id="project-info"
+              open={browseView}
+              className="peer group scroll-mt-6"
+            >
+              <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                <h2
+                  tabIndex={-1}
+                  id="project-info-title"
+                  className="flex items-center gap-2 rounded-sm text-sm font-medium text-foreground outline-none data-[locate-highlight]:ring-2 data-[locate-highlight]:ring-ring data-[locate-highlight]:ring-offset-4"
+                >
+                  <BookOpen className="size-4 text-muted-foreground" />
+                  关于作品
+                </h2>
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <span className="group-open:hidden">展开详情</span>
+                  <span className="hidden group-open:inline">收起资料</span>
+                  <ChevronDown className="size-3.5 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                </span>
+              </summary>
+              <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
+                <div className="flow-root">
+                  <div className="float-right mb-2 ml-3.5 aspect-[2/3] w-22 overflow-hidden rounded-md bg-muted">
                     {project.coverUrl ? (
                       <RemoteImage
                         src={project.coverUrl}
-                        alt={project.title}
+                        alt={`${project.title}完整封面`}
                         className="size-full"
-                        fallback={<BookOpen className="size-5" />}
+                        fit="contain"
+                        loading="lazy"
+                        fallback="暂无封面"
                       />
                     ) : (
-                      <BookOpen className="size-5" />
+                      <div className="flex size-full items-center justify-center text-xs text-muted-foreground">
+                        暂无封面
+                      </div>
                     )}
                   </div>
-                  <div className="flex min-w-0 flex-col gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h1
-                        tabIndex={-1}
-                        className="break-words rounded-sm text-xl font-semibold tracking-tight text-foreground outline-none data-[locate-highlight]:ring-2 data-[locate-highlight]:ring-ring data-[locate-highlight]:ring-offset-4"
-                      >
-                        {project.title}
-                      </h1>
-                      <Badge variant="outline">{statusLabel}</Badge>
-                    </div>
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-                      <span>{project.typeName}</span>
-                      {project.alias && <span>· {project.alias}</span>}
-                      {(isLeader || project.inWorkshop) && (
-                        <span>· {isLeader ? "负责人" : "已加入"}</span>
-                      )}
+                  {project.description ? (
+                    <p className="whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
+                      {project.description}
                     </p>
-                  </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">暂无简介</p>
+                  )}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {canManage ? (
-                    <>
-                      <Button onClick={onCreate}>
-                        <Plus data-icon="inline-start" />
-                        创建项目
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() =>
-                          void navigate(`/dashboard/planning/${project.id}/edit`, {
-                            state: location.state,
-                          })
-                        }
-                      >
-                        <Pencil data-icon="inline-start" />
-                        编辑资料
-                      </Button>
-                    </>
-                  ) : null}
-                  {!isLeader && !project.inWorkshop ? (
-                    <Button disabled={workshopLoading} onClick={handleToggleWorkshop}>
-                      {workshopLoading ? <Loader2 className="animate-spin" /> : <CirclePlus />}
-                      加入企划
-                    </Button>
-                  ) : null}
-                  <Menu.Root>
-                    <Menu.Trigger render={<Button variant="ghost" />}>
-                      更多
-                      <Ellipsis data-icon="inline-end" />
-                    </Menu.Trigger>
-                    <Menu.Portal>
-                      <Menu.Positioner align="end" sideOffset={6}>
-                        <Menu.Popup className="min-w-40 rounded-lg border bg-popover p-1 text-sm text-popover-foreground outline-none">
-                          <Menu.Group>
-                            <Menu.Item
-                              className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-highlighted:bg-muted"
-                              onClick={() => void handleShare()}
-                            >
-                              <Share2 className="size-4" />
-                              分享企划
-                            </Menu.Item>
-                            {isLeader && !project.inWorkshop && (
-                              <Menu.Item
-                                disabled={workshopLoading}
-                                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-disabled:opacity-50 data-highlighted:bg-muted"
-                                onClick={() => void handleToggleWorkshop()}
-                              >
-                                <CirclePlus className="size-4" />
-                                加入企划
-                              </Menu.Item>
-                            )}
-                            {!isLeader && project.inWorkshop && (
-                              <Menu.Item
-                                disabled={workshopLoading}
-                                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-disabled:opacity-50 data-highlighted:bg-muted"
-                                onClick={() => void handleToggleWorkshop()}
-                              >
-                                <X className="size-4" />
-                                退出企划
-                              </Menu.Item>
-                            )}
-                          </Menu.Group>
-                          {canManage && (
-                            <>
-                              <Menu.Separator className="my-1 h-px bg-border" />
-                              <Menu.Group>
-                                <Menu.Item
-                                  disabled={transferMutation.isPending}
-                                  className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-disabled:opacity-50 data-highlighted:bg-muted"
-                                  onClick={handleOpenTransfer}
-                                >
-                                  <ArrowRightLeft className="size-4" />
-                                  转移负责人
-                                </Menu.Item>
-                                <Menu.Item
-                                  disabled={deleteLoading || requestMutation.isPending}
-                                  className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-destructive outline-none data-disabled:opacity-50 data-highlighted:bg-destructive/10"
-                                  onClick={() => void handleDelete()}
-                                >
-                                  <Trash2 className="size-4" />
-                                  删除企划
-                                </Menu.Item>
-                              </Menu.Group>
-                            </>
-                          )}
-                        </Menu.Popup>
-                      </Menu.Positioner>
-                    </Menu.Portal>
-                  </Menu.Root>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
-                <div className="flex items-center gap-3">
-                  <span className="text-muted-foreground">整体进度</span>
-                  <span className="font-medium tabular-nums">{project.progressPercent}%</span>
-                  <Progress
-                    value={project.progressPercent}
-                    aria-label="企划整体进度"
-                    className="w-24"
-                  />
-                </div>
-                <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
-                  <span>企划任务</span>
-                  <span>
-                    待提交{" "}
-                    <span className="font-medium tabular-nums text-foreground">
-                      {project.claimedTaskCount}
-                    </span>
-                  </span>
-                  <span>
-                    待接取{" "}
-                    <span className="font-medium tabular-nums text-foreground">
-                      {project.pendingTaskCount}
-                    </span>
-                  </span>
-                </p>
-              </div>
-            </header>
-          )}
-        />
-
-        <Dialog open={transferOpen} onOpenChange={setTransferOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>转移企划负责人</DialogTitle>
-              <DialogDescription>选择本组织启用中的成员作为新的企划负责人</DialogDescription>
-            </DialogHeader>
-            <MemberOptionField
-              id="transfer-leader-member"
-              listId="transfer-leader-member-list"
-              label="新负责人"
-              value={targetLeaderId}
-              onChange={setTargetLeaderId}
-              excludeUserId={project.leaderId}
-            />
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setTransferOpen(false)}>
-                取消
-              </Button>
-              <Button
-                disabled={!targetLeaderId || transferMutation.isPending}
-                onClick={() => void handleSubmitTransfer()}
-              >
-                {transferMutation.isPending && <Loader2 className="animate-spin" />}
-                确认转移
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        <Dialog open={reasonOpen} onOpenChange={setReasonOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>删除企划？</DialogTitle>
-              <DialogDescription>由于企划中已存在项目，删除需要管理员审核</DialogDescription>
-            </DialogHeader>
-            <Textarea
-              value={reason}
-              maxLength={500}
-              aria-label="删除原因"
-              onChange={(event) => setReason(event.target.value)}
-            />
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setReasonOpen(false)}>
-                取消
-              </Button>
-              <Button
-                variant="destructive"
-                disabled={!reason.trim() || requestMutation.isPending}
-                onClick={() => void handleSubmitDeletionRequest()}
-              >
-                提交申请
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        <ProjectMembers projectId={projectId!} />
-
-        <section aria-labelledby="project-info-title" className="border-t pt-6">
-          <details
-            key={`${projectId}-${browseView}`}
-            id="project-info"
-            open={browseView}
-            className="peer group scroll-mt-6"
-          >
-            <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 rounded-md py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-              <h2
-                tabIndex={-1}
-                id="project-info-title"
-                className="rounded-sm text-base font-semibold outline-none data-[locate-highlight]:ring-2 data-[locate-highlight]:ring-ring data-[locate-highlight]:ring-offset-4"
-              >
-                关于作品
-              </h2>
-              <span className="flex items-center gap-1 text-sm text-muted-foreground">
-                <span className="group-open:hidden">展开完整资料</span>
-                <span className="hidden group-open:inline">收起资料</span>
-                <ChevronDown className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-              </span>
-            </summary>
-            <div className="mt-5 grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_180px]">
-              <div className="flex min-w-0 flex-col gap-5">
-                {project.description && (
-                  <p className="whitespace-pre-wrap break-words text-sm leading-7">
-                    {project.description}
-                  </p>
-                )}
                 {tags.length > 0 && (
-                  <div className="flex flex-wrap gap-2" aria-label="作品标签">
+                  <div className="flex flex-wrap gap-1.5" aria-label="作品标签">
                     {tags.map((tag, index) => (
                       <ProjectMetadataTag key={index} tag={tag} />
                     ))}
                   </div>
                 )}
-                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-3 text-sm">
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 border-t border-border pt-3 text-sm">
                   <dt className="text-muted-foreground">类型</dt>
                   <dd>{project.typeName}</dd>
                   {project.alias && (
@@ -495,48 +472,116 @@ export default function ProjectDetail() {
                   <ProjectCustomFields fields={customFields} />
                 </dl>
               </div>
-              <div className="aspect-[2/3] w-full max-w-64 overflow-hidden rounded-lg bg-muted">
-                {project.coverUrl ? (
-                  <RemoteImage
-                    src={project.coverUrl}
-                    alt={`${project.title}完整封面`}
-                    className="size-full"
-                    fit="contain"
-                    loading="lazy"
-                    fallback="暂无封面"
-                  />
+            </details>
+            <div className="mt-3 flex flex-col gap-2.5 border-t border-border pt-3 peer-open:hidden">
+              <div className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-start gap-3">
+                {project.description ? (
+                  <p className="line-clamp-5 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">
+                    {project.description}
+                  </p>
                 ) : (
-                  <div className="flex size-full items-center justify-center text-sm text-muted-foreground">
-                    暂无封面
-                  </div>
+                  <p className="text-sm text-muted-foreground">暂无简介</p>
                 )}
+                <div className="aspect-[2/3] w-full overflow-hidden rounded-md bg-muted">
+                  {project.coverUrl ? (
+                    <RemoteImage
+                      src={project.coverUrl}
+                      alt={`${project.title}封面缩略`}
+                      className="size-full"
+                      fit="contain"
+                      loading="lazy"
+                      fallback="暂无封面"
+                    />
+                  ) : (
+                    <div className="flex size-full items-center justify-center text-xs text-muted-foreground">
+                      暂无封面
+                    </div>
+                  )}
+                </div>
+              </div>
+              {tags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5" aria-label="作品标签摘要">
+                  {tags.slice(0, 4).map((tag, index) => (
+                    <ProjectMetadataTag key={index} tag={tag} />
+                  ))}
+                  {tags.length > 4 && (
+                    <span className="self-center text-xs text-muted-foreground">
+                      另有 {tags.length - 4} 个标签
+                    </span>
+                  )}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
+                <span>
+                  类型：<span className="text-foreground">{project.typeName}</span>
+                </span>
+                <span>
+                  状态：<span className="text-foreground">{statusLabel}</span>
+                </span>
+                <span className="col-span-2">创建：{formatDate(project.createdAt)}</span>
               </div>
             </div>
-          </details>
-          <div className="mt-3 flex flex-col gap-3 peer-open:hidden">
-            {project.description && (
-              <p className="line-clamp-2 whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">
-                {project.description}
-              </p>
-            )}
-            {tags.length > 0 && (
-              <div className="flex flex-wrap gap-2" aria-label="作品标签摘要">
-                {tags.slice(0, 4).map((tag, index) => (
-                  <ProjectMetadataTag key={index} tag={tag} />
-                ))}
-                {tags.length > 4 && (
-                  <span className="self-center text-xs text-muted-foreground">
-                    另有 {tags.length - 4} 个标签，展开查看
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        </section>
+          </section>
 
-        <ProjectAttachments projectId={projectId!} isCreator={canManage} />
+          <ProjectMembers projectId={projectId!} />
+        </aside>
       </div>
-      <PlanningDetailNavigation key={projectId} pageRef={pageRef} />
+
+      <Dialog open={transferOpen} onOpenChange={setTransferOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>转移企划负责人</DialogTitle>
+            <DialogDescription>选择本组织启用中的成员作为新的企划负责人</DialogDescription>
+          </DialogHeader>
+          <MemberOptionField
+            id="transfer-leader-member"
+            listId="transfer-leader-member-list"
+            label="新负责人"
+            value={targetLeaderId}
+            onChange={setTargetLeaderId}
+            excludeUserId={project.leaderId}
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTransferOpen(false)}>
+              取消
+            </Button>
+            <Button
+              disabled={!targetLeaderId || transferMutation.isPending}
+              onClick={() => void handleSubmitTransfer()}
+            >
+              {transferMutation.isPending && <Loader2 className="animate-spin" />}
+              确认转移
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={reasonOpen} onOpenChange={setReasonOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>删除企划？</DialogTitle>
+            <DialogDescription>由于企划中已存在项目，删除需要管理员审核</DialogDescription>
+          </DialogHeader>
+          <Textarea
+            value={reason}
+            maxLength={500}
+            aria-label="删除原因"
+            onChange={(event) => setReason(event.target.value)}
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReasonOpen(false)}>
+              取消
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={!reason.trim() || requestMutation.isPending}
+              onClick={() => void handleSubmitDeletionRequest()}
+            >
+              提交申请
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

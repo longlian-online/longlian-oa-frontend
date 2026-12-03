@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
-import { Check } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 
+import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
 import { cn } from "@/lib/utils";
 import { formatSlotLabel } from "@/lib/slotLabel";
 import type { ProjectItemNodeState, ProjectItemNodeVO } from "@/types/projectItem";
@@ -44,12 +45,14 @@ export default function ProjectItemNodeList({
   const currentSort = sorted.find((node) => node.state === "IN_PROGRESS")?.sort;
 
   return (
-    <ol aria-label="流程节点" className="flex flex-wrap items-center gap-y-2">
+    <ol aria-label="流程节点" className="flex min-w-0 flex-wrap items-center gap-y-1.5">
       {sorted.map((node, index) => {
         const current = node.state === "IN_PROGRESS" && node.sort === currentSort;
         const stateLabel = current ? "当前阶段" : NODE_LABELS[node.state];
         const next = sorted[index + 1];
         const stageBreak = next != null && next.sort !== node.sort;
+        const parallelBreak = next != null && next.sort === node.sort;
+        const completed = node.state === "COMPLETED";
         return (
           <li
             key={`${node.sort}-${node.parallelSort}-${node.name}`}
@@ -58,14 +61,30 @@ export default function ProjectItemNodeList({
           >
             <span
               className={cn(
-                "inline-flex max-w-44 items-center gap-1 rounded-md px-1.5 py-1 text-xs",
-                current ? "bg-muted font-medium text-foreground" : "text-muted-foreground",
+                "inline-flex max-w-44 items-center gap-1 rounded-md text-xs",
+                current
+                  ? "border border-foreground/25 bg-card px-2 py-0.5 font-medium text-foreground"
+                  : completed
+                    ? "bg-card/80 px-1.5 py-0.5 text-muted-foreground"
+                    : "px-1.5 py-0.5 text-muted-foreground",
               )}
             >
-              {node.state === "COMPLETED" && <Check className="size-3 shrink-0" aria-hidden />}
+              {completed ? (
+                <Check className="size-3 shrink-0 text-status-success" aria-hidden />
+              ) : (
+                <WorkflowTaskIcon
+                  taskName={node.name}
+                  iconName={node.baseTaskIcon ?? undefined}
+                  className="size-3 shrink-0"
+                  aria-hidden="true"
+                />
+              )}
               <span className="truncate">{visibleSlotLabel(node, sorted)}</span>
             </span>
-            {stageBreak && <span aria-hidden className="mx-1.5 h-px w-4 shrink-0 bg-border" />}
+            {stageBreak && (
+              <ChevronRight aria-hidden className="mx-0.5 size-3 shrink-0 text-border" />
+            )}
+            {parallelBreak && <span aria-hidden className="mx-1.5 h-3 w-px shrink-0 bg-border" />}
           </li>
         );
       })}
