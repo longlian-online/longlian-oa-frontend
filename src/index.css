@@ -307,6 +307,17 @@
       translate: 0 -3px;
     }
 
+    .motion-sliding-pill {
+      transition-property: transform, width, height;
+      transition-duration: var(--duration-indicator);
+      transition-timing-function: var(--ease-lively);
+      will-change: transform, width, height;
+    }
+
+    .motion-sliding-pill[data-pill-instant="true"] {
+      transition: none !important;
+    }
+
     .motion-stagger-grid > * {
       animation: motion-page-enter var(--duration-page) var(--ease-smooth) both;
     }

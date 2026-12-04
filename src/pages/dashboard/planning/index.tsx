@@ -106,7 +106,6 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
     containerRef: typeGroupRef,
     indicatorRef: typeIndicatorRef,
     ready: typePillReady,
-    animated: typePillAnimated,
   } = useSlidingPill<HTMLDivElement>(selectedType, typeOptions.length);
 
   return (
@@ -121,10 +120,8 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
           ref={typeIndicatorRef}
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute top-0 left-0 z-0 h-[var(--pill-h,0px)] w-[var(--pill-w,0px)] translate-x-[var(--pill-x,0px)] translate-y-[var(--pill-y,0px)] rounded-full border border-accent-soft-border bg-accent-soft",
+            "motion-sliding-pill pointer-events-none absolute top-0 left-0 z-0 rounded-full border border-accent-soft-border bg-accent-soft",
             typePillReady ? "opacity-100" : "opacity-0",
-            typePillAnimated &&
-              "transition-[translate,width,height] duration-[var(--duration-indicator)] ease-lively",
           )}
         />
         {typeOptions.map((option) => {
@@ -226,6 +223,13 @@ export default function Planning() {
   const totalPages =
     total <= PAGE_SIZE - 1 ? 1 : 1 + Math.ceil((total - (PAGE_SIZE - 1)) / PAGE_SIZE);
   const returnTo = `/dashboard/planning${location.search}`;
+  const currentGridKey = `${selectedType}|${pageNum}|${submittedKeyword}|${timeSort.sortByTime}-${timeSort.orderDir}`;
+  const [settledGridKey, setSettledGridKey] = useState<string>(currentGridKey);
+  useEffect(() => {
+    if (!listQuery.isPlaceholderData) {
+      setSettledGridKey(currentGridKey);
+    }
+  }, [currentGridKey, listQuery.isPlaceholderData]);
 
   const handleSearch = useCallback(
     (nextKeyword: string): void => {
@@ -325,6 +329,7 @@ export default function Planning() {
             </div>
           ) : (
             <div
+              key={settledGridKey}
               className={cn(
                 PROJECT_CARD_GRID_CLASS,
                 "motion-stagger-grid transition-opacity duration-150",

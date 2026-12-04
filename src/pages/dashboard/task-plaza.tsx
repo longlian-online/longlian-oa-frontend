@@ -185,7 +185,6 @@ export default function TaskPlaza() {
     containerRef: stageGroupRef,
     indicatorRef: stageIndicatorRef,
     ready: stagePillReady,
-    animated: stagePillAnimated,
   } = useSlidingPill<HTMLDivElement>(stageScope, 2);
 
   return (
@@ -215,10 +214,8 @@ export default function TaskPlaza() {
           ref={stageIndicatorRef}
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute top-0 left-0 z-0 h-[var(--pill-h,0px)] w-[var(--pill-w,0px)] translate-x-[var(--pill-x,0px)] translate-y-[var(--pill-y,0px)] rounded-full bg-accent-soft",
+            "motion-sliding-pill pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-accent-soft",
             stagePillReady ? "opacity-100" : "opacity-0",
-            stagePillAnimated &&
-              "transition-[translate,width,height] duration-[var(--duration-indicator)] ease-lively",
           )}
         />
         {(["ALL", "CURRENT"] as const).map((scope) => (

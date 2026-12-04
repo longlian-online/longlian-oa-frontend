@@ -4,8 +4,9 @@ export interface UseSlidingPillResult<T extends HTMLElement> {
   containerRef: RefObject<T | null>;
   indicatorRef: RefObject<HTMLSpanElement | null>;
   ready: boolean;
-  animated: boolean;
 }
+
+const ANIMATION_PROTECT_MS = 380;
 
 function isReducedMotionEnabled(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -20,86 +21,82 @@ export function useSlidingPill<T extends HTMLElement>(
 ): UseSlidingPillResult<T> {
   const containerRef = useRef<T | null>(null);
   const indicatorRef = useRef<HTMLSpanElement | null>(null);
-  const readyRef = useRef<boolean>(false);
-  const rafRef = useRef<number | null>(null);
+  const hasMeasuredRef = useRef<boolean>(false);
+  const prevKeyRef = useRef<string | null>(null);
+  const animatingUntilRef = useRef<number>(0);
   const [ready, setReady] = useState<boolean>(false);
-  const [animated, setAnimated] = useState<boolean>(false);
 
-  const cancelPendingFrame = useCallback((): void => {
-    if (rafRef.current !== null && typeof window !== "undefined") {
-      window.cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
+  const resetIndicator = useCallback((): void => {
+    hasMeasuredRef.current = false;
+    prevKeyRef.current = null;
+    animatingUntilRef.current = 0;
+    setReady((current) => (current ? false : current));
   }, []);
 
-  const syncIndicator = useCallback((): void => {
-    const container = containerRef.current;
-    const indicator = indicatorRef.current;
+  const positionIndicator = useCallback(
+    (animate: boolean): void => {
+      const container = containerRef.current;
+      const indicator = indicatorRef.current;
 
-    if (!container || !indicator || activeKey === null || isReducedMotionEnabled()) {
-      cancelPendingFrame();
-      if (readyRef.current) {
-        readyRef.current = false;
-        setReady(false);
-        setAnimated(false);
+      if (!container || !indicator || activeKey === null || isReducedMotionEnabled()) {
+        resetIndicator();
+        return;
       }
-      return;
-    }
 
-    const activeElement = container.querySelector<HTMLElement>('[data-pill-active="true"]');
-    if (!activeElement) {
-      cancelPendingFrame();
-      if (readyRef.current) {
-        readyRef.current = false;
-        setReady(false);
-        setAnimated(false);
+      const activeElement = container.querySelector<HTMLElement>('[data-pill-active="true"]');
+      if (!activeElement) {
+        resetIndicator();
+        return;
       }
-      return;
-    }
 
-    const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = activeElement;
-    if (offsetWidth <= 0 || offsetHeight <= 0) {
-      cancelPendingFrame();
-      if (readyRef.current) {
-        readyRef.current = false;
-        setReady(false);
-        setAnimated(false);
+      const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = activeElement;
+      if (offsetWidth <= 0 || offsetHeight <= 0) {
+        resetIndicator();
+        return;
       }
-      return;
-    }
 
-    indicator.style.setProperty("--pill-x", `${offsetLeft}px`);
-    indicator.style.setProperty("--pill-y", `${offsetTop}px`);
-    indicator.style.setProperty("--pill-w", `${offsetWidth}px`);
-    indicator.style.setProperty("--pill-h", `${offsetHeight}px`);
+      const nextTransform = `translate3d(${offsetLeft}px, ${offsetTop}px, 0)`;
+      const nextWidth = `${offsetWidth}px`;
+      const nextHeight = `${offsetHeight}px`;
 
-    if (!readyRef.current) {
-      readyRef.current = true;
-      setReady(true);
-      cancelPendingFrame();
-      if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
-        rafRef.current = window.requestAnimationFrame(() => {
-          rafRef.current = null;
-          setAnimated(true);
-        });
+      if (!animate) {
+        indicator.setAttribute("data-pill-instant", "true");
+        indicator.style.transform = nextTransform;
+        indicator.style.width = nextWidth;
+        indicator.style.height = nextHeight;
+        void indicator.offsetWidth;
+        indicator.removeAttribute("data-pill-instant");
+      } else {
+        indicator.removeAttribute("data-pill-instant");
+        animatingUntilRef.current = Date.now() + ANIMATION_PROTECT_MS;
+        indicator.style.transform = nextTransform;
+        indicator.style.width = nextWidth;
+        indicator.style.height = nextHeight;
       }
-    }
-  }, [activeKey, cancelPendingFrame]);
+
+      hasMeasuredRef.current = true;
+      prevKeyRef.current = activeKey;
+      setReady((current) => (current ? current : true));
+    },
+    [activeKey, resetIndicator],
+  );
 
   useLayoutEffect(() => {
-    syncIndicator();
+    const shouldAnimate =
+      hasMeasuredRef.current && prevKeyRef.current !== null && prevKeyRef.current !== activeKey;
+    positionIndicator(shouldAnimate);
 
     const container = containerRef.current;
     let observer: ResizeObserver | null = null;
     if (container && typeof ResizeObserver !== "undefined") {
       observer = new ResizeObserver(() => {
-        syncIndicator();
+        positionIndicator(Date.now() < animatingUntilRef.current);
       });
       observer.observe(container);
     }
 
     const handleResize = (): void => {
-      syncIndicator();
+      positionIndicator(false);
     };
     window.addEventListener("resize", handleResize);
 
@@ -108,17 +105,16 @@ export function useSlidingPill<T extends HTMLElement>(
         ? window.matchMedia("(prefers-reduced-motion: reduce)")
         : null;
     const handleMotionChange = (): void => {
-      syncIndicator();
+      positionIndicator(false);
     };
     mediaQuery?.addEventListener?.("change", handleMotionChange);
 
     return () => {
-      cancelPendingFrame();
       observer?.disconnect();
       window.removeEventListener("resize", handleResize);
       mediaQuery?.removeEventListener?.("change", handleMotionChange);
     };
-  }, [activeKey, itemCount, syncIndicator, cancelPendingFrame]);
+  }, [activeKey, itemCount, positionIndicator]);
 
-  return { containerRef, indicatorRef, ready, animated };
+  return { containerRef, indicatorRef, ready };
 }

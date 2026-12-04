@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, useState, type ReactElement } from "react";
+import { StrictMode, act, useState, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 
@@ -14,10 +14,11 @@ interface PillFixtureProps {
 
 function PillFixture({ initial = "a" }: PillFixtureProps): ReactElement {
   const [active, setActive] = useState<string | null>(initial);
-  const { containerRef, indicatorRef, ready, animated } = useSlidingPill<HTMLDivElement>(active, 2);
+  const [count, setCount] = useState<number>(2);
+  const { containerRef, indicatorRef, ready } = useSlidingPill<HTMLDivElement>(active, count);
 
   return (
-    <div ref={containerRef} data-ready={String(ready)} data-animated={String(animated)}>
+    <div ref={containerRef} data-ready={String(ready)}>
       <span ref={indicatorRef} data-slot="pill-indicator" />
       <button
         type="button"
@@ -35,6 +36,9 @@ function PillFixture({ initial = "a" }: PillFixtureProps): ReactElement {
       </button>
       <button type="button" onClick={() => setActive(null)}>
         清空
+      </button>
+      <button type="button" onClick={() => setCount((value) => value + 1)}>
+        增项
       </button>
     </div>
   );
@@ -68,19 +72,16 @@ test("默认未测得尺寸时保持未就绪，回退到按钮静态激活样�
   await act(async () => root?.render(<PillFixture />));
   const wrapper = container!.firstElementChild as HTMLElement;
   expect(wrapper.getAttribute("data-ready")).toBe("false");
-  expect(wrapper.getAttribute("data-animated")).toBe("false");
 });
 
-test("测得有效尺寸后首帧无过渡定位，切换激活项后更新坐标并启用平滑过渡", async () => {
-  const frames: FrameRequestCallback[] = [];
-  vi.spyOn(window, "requestAnimationFrame").mockImplementation(
-    (cb: FrameRequestCallback): number => {
-      frames.push(cb);
-      return frames.length;
-    },
+test("在 StrictMode 与动态增项后仍可正常平滑切换坐标，清空激活项后自动隐藏", async () => {
+  await act(async () =>
+    root?.render(
+      <StrictMode>
+        <PillFixture />
+      </StrictMode>,
+    ),
   );
-
-  await act(async () => root?.render(<PillFixture />));
   const wrapper = container!.firstElementChild as HTMLElement;
   const indicator = wrapper.querySelector<HTMLSpanElement>('[data-slot="pill-indicator"]')!;
   const buttons = wrapper.querySelectorAll("button");
@@ -88,27 +89,29 @@ test("测得有效尺寸后首帧无过渡定位，切换激活项后更新坐�
   stubButtonBox(buttons[0]!, { left: 8, top: 4, width: 64, height: 32 });
   stubButtonBox(buttons[1]!, { left: 80, top: 4, width: 72, height: 32 });
 
+  const setAttributeSpy = vi.spyOn(indicator, "setAttribute");
+
   await act(async () => {
     window.dispatchEvent(new Event("resize"));
   });
 
   expect(wrapper.getAttribute("data-ready")).toBe("true");
-  expect(wrapper.getAttribute("data-animated")).toBe("false");
-  expect(indicator.style.getPropertyValue("--pill-x")).toBe("8px");
-  expect(indicator.style.getPropertyValue("--pill-w")).toBe("64px");
+  expect(indicator.style.transform).toBe("translate3d(8px, 4px, 0)");
+  expect(indicator.style.width).toBe("64px");
+  expect(indicator.style.height).toBe("32px");
+  expect(indicator.hasAttribute("data-pill-instant")).toBe(false);
 
-  await act(async () => {
-    frames.shift()?.(16);
-  });
-  expect(wrapper.getAttribute("data-animated")).toBe("true");
+  // 异步选项增加（itemCount 变化但 activeKey 未变）不会破坏后续切换动画
+  await act(async () => buttons[3]!.click());
+  setAttributeSpy.mockClear();
 
   await act(async () => buttons[1]!.click());
-  expect(indicator.style.getPropertyValue("--pill-x")).toBe("80px");
-  expect(indicator.style.getPropertyValue("--pill-w")).toBe("72px");
+  expect(setAttributeSpy).not.toHaveBeenCalledWith("data-pill-instant", "true");
+  expect(indicator.style.transform).toBe("translate3d(80px, 4px, 0)");
+  expect(indicator.style.width).toBe("72px");
 
   await act(async () => buttons[2]!.click());
   expect(wrapper.getAttribute("data-ready")).toBe("false");
-  expect(wrapper.getAttribute("data-animated")).toBe("false");
 });
 
 test("命中 prefers-reduced-motion: reduce 时自动停用滑动指示器", async () => {

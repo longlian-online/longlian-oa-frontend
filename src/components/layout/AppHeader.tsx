@@ -138,7 +138,6 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
     containerRef: navRef,
     indicatorRef: navIndicatorRef,
     ready: navPillReady,
-    animated: navPillAnimated,
   } = useSlidingPill<HTMLElement>(activeNavTo, visibleNavItems.length);
 
   return (
@@ -159,10 +158,8 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
           ref={navIndicatorRef}
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute top-0 left-0 z-0 h-[var(--pill-h,0px)] w-[var(--pill-w,0px)] translate-x-[var(--pill-x,0px)] translate-y-[var(--pill-y,0px)] rounded-full bg-accent-soft",
+            "motion-sliding-pill pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-accent-soft",
             navPillReady ? "opacity-100" : "opacity-0",
-            navPillAnimated &&
-              "transition-[translate,width,height] duration-[var(--duration-indicator)] ease-lively",
           )}
         />
         {visibleNavItems.map(({ to, label }) => {
