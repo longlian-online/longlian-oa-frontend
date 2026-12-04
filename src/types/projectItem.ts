@@ -1,3 +1,5 @@
+import type { TaskInstanceStatus } from "./workflowInstance";
+
 export type ProjectItemListFilter = "IN_PROGRESS" | "COMPLETED";
 
 export type ProjectItemNodeState = "COMPLETED" | "IN_PROGRESS" | "LOCKED";
@@ -58,6 +60,7 @@ export interface ProjectItemNodeVO {
   sort: number;
   parallelSort: number;
   state: ProjectItemNodeState;
+  taskStatus?: TaskInstanceStatus | null;
   parallelCount: number;
 }
 
