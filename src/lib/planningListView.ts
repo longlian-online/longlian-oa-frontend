@@ -11,21 +11,35 @@ export interface PlanningListView {
 
 type PlanningListFilters = Partial<Omit<PlanningListView, "pageNum">>;
 
+function normalizePlanningTimeSort(
+  sortByTime: string | null | undefined,
+  orderDir: string | null | undefined,
+): PlanningListView["timeSort"] {
+  const resolvedSortByTime: PlanningListView["timeSort"]["sortByTime"] =
+    sortByTime === "CREATE" || sortByTime === "UPDATE" || sortByTime === "RECENT_SUBMISSION"
+      ? sortByTime
+      : DEFAULT_PROJECT_TIME_SORT.sortByTime;
+
+  if (resolvedSortByTime !== "CREATE") {
+    return {
+      sortByTime: resolvedSortByTime,
+      orderDir: "DESC",
+    };
+  }
+
+  return {
+    sortByTime: resolvedSortByTime,
+    orderDir:
+      orderDir === "ASC" || orderDir === "DESC" ? orderDir : DEFAULT_PROJECT_TIME_SORT.orderDir,
+  };
+}
+
 export function readPlanningListView(params: URLSearchParams): PlanningListView {
-  const sortByTime = params.get("sortByTime");
-  const orderDir = params.get("orderDir");
   return {
     pageNum: readPage(params),
     keyword: params.get("keyword")?.trim() ?? "",
     selectedType: params.get("projectType")?.trim() || "all",
-    timeSort: {
-      sortByTime:
-        sortByTime === "CREATE" || sortByTime === "UPDATE"
-          ? sortByTime
-          : DEFAULT_PROJECT_TIME_SORT.sortByTime,
-      orderDir:
-        orderDir === "ASC" || orderDir === "DESC" ? orderDir : DEFAULT_PROJECT_TIME_SORT.orderDir,
-    },
+    timeSort: normalizePlanningTimeSort(params.get("sortByTime"), params.get("orderDir")),
   };
 }
 
@@ -36,16 +50,22 @@ export function withPlanningListFilters(
 ): URLSearchParams {
   const current = readPlanningListView(params);
   const view = { ...current, ...filters };
+  const normalizedTimeSort = normalizePlanningTimeSort(
+    view.timeSort.sortByTime,
+    view.timeSort.orderDir,
+  );
   const next = withPage(params, 1);
   const values = {
     keyword: view.keyword.trim(),
     projectType: view.selectedType === "all" ? "" : view.selectedType,
     sortByTime:
-      view.timeSort.sortByTime === DEFAULT_PROJECT_TIME_SORT.sortByTime
+      normalizedTimeSort.sortByTime === DEFAULT_PROJECT_TIME_SORT.sortByTime
         ? ""
-        : view.timeSort.sortByTime,
+        : normalizedTimeSort.sortByTime,
     orderDir:
-      view.timeSort.orderDir === DEFAULT_PROJECT_TIME_SORT.orderDir ? "" : view.timeSort.orderDir,
+      normalizedTimeSort.orderDir === DEFAULT_PROJECT_TIME_SORT.orderDir
+        ? ""
+        : normalizedTimeSort.orderDir,
   };
   for (const [key, value] of Object.entries(values)) {
     if (value) next.set(key, value);
