@@ -33,7 +33,11 @@ export function workshopListQuery(
     isMyCreated,
     sortBy,
   };
-  return { key: ["workshop", "list", params], queryFn: () => getWorkshopList(params) };
+  return {
+    key: ["workshop", "list", params],
+    queryFn: () => getWorkshopList(params),
+    keepPreviousData: true,
+  };
 }
 
 export function myTasksQuery(
@@ -42,7 +46,7 @@ export function myTasksQuery(
   sortDirection = DEFAULT_TASK_SORT,
 ): ApiQueryOptions<MyTaskPage> {
   const params = { bucket, pageNum, pageSize: MY_TASK_PAGE_SIZE, sortDirection };
-  return { key: ["myTasks", params], queryFn: () => getMyTasks(params) };
+  return { key: ["myTasks", params], queryFn: () => getMyTasks(params), keepPreviousData: true };
 }
 
 export function workflowListQuery(
@@ -50,7 +54,11 @@ export function workflowListQuery(
   keyword = "",
 ): ApiQueryOptions<PageResult<WorkshopTaskTemplateVO>> {
   const params = { pageNum, pageSize: WORKFLOW_PAGE_SIZE, keyword: keyword || undefined };
-  return { key: ["templates", "list", params], queryFn: () => getWorkshopTaskTemplateList(params) };
+  return {
+    key: ["templates", "list", params],
+    queryFn: () => getWorkshopTaskTemplateList(params),
+    keepPreviousData: true,
+  };
 }
 
 function toEditorBaseTask(task: BaseTaskOption): BaseTaskVO {
@@ -71,6 +79,7 @@ export function baseTaskOptionsQuery(): ApiQueryOptions<BaseTaskVO[]> {
     key: ["baseTasks", "options"],
     queryFn: async () => (await getBaseTaskOptions()).map(toEditorBaseTask),
     staleTime: 300_000,
+    refetchOnWindowFocus: false,
   };
 }
 
@@ -85,5 +94,9 @@ export function organizationBaseTasksQuery(
     sortBy: "REF_COUNT" as const,
     orderDir: "DESC" as const,
   };
-  return { key: ["baseTasks", "list", params], queryFn: () => getOrganizationBaseTaskList(params) };
+  return {
+    key: ["baseTasks", "list", params],
+    queryFn: () => getOrganizationBaseTaskList(params),
+    keepPreviousData: true,
+  };
 }
