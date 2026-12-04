@@ -7,7 +7,7 @@ icon: KeyRound
 
 ## 创建密钥
 
-1. 登录后打开[个人设置](/dashboard/settings)，找到「OpenAPI 密钥」。
+1. 登录后打开[个人设置](/dashboard/settings)，在左侧「组织设置」选择目标组织，找到「OpenAPI 密钥」。
 2. 输入密钥名称，点击创建。
 3. 完整密钥只显示这一次，立即复制保存。
 
