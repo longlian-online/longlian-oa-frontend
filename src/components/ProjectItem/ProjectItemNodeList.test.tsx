@@ -69,3 +69,80 @@ test("未完成节点优先使用接口返回的原子任务图标", () => {
   ]);
   expect(view.querySelector("li svg")?.outerHTML).toBe(expectedSvg);
 });
+
+test("按 taskStatus 区分当前与后续阶段的待接取和已接取样式及文案", () => {
+  const view = renderNodes([
+    {
+      name: "图源",
+      sort: 1,
+      parallelSort: 0,
+      parallelCount: 1,
+      state: "COMPLETED",
+      taskStatus: "COMPLETED",
+    },
+    {
+      name: "翻译",
+      sort: 2,
+      parallelSort: 0,
+      parallelCount: 2,
+      state: "IN_PROGRESS",
+      taskStatus: "CLAIMED",
+    },
+    {
+      name: "翻译",
+      sort: 2,
+      parallelSort: 1,
+      parallelCount: 2,
+      state: "IN_PROGRESS",
+      taskStatus: "PENDING",
+    },
+    {
+      name: "校对",
+      sort: 3,
+      parallelSort: 0,
+      parallelCount: 1,
+      state: "IN_PROGRESS",
+      taskStatus: "CLAIMED",
+    },
+    {
+      name: "嵌字",
+      sort: 4,
+      parallelSort: 0,
+      parallelCount: 1,
+      state: "IN_PROGRESS",
+      taskStatus: "PENDING",
+    },
+  ]);
+
+  const items = [...view.querySelectorAll("li")];
+  expect(items.map((item) => item.getAttribute("aria-label"))).toEqual([
+    "图源：已完成",
+    "翻译：当前进行中",
+    "翻译：当前阶段 · 待接取",
+    "校对：已接取 · 未解锁",
+    "嵌字：待接取",
+  ]);
+  expect(items.map((item) => item.getAttribute("title"))).toEqual([
+    "图源：已完成",
+    "翻译 · 1/2：当前进行中",
+    "翻译 · 2/2：当前阶段 · 待接取",
+    "校对：已接取 · 未解锁",
+    "嵌字：待接取",
+  ]);
+
+  const badges = items.map((item) => item.querySelector("span")?.className ?? "");
+  // 当前正在进行中：实心主色胶囊
+  expect(badges[1]).toContain("bg-primary");
+  expect(badges[1]).toContain("text-primary-foreground");
+  expect(badges[1]).not.toContain("border-dashed");
+  // 当前阶段待接取：中性虚线边框
+  expect(badges[2]).toContain("border-dashed");
+  expect(badges[2]).toContain("bg-card");
+  // 已接取但未解锁：无边框灰色
+  expect(badges[3]).toContain("text-muted-foreground");
+  expect(badges[3]).not.toContain("border-dashed");
+  expect(badges[3]).not.toContain("border ");
+  // 后续阶段待接取：弱虚线
+  expect(badges[4]).toContain("border-dashed");
+  expect(badges[4]).toContain("text-muted-foreground");
+});

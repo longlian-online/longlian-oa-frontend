@@ -30,6 +30,32 @@ function visibleSlotLabel(node: ProjectItemNodeVO, nodes: ProjectItemNodeVO[]): 
   });
 }
 
+function resolveNodeStateLabel(node: ProjectItemNodeVO, current: boolean): string {
+  if (node.state === "COMPLETED" || node.taskStatus === "COMPLETED") return "已完成";
+  if (node.taskStatus === "CLAIMED") return current ? "当前进行中" : "已接取 · 未解锁";
+  if (node.taskStatus === "PENDING") return current ? "当前阶段 · 待接取" : "待接取";
+  return current ? "当前阶段" : NODE_LABELS[node.state];
+}
+
+function resolveNodeToneClass(node: ProjectItemNodeVO, current: boolean): string {
+  if (node.state === "COMPLETED" || node.taskStatus === "COMPLETED") {
+    return "bg-card/80 px-1.5 py-0.5 text-muted-foreground";
+  }
+  if (node.taskStatus === "CLAIMED") {
+    return current
+      ? "border border-transparent bg-primary px-2 py-0.5 font-medium text-primary-foreground"
+      : "px-1.5 py-0.5 text-muted-foreground";
+  }
+  if (node.taskStatus === "PENDING") {
+    return current
+      ? "border border-dashed border-foreground/35 bg-card px-2 py-0.5 font-medium text-foreground"
+      : "border border-dashed border-border px-1.5 py-0.5 text-muted-foreground";
+  }
+  return current
+    ? "border border-foreground/25 bg-card px-2 py-0.5 font-medium text-foreground"
+    : "px-1.5 py-0.5 text-muted-foreground";
+}
+
 export default function ProjectItemNodeList({
   nodes,
 }: {
@@ -48,25 +74,23 @@ export default function ProjectItemNodeList({
     <ol aria-label="流程节点" className="flex min-w-0 flex-wrap items-center gap-y-1.5">
       {sorted.map((node, index) => {
         const current = node.state === "IN_PROGRESS" && node.sort === currentSort;
-        const stateLabel = current ? "当前阶段" : NODE_LABELS[node.state];
+        const stateLabel = resolveNodeStateLabel(node, current);
+        const slotLabel = visibleSlotLabel(node, sorted);
         const next = sorted[index + 1];
         const stageBreak = next != null && next.sort !== node.sort;
         const parallelBreak = next != null && next.sort === node.sort;
-        const completed = node.state === "COMPLETED";
+        const completed = node.state === "COMPLETED" || node.taskStatus === "COMPLETED";
         return (
           <li
             key={`${node.sort}-${node.parallelSort}-${node.name}`}
             aria-label={`${node.name}：${stateLabel}`}
+            title={`${slotLabel}：${stateLabel}`}
             className="flex max-w-full items-center"
           >
             <span
               className={cn(
                 "inline-flex max-w-44 items-center gap-1 rounded-md text-xs",
-                current
-                  ? "border border-foreground/25 bg-card px-2 py-0.5 font-medium text-foreground"
-                  : completed
-                    ? "bg-card/80 px-1.5 py-0.5 text-muted-foreground"
-                    : "px-1.5 py-0.5 text-muted-foreground",
+                resolveNodeToneClass(node, current),
               )}
             >
               {completed ? (
@@ -79,7 +103,7 @@ export default function ProjectItemNodeList({
                   aria-hidden="true"
                 />
               )}
-              <span className="truncate">{visibleSlotLabel(node, sorted)}</span>
+              <span className="truncate">{slotLabel}</span>
             </span>
             {stageBreak && (
               <ChevronRight aria-hidden className="mx-0.5 size-3 shrink-0 text-border" />
