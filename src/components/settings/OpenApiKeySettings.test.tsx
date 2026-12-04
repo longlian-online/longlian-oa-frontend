@@ -34,6 +34,8 @@ let client: QueryClient;
 let writeText: (text: string) => Promise<void>;
 let revokedId: number | null;
 let createFailed: boolean;
+let lastPostOrgId: string | null;
+let lastDeleteOrgId: string | null;
 
 beforeEach((): void => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -41,6 +43,8 @@ beforeEach((): void => {
   groups[0].keys = [{ id: 11, name: "旧密钥", createdAt: "2026-01-02 03:04:05", lastUsedAt: null }];
   revokedId = null;
   createFailed = false;
+  lastPostOrgId = null;
+  lastDeleteOrgId = null;
   tip.mockReset();
   writeText = vi.fn(async () => undefined);
   Object.defineProperty(navigator, "clipboard", {
@@ -49,11 +53,14 @@ beforeEach((): void => {
   });
   vi.stubGlobal("fetch", async (input: string, init?: RequestInit): Promise<Response> => {
     const url = new URL(input, "http://localhost");
+    const reqHeaders = (init?.headers ?? {}) as Record<string, string>;
     if (url.pathname === "/app/openapi-keys" && init?.method === "POST") {
+      lastPostOrgId = reqHeaders["X-Org-Id"] ?? null;
       if (createFailed) return json(null, 3, "超出上限");
       return json({ id: 21, key: "oa_plain_secret" }, 0);
     }
     if (url.pathname.startsWith("/app/openapi-keys/") && init?.method === "DELETE") {
+      lastDeleteOrgId = reqHeaders["X-Org-Id"] ?? null;
       revokedId = Number(url.pathname.split("/").pop());
       return json(null, 0);
     }
@@ -157,20 +164,43 @@ test("空组织显示空态", async (): Promise<void> => {
   expect(document.body.textContent).not.toContain("旧密钥");
 });
 
-test("非当前组织的页签只读：创建吊销禁用并提示", async (): Promise<void> => {
-  // 会话在甲组，页签切到乙组：只读
+test("非当前会话组织也可直接创建与吊销，并携带目标组织 X-Org-Id", async (): Promise<void> => {
+  // 会话默认在乙组（2），当前打开甲组（1）的设置页
   saveSession({ token: "session-token", userId: "1", defaultOrgId: "2" });
   await mount("1");
   await vi.waitFor(() => {
     expect(document.body.textContent).toContain("旧密钥");
   });
-  expect(document.body.textContent).toContain("创建或吊销需先在页头切换到该组织");
+  expect(document.body.textContent).not.toContain("创建或吊销需先在页头切换到该组织");
   const create = buttonsNamed("新建密钥")[0];
-  expect(create?.disabled).toBe(true);
+  expect(create?.disabled).toBe(false);
+
+  // 直接创建并校验 X-Org-Id 为目标组织 1
+  await click(create);
+  await vi.waitFor(() => {
+    expect(document.querySelector("#openapi-key-name") instanceof HTMLInputElement).toBe(true);
+  });
+  await typeInto(document.querySelector("#openapi-key-name") as HTMLInputElement, "跨组织密钥");
+  await click(buttonsNamed("创建", document.querySelector("[role='dialog']") as ParentNode)[0]);
+  await vi.waitFor(() => {
+    expect(lastPostOrgId).toBe("1");
+  });
+  await click(buttonsNamed("完成", document.querySelector("[role='dialog']") as ParentNode)[0]);
+
+  // 直接吊销并校验 X-Org-Id 为目标组织 1
   const rowButton = buttonsNamed("吊销").find((button) =>
     button.closest("li")?.textContent?.includes("旧密钥"),
   );
-  expect(rowButton?.disabled).toBe(true);
+  if (!rowButton) throw new Error("缺少吊销按钮");
+  expect(rowButton.disabled).toBe(false);
+  await click(rowButton);
+  await vi.waitFor(() => {
+    expect(document.querySelector("[role='dialog']")?.textContent).toContain("吊销密钥");
+  });
+  await click(buttonsNamed("吊销", document.querySelector("[role='dialog']") as ParentNode)[0]);
+  await vi.waitFor(() => {
+    expect(lastDeleteOrgId).toBe("1");
+  });
 });
 
 test("新建按钮打开弹窗，成功后原位切换为一次性展示", async (): Promise<void> => {
