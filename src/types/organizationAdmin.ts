@@ -273,6 +273,7 @@ export interface OrganizationBaseTaskCreateDTO {
   name: string;
   description?: string;
   icon?: string;
+  color?: string | null;
   submitFields: TaskFormField[];
 }
 
@@ -292,6 +293,7 @@ export interface OrganizationBaseTaskVO {
   name?: string;
   description?: string;
   icon?: string;
+  color?: string | null;
   submitFields: TaskFormField[];
   refCount: number;
   status: OrganizationResourceStatus;

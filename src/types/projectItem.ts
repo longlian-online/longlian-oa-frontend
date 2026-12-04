@@ -55,6 +55,7 @@ export interface ProjectItemListVO {
 export interface ProjectItemNodeVO {
   name: string;
   baseTaskIcon?: string | null;
+  baseTaskColor?: string | null;
   sort: number;
   parallelSort: number;
   state: ProjectItemNodeState;

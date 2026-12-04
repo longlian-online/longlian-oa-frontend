@@ -7,6 +7,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Shuffle,
   Trash2,
   Workflow,
   X,
@@ -42,6 +43,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useConfirm } from "@/hooks/useConfirm";
+import {
+  BASE_TASK_COLORS,
+  BASE_TASK_COLOR_LABELS,
+  BASE_TASK_COLOR_SWATCH_CLASSES,
+  getBaseTaskBadgeClass,
+  normalizeBaseTaskColor,
+  pickRandomBaseTaskColor,
+  type BaseTaskColor,
+} from "@/lib/baseTaskColor";
 import { cn } from "@/lib/utils";
 import { getWorkflowTaskIcon } from "@/lib/workflowVisuals";
 import { BASE_TASK_PAGE_SIZE as PAGE_SIZE, organizationBaseTasksQuery } from "@/queries/workshop";
@@ -58,6 +68,7 @@ interface BaseTaskForm {
   name: string;
   description: string;
   icon?: string;
+  color?: BaseTaskColor;
   submitFields: TaskFormField[];
 }
 
@@ -65,6 +76,7 @@ const EMPTY_FORM: BaseTaskForm = {
   name: "",
   description: "",
   icon: undefined,
+  color: undefined,
   submitFields: [],
 };
 
@@ -130,6 +142,7 @@ function BaseTaskManagementContent() {
       name: task.name ?? "",
       description: task.description ?? "",
       icon: task.icon,
+      color: normalizeBaseTaskColor(task.color),
       submitFields: task.submitFields.map((field) => ({ ...field, options: [...field.options] })),
     });
     setIconPickerOpen(false);
@@ -217,6 +230,7 @@ function BaseTaskManagementContent() {
       name,
       description: form.description.trim() || undefined,
       icon: form.icon?.trim() || undefined,
+      color: form.color ?? null,
       submitFields: form.submitFields.map((field) => ({
         ...field,
         label: field.label.trim(),
@@ -334,7 +348,12 @@ function BaseTaskManagementContent() {
                 <article key={task.id} className="flex flex-col rounded-lg border bg-card p-3.5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-3">
-                      <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg text-muted-foreground">
+                      <div
+                        className={cn(
+                          "flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border",
+                          getBaseTaskBadgeClass(task.color),
+                        )}
+                      >
                         <Icon className="size-4" />
                       </div>
                       <div className="min-w-0">
@@ -564,6 +583,90 @@ function BaseTaskManagementContent() {
               <span className="text-xs font-normal text-muted-foreground">
                 支持全部 Lucide 图标；未填写时按任务名称自动匹配。
               </span>
+            </div>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium text-foreground">主题色</span>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() =>
+                    setForm((current) => ({
+                      ...current,
+                      color: pickRandomBaseTaskColor(current.color),
+                    }))
+                  }
+                >
+                  <Shuffle className="size-3.5" aria-hidden="true" />
+                  随机颜色
+                </Button>
+              </div>
+              <div
+                role="group"
+                aria-label="任务主题色"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!form.color}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors",
+                    !form.color
+                      ? "border-foreground bg-accent-soft font-medium text-accent-soft-foreground ring-1 ring-ring/40"
+                      : "border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+                  )}
+                  onClick={() => setForm((current) => ({ ...current, color: undefined }))}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-2.5 rounded-full border border-foreground/30 bg-background"
+                  />
+                  无色
+                </button>
+                {BASE_TASK_COLORS.map((colorKey) => {
+                  const selected = form.color === colorKey;
+                  return (
+                    <button
+                      key={colorKey}
+                      type="button"
+                      aria-pressed={selected}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors",
+                        selected
+                          ? "border-foreground bg-accent-soft font-medium text-accent-soft-foreground ring-1 ring-ring/40"
+                          : "border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+                      )}
+                      onClick={() => setForm((current) => ({ ...current, color: colorKey }))}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "size-2.5 rounded-full",
+                          BASE_TASK_COLOR_SWATCH_CLASSES[colorKey],
+                        )}
+                      />
+                      {BASE_TASK_COLOR_LABELS[colorKey]}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-2 pt-0.5 text-xs text-muted-foreground">
+                <span>预览</span>
+                <span
+                  className={cn(
+                    "inline-flex max-w-44 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                    getBaseTaskBadgeClass(form.color),
+                  )}
+                >
+                  {SelectedIcon ? (
+                    <SelectedIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Workflow className="size-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="truncate">{form.name.trim() || "任务名称"}</span>
+                </span>
+              </div>
             </div>
             <BaseTaskFieldsEditor
               fields={form.submitFields}

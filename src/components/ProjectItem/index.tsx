@@ -23,6 +23,7 @@ import { useDeleteProjectItem } from "@/hooks/queries/usePlanningDeletion";
 import { useConfirm } from "@/hooks/useConfirm";
 import { usePageQuery } from "@/hooks/usePageQuery";
 import { useListQueryState } from "@/hooks/useListQueryState";
+import { BASE_TASK_COLOR_BADGE_CLASSES, getBaseTaskBadgeClass } from "@/lib/baseTaskColor";
 import { projectItemsDefaults, projectItemsChoices } from "@/lib/projectItemsListQuery";
 import { cn } from "@/lib/utils";
 import { PROJECT_ITEMS_PAGE_SIZE as PAGE_SIZE, projectItemsQuery } from "@/queries/planning";
@@ -34,46 +35,6 @@ import type {
   ProjectItemListVO,
   ProjectItemNodeVO,
 } from "@/types/projectItem";
-
-const STAGE_TONE_CLASSES = {
-  blue: "border-blue-300 bg-blue-100 text-blue-950 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-100",
-  emerald:
-    "border-emerald-300 bg-emerald-100 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100",
-  violet:
-    "border-violet-300 bg-violet-100 text-violet-950 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-100",
-  amber:
-    "border-amber-300 bg-amber-100 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100",
-  rose: "border-rose-300 bg-rose-100 text-rose-950 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-100",
-} as const;
-
-const FALLBACK_STAGE_TONES = ["blue", "violet", "amber", "emerald", "rose"] as const;
-
-function getStageToneClass(stageName: string): string {
-  if (stageName.includes("翻译") || stageName.includes("听译")) return STAGE_TONE_CLASSES.blue;
-  if (stageName.includes("校对") || stageName.includes("润色")) return STAGE_TONE_CLASSES.emerald;
-  if (
-    stageName.includes("嵌字") ||
-    stageName.includes("修图") ||
-    stageName.includes("美工") ||
-    stageName.includes("轴")
-  ) {
-    return STAGE_TONE_CLASSES.violet;
-  }
-  if (
-    stageName.includes("图源") ||
-    stageName.includes("扫图") ||
-    stageName.includes("审核") ||
-    stageName.includes("编辑")
-  ) {
-    return STAGE_TONE_CLASSES.amber;
-  }
-  if (stageName.includes("发布") || stageName.includes("压制") || stageName.includes("合成")) {
-    return STAGE_TONE_CLASSES.rose;
-  }
-  let hash = 0;
-  for (const ch of stageName) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return STAGE_TONE_CLASSES[FALLBACK_STAGE_TONES[hash % FALLBACK_STAGE_TONES.length]!];
-}
 
 function getStageSegments(nodes: ProjectItemNodeVO[]): Array<"done" | "active" | "upcoming"> {
   if (nodes.length === 0) return [];
@@ -338,7 +299,7 @@ export default function ProjectItemSection({
                       <span
                         className={cn(
                           "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
-                          STAGE_TONE_CLASSES.emerald,
+                          BASE_TASK_COLOR_BADGE_CLASSES.green,
                         )}
                       >
                         <Check className="size-3.5 shrink-0" aria-hidden />
@@ -349,7 +310,7 @@ export default function ProjectItemSection({
                         title={stageName}
                         className={cn(
                           "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
-                          getStageToneClass(stageName),
+                          getBaseTaskBadgeClass(activeNode?.baseTaskColor),
                         )}
                       >
                         <WorkflowTaskIcon
