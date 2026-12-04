@@ -84,7 +84,7 @@ export interface ProjectListDTO {
   pageSize?: number;
   /** 绝对偏移量；后端传入后按它取窗口，供首页条数与其他页不同的分页使用 */
   offset?: number;
-  sortByTime?: "CREATE" | "UPDATE";
+  sortByTime?: "CREATE" | "UPDATE" | "RECENT_SUBMISSION";
   orderDir?: "DESC" | "ASC";
 }
 

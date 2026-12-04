@@ -21,13 +21,15 @@ test("无参数与无效参数回退到默认筛选及第一页", (): void => {
 
 test("解析中文筛选并使请求条件和分页偏移一致", (): void => {
   const view = readPlanningListView(
-    new URLSearchParams("page=3&keyword=+百合+&projectType=漫画&sortByTime=UPDATE&orderDir=ASC"),
+    new URLSearchParams(
+      "page=3&keyword=+百合+&projectType=漫画&sortByTime=RECENT_SUBMISSION&orderDir=DESC",
+    ),
   );
   expect(view).toEqual({
     pageNum: 3,
     keyword: "百合",
     selectedType: "漫画",
-    timeSort: { sortByTime: "UPDATE", orderDir: "ASC" },
+    timeSort: { sortByTime: "RECENT_SUBMISSION", orderDir: "DESC" },
   });
   expect(
     projectListQuery(view.pageNum, view.keyword, view.selectedType, view.timeSort).key,
@@ -40,10 +42,22 @@ test("解析中文筛选并使请求条件和分页偏移一致", (): void => {
       offset: 23,
       keyword: "百合",
       projectType: "漫画",
-      sortByTime: "UPDATE",
-      orderDir: "ASC",
+      sortByTime: "RECENT_SUBMISSION",
+      orderDir: "DESC",
     },
   ]);
+  expect(
+    readPlanningListView(new URLSearchParams("sortByTime=UPDATE&orderDir=ASC")).timeSort,
+  ).toEqual({
+    sortByTime: "UPDATE",
+    orderDir: "DESC",
+  });
+  expect(
+    readPlanningListView(new URLSearchParams("sortByTime=RECENT_SUBMISSION&orderDir=ASC")).timeSort,
+  ).toEqual({
+    sortByTime: "RECENT_SUBMISSION",
+    orderDir: "DESC",
+  });
   expect(projectListQuery(1).key).toEqual([
     "projects",
     "list",

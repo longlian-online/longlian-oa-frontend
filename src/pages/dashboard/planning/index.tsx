@@ -43,8 +43,8 @@ import type { ProjectInfoVO, ProjectListDTO, ProjectTypeInfoVO } from "@/types/p
 const timeSortOptions = [
   { value: "CREATE-DESC", label: "最新创建" },
   { value: "CREATE-ASC", label: "最早创建" },
+  { value: "RECENT_SUBMISSION-DESC", label: "最近提交" },
   { value: "UPDATE-DESC", label: "最近更新" },
-  { value: "UPDATE-ASC", label: "最早更新" },
 ] as const;
 
 type ProjectTimeSort = Required<Pick<ProjectListDTO, "sortByTime" | "orderDir">>;
@@ -103,7 +103,9 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
             onValueChange={(value: string | null) => {
               const [sortByTime, orderDir] = value?.split("-") ?? [];
               if (
-                (sortByTime === "CREATE" || sortByTime === "UPDATE") &&
+                (sortByTime === "CREATE" ||
+                  sortByTime === "UPDATE" ||
+                  sortByTime === "RECENT_SUBMISSION") &&
                 (orderDir === "DESC" || orderDir === "ASC")
               ) {
                 onTimeSortChange({ sortByTime, orderDir });
