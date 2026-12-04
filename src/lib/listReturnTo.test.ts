@@ -6,7 +6,6 @@ test.each([
   "/admin/product-releases?status=DRAFT&page=3",
   "/dashboard/org-admin/workflows?keyword=test&page=2",
   "/dashboard/workshop/tasks?page=4",
-  "/dashboard/planning/project-1/items?page=2",
 ])("preserves allowlisted list destination %s", (value) => {
   expect(getListReturnTo({ listReturnTo: value, other: true })).toBe(value);
 });
@@ -22,6 +21,7 @@ test.each([
   "/admin/product-releases#evil",
   "/admin/product-releases\n",
   "/dashboard/planning/../items",
+  "/dashboard/planning/project-1/items?page=2",
   "javascript:alert(1)",
   null,
   {},
@@ -32,10 +32,8 @@ test.each([
   );
 });
 
-test.each([
-  "/dashboard/planning/21?status=ALL&page=3",
-  "/dashboard/planning/21/items?status=COMPLETED&page=2",
-])("accepts both project item list hosts %s", (source) => {
+test("accepts project detail as project item list host", () => {
+  const source = "/dashboard/planning/21?status=ALL&page=3";
   expect(getProjectItemsReturnTo({ projectItemsReturnTo: source }, "21")).toBe(source);
   expect(getProjectItemsReturnTo({ projectItemsReturnTo: source }, "22")).toBeUndefined();
 });
@@ -43,6 +41,7 @@ test.each([
 test.each([
   "https://evil.example/dashboard/planning/21",
   "/dashboard/planning/21/edit",
+  "/dashboard/planning/21/items?status=COMPLETED&page=2",
   "/dashboard/planning/21/items/new",
   "/dashboard/planning/21#bad",
   "/dashboard/planning/21\\\\bad",

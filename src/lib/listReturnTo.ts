@@ -37,7 +37,7 @@ function unsafePath(value: string): boolean {
 function safeListPath(value: unknown): string | undefined {
   if (typeof value !== "string" || unsafePath(value)) return;
   const pathname = value.split("?")[0];
-  if (LIST_PATHS.has(pathname) || /^\/dashboard\/planning\/[A-Za-z0-9_-]+\/items$/.test(pathname)) {
+  if (LIST_PATHS.has(pathname)) {
     return value;
   }
 }
@@ -56,9 +56,5 @@ export function getProjectItemsReturnTo(state: unknown, projectId: string): stri
   if (typeof value !== "string" || unsafePath(value)) return;
   if (!/^[A-Za-z0-9_-]+$/.test(projectId) || ["create", "item"].includes(projectId)) return;
   const pathname = value.split("?")[0];
-  if (
-    pathname === `/dashboard/planning/${projectId}` ||
-    pathname === `/dashboard/planning/${projectId}/items`
-  )
-    return value;
+  if (pathname === `/dashboard/planning/${projectId}`) return value;
 }

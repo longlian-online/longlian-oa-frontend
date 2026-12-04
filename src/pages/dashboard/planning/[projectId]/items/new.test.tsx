@@ -118,7 +118,6 @@ async function mount(returnTo?: string): Promise<ReturnType<typeof createMemoryR
     [
       { path: "/dashboard/planning/:projectId/items/new", element: <CreateProjectItemPage /> },
       { path: "/dashboard/planning/:projectId", element: <p>企划详情</p> },
-      { path: "/dashboard/planning/:projectId/items", element: <p>企划详情</p> },
     ],
     {
       initialEntries: [
@@ -147,10 +146,8 @@ async function mount(returnTo?: string): Promise<ReturnType<typeof createMemoryR
   return router;
 }
 
-test.each([
-  "/dashboard/planning/21?status=COMPLETED&page=2",
-  "/dashboard/planning/21/items?status=ALL&page=3",
-])("取消创建回到原项目列表 %s 并保留上层来源", async (returnTo): Promise<void> => {
+test("取消创建回到原企划详情并保留上层来源", async (): Promise<void> => {
+  const returnTo = "/dashboard/planning/21?status=COMPLETED&page=2";
   const router = await mount(returnTo);
   await act(async () => button("取消").click());
   await waitFor(() =>
@@ -187,7 +184,7 @@ test("创建页允许整页滚动，编辑区不裁切内容", async (): Promise
   expect(editorRegion.className).not.toContain("overflow-hidden");
 });
 
-test.each([undefined, "/dashboard/planning/21/items?status=ALL&page=3"])(
+test.each([undefined, "/dashboard/planning/21?status=ALL&page=3"])(
   "选择模板后指定执行人并一次创建，返回来源 %s",
   async (returnTo): Promise<void> => {
     const router = await mount(returnTo);
