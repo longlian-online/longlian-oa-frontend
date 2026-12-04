@@ -117,6 +117,7 @@ function isSidebarItemActive(pathname: string, item: SidebarItem): boolean {
 
 function sidebarItems(pathname: string, isOrgAdmin: boolean): readonly SidebarItem[] {
   if (pathname.startsWith("/dashboard/workshop")) return [];
+  if (pathname === "/dashboard/settings" || pathname.startsWith("/dashboard/settings/")) return [];
   if (pathname.startsWith("/dashboard/org-admin")) return isOrgAdmin ? orgAdminItems : [];
   return planningItems;
 }

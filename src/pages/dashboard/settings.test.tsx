@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 
+import SettingsSidebar from "@/components/layout/SettingsSidebar";
 import SettingsLayout from "@/pages/dashboard/settings";
 import AccountSettingsPage from "@/pages/dashboard/settings/account";
 import SettingsIndexRedirect from "@/pages/dashboard/settings/index";
@@ -154,6 +155,7 @@ async function mount(initialPath = "/dashboard/settings"): Promise<void> {
     root.render(
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={[initialPath]}>
+          <SettingsSidebar />
           <Routes>
             <Route path="/dashboard/settings" element={<SettingsLayout />}>
               <Route index element={<SettingsIndexRedirect />} />
