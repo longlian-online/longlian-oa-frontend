@@ -51,7 +51,7 @@ export default function OrganizationIdentity({
         </span>
         <ChevronDown
           className={cn(
-            "text-muted-foreground size-3.5 shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-lively",
+            "text-muted-foreground size-3.5 shrink-0 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop",
             isOpen && "rotate-180",
           )}
         />

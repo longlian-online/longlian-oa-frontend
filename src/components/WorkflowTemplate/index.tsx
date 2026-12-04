@@ -247,7 +247,7 @@ export function CreateWorkflowTemplateCard({ onClick }: CreateWorkflowTemplateCa
         "hover:border-foreground/25 hover:bg-card",
       )}
     >
-      <div className="flex size-11 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground transition-[color,background-color,transform] duration-200 ease-lively group-hover:bg-accent-soft group-hover:text-accent-soft-foreground motion-safe:group-hover:scale-105">
+      <div className="flex size-11 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground transition-[color,background-color,transform] duration-300 ease-spring-pop group-hover:bg-accent-soft group-hover:text-accent-soft-foreground motion-safe:group-hover:scale-110">
         <Plus className="size-5" />
       </div>
       <div className="mt-3 text-sm font-medium leading-5 text-muted-foreground transition-colors duration-200 ease-smooth group-hover:text-foreground">

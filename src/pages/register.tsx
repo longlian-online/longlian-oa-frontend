@@ -115,8 +115,7 @@ export default function RegisterPage() {
     form.clearErrors("inviteCode");
   };
 
-  const modePanelClassName =
-    "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300 motion-safe:ease-out motion-reduce:animate-none";
+  const modePanelClassName = "motion-page-enter";
 
   const onSubmit = async (data: RegisterFormData) => {
     try {

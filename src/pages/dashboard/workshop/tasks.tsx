@@ -488,7 +488,7 @@ function BaseTaskManagementContent() {
                   </span>
                   <ChevronDown
                     className={cn(
-                      "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-lively",
+                      "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop",
                       iconPickerOpen && "rotate-180",
                     )}
                   />

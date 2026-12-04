@@ -67,18 +67,16 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-lively: cubic-bezier(
-    0.34,
-    1.28,
-    0.64,
-    1
-  ); /* impeccable-disable-line bounce-easing -- 用户选定轻跃灵动微张力曲线 */
+  /* impeccable-disable-next-line bounce-easing -- 用户选定轻跃灵动弹性曲线 */
+  --ease-lively: cubic-bezier(0.22, 1.68, 0.36, 1);
+  /* impeccable-disable-next-line bounce-easing -- 小尺寸控件按压松手与箭头翻转弹性曲线 */
+  --ease-spring-pop: cubic-bezier(0.25, 1.9, 0.4, 1);
   --ease-exit: cubic-bezier(0.4, 0, 0.9, 1);
-  --duration-micro: 200ms;
-  --duration-panel: 220ms;
-  --duration-panel-exit: 145ms;
-  --duration-page: 240ms;
-  --duration-indicator: 250ms;
+  --duration-micro: 320ms;
+  --duration-panel: 280ms;
+  --duration-panel-exit: 140ms;
+  --duration-page: 260ms;
+  --duration-indicator: 340ms;
 }
 
 @layer base {
@@ -162,8 +160,8 @@
 @keyframes motion-panel-enter {
   from {
     opacity: 0;
-    scale: 0.96;
-    translate: 0 -4px;
+    scale: 0.9;
+    translate: 0 -6px;
   }
   to {
     opacity: 1;
@@ -175,7 +173,7 @@
 @keyframes motion-badge-pop {
   from {
     opacity: 0;
-    scale: 0.78;
+    scale: 0.68;
   }
   to {
     opacity: 1;
@@ -189,13 +187,13 @@
       transition-property:
         transform, scale, translate, background-color, border-color, color, opacity, box-shadow;
       transition-duration: var(--duration-micro);
-      transition-timing-function: var(--ease-lively);
+      transition-timing-function: var(--ease-spring-pop);
     }
 
-    [data-slot="button"]:active:not(:disabled):not([aria-disabled="true"]):not([aria-haspopup]) {
-      scale: 0.96;
-      transition-duration: 90ms;
-      transition-timing-function: var(--ease-smooth);
+    [data-slot="button"]:active:not(:disabled):not([aria-disabled="true"]) {
+      scale: 0.92;
+      transition-duration: 35ms;
+      transition-timing-function: ease-out;
     }
 
     [data-slot="dialog-overlay"][data-open] {
@@ -210,35 +208,38 @@
 
     [data-slot="dialog-content"][data-open] {
       --tw-animation-duration: var(--duration-panel);
-      --tw-ease: var(--ease-smooth);
-      --tw-enter-scale: 0.95;
-      --tw-enter-translate-y: 8px;
+      --tw-ease: var(--ease-lively);
+      --tw-enter-scale: 0.9;
+      --tw-enter-translate-y: 12px;
     }
 
     [data-slot="dialog-content"][data-closed] {
       --tw-animation-duration: var(--duration-panel-exit);
       --tw-ease: var(--ease-exit);
-      --tw-exit-scale: 0.96;
+      --tw-exit-scale: 0.95;
       --tw-exit-translate-y: 4px;
     }
 
     [data-slot="popover-content"][data-open],
-    [data-slot="select-content"]:not([data-align-trigger="true"])[data-open],
+    [data-slot="select-content"][data-open],
     [data-slot="tooltip-content"][data-open],
     [data-slot="tooltip-content"][data-state="delayed-open"] {
+      animation: var(--animate-in);
       --tw-animation-duration: var(--duration-panel);
-      --tw-ease: var(--ease-smooth);
+      --tw-ease: var(--ease-lively);
+      --tw-enter-scale: 0.92;
     }
 
     [data-slot="popover-content"][data-closed],
-    [data-slot="select-content"]:not([data-align-trigger="true"])[data-closed],
+    [data-slot="select-content"][data-closed],
     [data-slot="tooltip-content"][data-closed] {
+      animation: var(--animate-out);
       --tw-animation-duration: var(--duration-panel-exit);
       --tw-ease: var(--ease-exit);
     }
 
     [data-slot="select-trigger"] svg.lucide-chevron-down {
-      transition: transform var(--duration-micro) var(--ease-lively);
+      transition: transform var(--duration-micro) var(--ease-spring-pop);
     }
 
     [data-slot="select-trigger"][data-popup-open] svg.lucide-chevron-down {
@@ -247,16 +248,18 @@
 
     [data-slot="switch-thumb"] {
       transition-duration: var(--duration-micro);
-      transition-timing-function: var(--ease-lively);
+      transition-timing-function: var(--ease-spring-pop);
     }
 
     [data-slot="tabs-trigger"] {
       transition-duration: var(--duration-micro);
-      transition-timing-function: var(--ease-smooth);
+      transition-timing-function: var(--ease-spring-pop);
     }
 
     [data-slot="tabs-trigger"]:active:not(:disabled):not([aria-disabled="true"]) {
-      scale: 0.97;
+      scale: 0.95;
+      transition-duration: 35ms;
+      transition-timing-function: ease-out;
     }
 
     [data-slot="tabs-content"] {
@@ -268,25 +271,25 @@
     }
 
     .motion-panel-enter {
-      animation: motion-panel-enter var(--duration-panel) var(--ease-smooth) both;
+      animation: motion-panel-enter var(--duration-panel) var(--ease-lively) both;
     }
 
     .motion-badge-pop {
-      animation: motion-badge-pop var(--duration-indicator) var(--ease-lively) both;
+      animation: motion-badge-pop var(--duration-indicator) var(--ease-spring-pop) both;
     }
 
     .motion-floating-popup {
       transform-origin: var(--transform-origin, top);
       transition-property: opacity, scale, translate;
       transition-duration: var(--duration-panel);
-      transition-timing-function: var(--ease-smooth);
+      transition-timing-function: var(--ease-lively);
     }
 
     .motion-floating-popup[data-starting-style],
     .motion-floating-popup[data-ending-style] {
       opacity: 0;
-      scale: 0.95;
-      translate: 0 -4px;
+      scale: 0.9;
+      translate: 0 -6px;
     }
 
     .motion-floating-popup[data-ending-style] {
@@ -296,12 +299,12 @@
 
     .motion-card-lift {
       transition-property: translate, border-color, background-color, box-shadow;
-      transition-duration: var(--duration-micro);
-      transition-timing-function: var(--ease-smooth);
+      transition-duration: var(--duration-panel);
+      transition-timing-function: var(--ease-lively);
     }
 
     .motion-card-lift:hover {
-      translate: 0 -2px;
+      translate: 0 -3px;
     }
 
     .motion-stagger-grid > * {

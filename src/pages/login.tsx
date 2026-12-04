@@ -53,8 +53,7 @@ export default function LoginPage() {
     setActiveTab(value as "password" | "code");
   };
 
-  const tabPanelClassName =
-    "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300 motion-safe:ease-out motion-reduce:animate-none";
+  const tabPanelClassName = "motion-page-enter";
 
   const onPasswordSubmit = async (data: PasswordFormData) => {
     try {
