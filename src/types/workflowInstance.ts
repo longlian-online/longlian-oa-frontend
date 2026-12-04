@@ -39,6 +39,7 @@ export interface ItemTaskInstanceVO {
   parallelSort: number;
   assigneeId?: string;
   assigneeNickname?: string;
+  assigneeStaffName?: string | null;
   assigneeAvatarUrl?: string;
   createdAt: string;
   completedAt?: string | null;

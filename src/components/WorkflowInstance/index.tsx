@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Copy } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 
 import {
@@ -27,9 +26,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { useConfirm } from "@/hooks/useConfirm";
 import { getUserId } from "@/lib/session";
 import { formatTaskTitle, slotPosition } from "@/lib/slotLabel";
+import { BUILTIN_DEFAULT_STAFF_TEMPLATE } from "@/lib/staffRoster";
 import { itemFlowQuery, itemInstancesQuery } from "@/queries/planning";
-import { buildParticipantRoster } from "./participantRoster";
+import { organizationsQuery } from "@/queries/session";
+import { staffTemplatesQuery } from "@/queries/staffTemplate";
 import ItemDeletionRequestButton from "./ItemDeletionRequestButton";
+import StaffRosterCopyControl from "./StaffRosterCopyControl";
 import TaskDetailPanel from "./TaskDetailPanel";
 import { canReset, canReject, canOwnerCancel, canAssign, canProxySubmit } from "./taskPermissions";
 import AssignTaskDialog from "./AssignTaskDialog";
@@ -37,7 +39,7 @@ import OwnerTaskActionDialog from "./OwnerTaskActionDialog";
 import TaskFlowViewer from "./TaskFlowViewer";
 import TaskSubmitPanel from "./TaskSubmitPanel";
 import ProxySubmitDialog from "./ProxySubmitDialog";
-import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
+import { useApiQuery, useApiMutation, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
 
 import type {
   ItemTaskInstanceVO,
@@ -50,6 +52,8 @@ import type {
 interface WorkflowInstanceProps {
   itemId: string;
   projectId?: string;
+  projectTitle?: string;
+  projectAlias?: string;
   /** 企划详情的 canManage：创建者，或本组织启用中的组织所有者、组织管理员。 */
   canManage: boolean;
   taskInstanceId?: string;
@@ -86,6 +90,8 @@ export default function WorkflowInstance(props: WorkflowInstanceProps) {
 function ItemWorkflowInstance({
   itemId,
   projectId,
+  projectTitle,
+  projectAlias,
   canManage,
   taskInstanceId,
 }: WorkflowInstanceProps) {
@@ -93,6 +99,7 @@ function ItemWorkflowInstance({
   const navigate = useNavigate();
   const location = useLocation();
   const currentUserId = getUserId();
+  const currentOrgId = useSessionSnapshot().orgId;
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -108,6 +115,8 @@ function ItemWorkflowInstance({
   const [entryError, setEntryError] = useState("");
   const flowQuery = useApiQuery(itemFlowQuery(itemId));
   const instancesQuery = useApiQuery(itemInstancesQuery(itemId));
+  const templatesQuery = useApiQuery(staffTemplatesQuery(currentOrgId));
+  const orgsQuery = useApiQuery({ ...organizationsQuery, enabled: Boolean(currentOrgId) });
   const taskFlow = flowQuery.data;
   const instances = instancesQuery.data ?? [];
   const actionMutation = useApiMutation({
@@ -166,9 +175,28 @@ function ItemWorkflowInstance({
     title: string;
   } | null>(null);
   const sortedInstances = useMemo(() => getSortedInstances(instances), [instances]);
-  const participantRoster = useMemo(
-    () => (taskFlow ? buildParticipantRoster(instances) : ""),
-    [instances, taskFlow],
+  const staffTemplates = useMemo(
+    () =>
+      templatesQuery.data && templatesQuery.data.length > 0
+        ? templatesQuery.data
+        : [BUILTIN_DEFAULT_STAFF_TEMPLATE],
+    [templatesQuery.data],
+  );
+  const currentOrgName = useMemo(
+    () => orgsQuery.data?.find((org) => org.id === currentOrgId)?.name ?? null,
+    [currentOrgId, orgsQuery.data],
+  );
+  const rosterContext = useMemo(
+    () => ({
+      instances,
+      orgName: currentOrgName,
+      projectTitle: projectTitle ?? null,
+      projectAlias: projectAlias ?? null,
+      itemTitle: taskFlow?.itemTitle ?? null,
+      flowName: taskFlow?.name ?? null,
+      completedAt: taskFlow?.completedAt ?? null,
+    }),
+    [currentOrgName, instances, projectAlias, projectTitle, taskFlow],
   );
   const selectedNode = taskFlow?.nodes.find((node) => node.id === selectedNodeId);
   const selectedInstance = selectedNode
@@ -439,16 +467,6 @@ function ItemWorkflowInstance({
     await runInstanceAction(instanceId, () => resetTask(instanceId), "任务已重置");
   }
 
-  async function handleCopyParticipantRoster(): Promise<void> {
-    if (!participantRoster || !taskFlow) return;
-    try {
-      await navigator.clipboard.writeText(participantRoster);
-      $tip(`${taskFlow.itemTitle} · 参与名单已复制`, "success");
-    } catch {
-      $tip("复制失败，请手动复制", "error");
-    }
-  }
-
   const mutatingInstanceId = actionMutation.isPending
     ? (actionMutation.variables?.instanceId ?? null)
     : null;
@@ -526,17 +544,11 @@ function ItemWorkflowInstance({
               hasSubmissionRecord={taskFlow.hasSubmissionRecord}
             />
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 shrink-0 rounded-full px-3.5"
-            disabled={!participantRoster}
-            title={participantRoster ? "复制参与名单" : "暂无参与人"}
-            onClick={() => void handleCopyParticipantRoster()}
-          >
-            <Copy data-icon="inline-start" />
-            复制参与名单
-          </Button>
+          <StaffRosterCopyControl
+            templates={staffTemplates}
+            context={rosterContext}
+            itemTitle={taskFlow.itemTitle}
+          />
         </div>
       </header>
 

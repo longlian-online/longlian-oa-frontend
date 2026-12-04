@@ -280,6 +280,7 @@ function OrganizationMembersContent() {
               <TableHeader>
                 <TableRow>
                   <TableHead>成员</TableHead>
+                  <TableHead>Staff 署名</TableHead>
                   <TableHead>角色</TableHead>
                   <TableHead>入组时间</TableHead>
                   <TableHead>最近活跃</TableHead>
@@ -321,6 +322,9 @@ function OrganizationMembersContent() {
                             </div>
                           </div>
                         </div>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {member.staffName?.trim() || "-"}
                       </TableCell>
                       <TableCell>{organizationMemberRoleLabel(member.orgRole)}</TableCell>
                       <TableCell className="text-muted-foreground">

@@ -32,6 +32,7 @@ export interface OrganizationMemberVO {
   userId: string;
   username?: string;
   nickname?: string;
+  staffName?: string | null;
   avatarUrl?: string;
   orgRole?: OrganizationMemberRole;
   status: OrganizationResourceStatus;

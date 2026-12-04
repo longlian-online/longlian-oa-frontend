@@ -63,6 +63,11 @@ const orgAdminItems: readonly SidebarItem[] = [
     activePrefixes: ["/dashboard/org-admin/preset-fields"],
   },
   {
+    to: "/dashboard/org-admin/staff-templates",
+    label: "Staff 模板",
+    activePrefixes: ["/dashboard/org-admin/staff-templates"],
+  },
+  {
     to: "/dashboard/org-admin/members",
     label: "成员",
     activePrefixes: ["/dashboard/org-admin/members"],

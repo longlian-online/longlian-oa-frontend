@@ -23,6 +23,8 @@ export default function ProjectItemTaskPage() {
     <div ref={rootRef} className="w-full">
       <WorkflowInstance
         projectId={projectId}
+        projectTitle={projectQuery.data?.title}
+        projectAlias={projectQuery.data?.alias}
         itemId={itemId}
         canManage={(projectQuery.data?.canManage ?? projectQuery.data?.isCreator) === true}
         taskInstanceId={searchParams.get("taskInstanceId") ?? undefined}

@@ -63,6 +63,7 @@ function getBreadcrumbItems(
     if (segments[2] === "project-types") items.push({ label: "企划类型" });
     if (segments[2] === "preset-tags") items.push({ label: "标签" });
     if (segments[2] === "preset-fields") items.push({ label: "表单字段" });
+    if (segments[2] === "staff-templates") items.push({ label: "Staff 模板" });
     if (segments[2] === "members") items.push({ label: "成员" });
     if (segments[2] === "applications") items.push({ label: "入组申请" });
     if (segments[2] === "deletion-requests") items.push({ label: "删除请求" });
@@ -107,6 +108,7 @@ export default function AppBreadcrumb() {
         "project-types": "企划类型",
         "preset-tags": "标签",
         "preset-fields": "表单字段",
+        "staff-templates": "Staff 模板",
         members: "成员",
         applications: "入组申请",
         "deletion-requests": "删除请求",

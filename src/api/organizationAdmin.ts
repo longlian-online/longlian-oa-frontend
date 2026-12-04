@@ -42,6 +42,11 @@ import type {
   OrganizationPresetTagVO,
   OrganizationPresetTagWriteDTO,
 } from "@/types/organizationAdmin";
+import type {
+  OrganizationStaffTemplateListDTO,
+  OrganizationStaffTemplateVO,
+  OrganizationStaffTemplateWriteDTO,
+} from "@/types/staffTemplate";
 
 export type { OrganizationResourceStatus } from "@/types/organizationAdmin";
 
@@ -264,6 +269,56 @@ export async function updateOrganizationPresetField(
 
 export async function deleteOrganizationPresetField(fieldId: string): Promise<void> {
   return orgAdminRequest(`/orgadmin/preset-fields/${fieldId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function getOrganizationStaffTemplates(
+  dto: OrganizationStaffTemplateListDTO,
+): Promise<OrganizationPageResult<OrganizationStaffTemplateVO>> {
+  return orgAdminRequest(
+    withQuery("/orgadmin/staff-templates", {
+      keyword: dto.keyword,
+      pageNum: dto.pageNum,
+      pageSize: dto.pageSize,
+      orderDir: dto.orderDir,
+    }),
+  );
+}
+
+export async function getOrganizationStaffTemplate(
+  templateId: string,
+): Promise<OrganizationStaffTemplateVO> {
+  return orgAdminRequest(`/orgadmin/staff-templates/${templateId}`);
+}
+
+export async function createOrganizationStaffTemplate(
+  dto: OrganizationStaffTemplateWriteDTO,
+): Promise<void> {
+  return orgAdminRequest("/orgadmin/staff-templates", {
+    method: "POST",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function updateOrganizationStaffTemplate(
+  templateId: string,
+  dto: OrganizationStaffTemplateWriteDTO,
+): Promise<void> {
+  return orgAdminRequest(`/orgadmin/staff-templates/${templateId}`, {
+    method: "PUT",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function setDefaultOrganizationStaffTemplate(templateId: string): Promise<void> {
+  return orgAdminRequest(`/orgadmin/staff-templates/${templateId}/default`, {
+    method: "PATCH",
+  });
+}
+
+export async function deleteOrganizationStaffTemplate(templateId: string): Promise<void> {
+  return orgAdminRequest(`/orgadmin/staff-templates/${templateId}`, {
     method: "DELETE",
   });
 }

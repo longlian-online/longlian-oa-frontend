@@ -5,6 +5,7 @@ import { UserRound } from "lucide-react";
 
 import { sendVerificationCode } from "@/api/auth";
 import { bindEmail, changePassword, updateMyInfo } from "@/api/user";
+import MemberStaffProfileSettings from "@/components/settings/MemberStaffProfileSettings";
 import NotificationPreferences from "@/components/settings/NotificationPreferences";
 import OrganizationFileSettings from "@/components/settings/OrganizationFileSettings";
 import { $tip } from "@/components/tip";
@@ -363,6 +364,8 @@ export default function PersonalSettingsPage(): ReactElement {
           </div>
         ) : null}
       </section>
+
+      <MemberStaffProfileSettings fallbackNickname={user.nickname || user.username} />
 
       <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-3">

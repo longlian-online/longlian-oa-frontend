@@ -8,6 +8,7 @@ import { loader as projects } from "./projects";
 import { loader as projectTypes } from "./project-types";
 import { loader as fields } from "./preset-fields";
 import { loader as tags } from "./preset-tags";
+import { loader as staffTemplates } from "./staff-templates";
 import { loader as templates } from "./workflows/index";
 import { loader as members } from "./members";
 import { loader as invites } from "./invites";
@@ -86,6 +87,25 @@ describe("组织管理列表预取", () => {
       "deletionRequests",
       "management",
       5,
+    ]);
+  });
+
+  it("Staff 模板读取关键词、排序与页码，非法排序回退 DESC", async () => {
+    await staffTemplates(args("keyword=%20B%E7%AB%99%20&orderDir=ASC&page=2"));
+    expect(vi.mocked(fetchApiQuery).mock.calls[0][0].key).toEqual([
+      "staffTemplates",
+      "management",
+      "B站",
+      "ASC",
+      2,
+    ]);
+    await staffTemplates(args("orderDir=INVALID&page=0"));
+    expect(vi.mocked(fetchApiQuery).mock.calls[1][0].key).toEqual([
+      "staffTemplates",
+      "management",
+      "",
+      "DESC",
+      1,
     ]);
   });
 

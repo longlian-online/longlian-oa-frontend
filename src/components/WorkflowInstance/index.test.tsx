@@ -34,6 +34,13 @@ vi.mock("@/api/projectItem", async (importOriginal) => {
 });
 const members = vi.hoisted(() => ({ listMemberOptions: vi.fn() }));
 vi.mock("@/api/member", () => members);
+const staffTemplateApi = vi.hoisted(() => ({ listStaffTemplates: vi.fn() }));
+vi.mock("@/api/staffTemplate", () => staffTemplateApi);
+const userApi = vi.hoisted(() => ({ getUserOrganizations: vi.fn() }));
+vi.mock("@/api/user", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/user")>()),
+  getUserOrganizations: userApi.getUserOrganizations,
+}));
 vi.mock("@/components/tip", () => ({ $tip: vi.fn() }));
 vi.mock("@/hooks/useConfirm", () => ({ useConfirm: () => vi.fn(async () => true) }));
 vi.mock("./TaskFlowViewer", () => ({
@@ -112,6 +119,8 @@ beforeEach(() => {
   api.abandonTask.mockResolvedValue(undefined);
   api.rejectTask.mockResolvedValue(undefined);
   members.listMemberOptions.mockResolvedValue([{ userId: "member", nickname: "小明" }]);
+  staffTemplateApi.listStaffTemplates.mockResolvedValue([]);
+  userApi.getUserOrganizations.mockResolvedValue([{ id: "11", name: "白箱字幕组" }]);
   api.proxySubmitTask.mockResolvedValue(undefined);
 });
 
@@ -127,7 +136,12 @@ afterEach(async () => {
 async function render(
   itemId = "item",
   canManage = true,
-  entry: { taskInstanceId?: string; projectId?: string } = {},
+  entry: {
+    taskInstanceId?: string;
+    projectId?: string;
+    projectTitle?: string;
+    projectAlias?: string;
+  } = {},
 ): Promise<void> {
   await act(async () =>
     root?.render(
@@ -736,4 +750,103 @@ test("已完成项目不显示完成", async () => {
   itemStatus = "COMPLETED";
   await mount(true, "21");
   expect(findButton("完成")).toBeUndefined();
+});
+
+test("复制参与名单支持默认模板、下拉切换模板与预览微调复制", async () => {
+  const writeText = vi.fn(async () => undefined);
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
+  tasks = [
+    task({
+      id: "target",
+      name: "翻译",
+      status: "COMPLETED",
+      assigneeNickname: "小明",
+      assigneeStaffName: "明君",
+    }),
+  ];
+  staffTemplateApi.listStaffTemplates.mockResolvedValue([
+    {
+      id: "tpl-default",
+      name: "B站简介",
+      groupMode: "BY_TASK_NAME",
+      nameSource: "STAFF_NAME_FALLBACK_NICKNAME",
+      includeScope: "ALL_CLAIMED",
+      headerTemplate: "【{{projectTitle}}】{{itemTitle}}",
+      itemTemplate: "{{taskName}}：{{members}}",
+      footerTemplate: "{{orgName}}",
+      memberSeparator: "、",
+      itemSeparator: "\n",
+      isDefault: true,
+      priority: 10,
+    },
+    {
+      id: "tpl-nick",
+      name: "昵称版",
+      groupMode: "BY_TASK_NAME",
+      nameSource: "NICKNAME_ONLY",
+      includeScope: "ALL_CLAIMED",
+      headerTemplate: "",
+      itemTemplate: "{{taskName}}={{members}}",
+      footerTemplate: "",
+      memberSeparator: "、",
+      itemSeparator: "\n",
+      isDefault: false,
+      priority: 5,
+    },
+  ]);
+
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await render("item", true, { projectId: "21", projectTitle: "星海奇旅" });
+  await vi.waitFor(() => {
+    expect(named("复制参与名单")).toBeDefined();
+    expect(staffTemplateApi.listStaffTemplates).toHaveBeenCalled();
+  });
+
+  await act(async () => named("复制参与名单")?.click());
+  await vi.waitFor(() => {
+    expect(writeText).toHaveBeenCalledWith("【星海奇旅】第一话\n翻译：明君\n白箱字幕组");
+  });
+
+  const menuTrigger = document.querySelector<HTMLButtonElement>(
+    'button[aria-label="选择参与名单模板"]',
+  );
+  if (!menuTrigger) throw new Error("缺少模板下拉按钮");
+  await act(async () => menuTrigger.click());
+  await vi.waitFor(() => expect(named("昵称版")).toBeDefined());
+  await act(async () => named("昵称版")?.click());
+  await vi.waitFor(() => {
+    expect(writeText).toHaveBeenLastCalledWith("翻译=小明");
+  });
+
+  await act(async () => menuTrigger.click());
+  await vi.waitFor(() => expect(named("预览并复制")).toBeDefined());
+  await act(async () => named("预览并复制")?.click());
+  const previewTextarea = await vi.waitFor(() => {
+    const area = document.querySelector<HTMLTextAreaElement>("#roster-preview-text");
+    expect(area).not.toBeNull();
+    return area!;
+  });
+  expect(previewTextarea.value).toBe("【星海奇旅】第一话\n翻译：明君\n白箱字幕组");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(
+      previewTextarea,
+      "自定义微调名单",
+    );
+    previewTextarea.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => dialogButton("复制").click());
+  await vi.waitFor(() => {
+    expect(writeText).toHaveBeenLastCalledWith("自定义微调名单");
+  });
+});
+
+test("无参与人时禁用复制参与名单与模板菜单", async () => {
+  tasks = [task({ status: "PENDING", assigneeId: undefined, assigneeNickname: undefined })];
+  await mount(true, "21");
+  expect(named("复制参与名单")?.disabled).toBe(true);
+  expect(
+    document.querySelector<HTMLButtonElement>('button[aria-label="选择参与名单模板"]')?.disabled,
+  ).toBe(true);
 });

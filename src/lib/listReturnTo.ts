@@ -10,6 +10,7 @@ const LIST_PATHS = new Set([
   "/dashboard/org-admin/project-types",
   "/dashboard/org-admin/preset-tags",
   "/dashboard/org-admin/preset-fields",
+  "/dashboard/org-admin/staff-templates",
   "/dashboard/org-admin/members",
   "/dashboard/org-admin/applications",
   "/dashboard/org-admin/deletion-requests",

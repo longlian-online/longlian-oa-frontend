@@ -22,6 +22,8 @@ const api = vi.hoisted(() => ({
   getItemTaskInstances: vi.fn(),
   getTaskInstanceDetail: vi.fn(),
   getTaskSubmissionVersions: vi.fn(),
+  listStaffTemplates: vi.fn(),
+  getUserOrganizations: vi.fn(),
 }));
 vi.mock("@/api/organizationAdmin", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/organizationAdmin")>()),
@@ -38,6 +40,13 @@ vi.mock("@/api/workflowInstance", async (importOriginal) => ({
   getItemTaskInstances: api.getItemTaskInstances,
   getTaskInstanceDetail: api.getTaskInstanceDetail,
   getTaskSubmissionVersions: api.getTaskSubmissionVersions,
+}));
+vi.mock("@/api/staffTemplate", () => ({
+  listStaffTemplates: api.listStaffTemplates,
+}));
+vi.mock("@/api/user", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/user")>()),
+  getUserOrganizations: api.getUserOrganizations,
 }));
 vi.mock("@/hooks/useCurrentUser", () => ({
   useCurrentUser: () => ({ role: "ORG_ADMIN", isLoading: false }),
@@ -138,6 +147,8 @@ beforeEach(() => {
     submission: { state: "not_submitted", fields: [] },
   }));
   api.getTaskSubmissionVersions.mockResolvedValue([]);
+  api.listStaffTemplates.mockResolvedValue([]);
+  api.getUserOrganizations.mockResolvedValue([]);
 });
 
 afterEach(async () => {
@@ -241,4 +252,35 @@ test("零任务仍显示可点击入口并打开空列表", async () => {
   await mountAndOpenTasks(0);
   expect(document.querySelector("[role='tabpanel']")?.textContent).toContain("暂无任务");
   expect(document.querySelectorAll("[role='tabpanel'] a")).toHaveLength(0);
+});
+
+test("展示只读 Staff 署名列，空值显示 - 且无编辑署名入口", async () => {
+  api.getOrganizationMembers.mockResolvedValue({
+    list: [
+      { ...member, id: "7", nickname: "小明", staffName: "明君" },
+      { ...member, id: "8", userId: "member2", nickname: "小红", staffName: null },
+    ],
+    total: 2,
+  });
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/dashboard/org-admin/members"]}>
+          <OrganizationMembersPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
+  await vi.waitFor(() => {
+    expect(document.body.textContent).toContain("Staff 署名");
+    expect(document.body.textContent).toContain("明君");
+  });
+  const rows = [...document.querySelectorAll("tbody tr")];
+  expect(rows).toHaveLength(2);
+  expect(rows[0].querySelectorAll("td")[1]?.textContent).toBe("明君");
+  expect(rows[1].querySelectorAll("td")[1]?.textContent).toBe("-");
+  const buttonTexts = [...document.querySelectorAll("button")].map((entry) =>
+    entry.textContent?.trim(),
+  );
+  expect(buttonTexts.some((text) => text?.includes("署名"))).toBe(false);
 });

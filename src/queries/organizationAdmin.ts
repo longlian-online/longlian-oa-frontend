@@ -11,6 +11,7 @@ import {
   getOrganizationProjectTypes,
   getOrganizationPresetFields,
   getOrganizationPresetTags,
+  getOrganizationStaffTemplates,
   getOrganizationTaskTemplate,
   getOrganizationTaskTemplateList,
 } from "@/api/organizationAdmin";
@@ -37,6 +38,7 @@ import type {
   OrganizationPresetTagVO,
   ProjectTypeVO,
 } from "@/types/organizationAdmin";
+import type { OrganizationStaffTemplateVO } from "@/types/staffTemplate";
 
 export const ORGANIZATION_ADMIN_PAGE_SIZE = 20;
 export const ORGANIZATION_ADMIN_CARD_PAGE_SIZE = 12;
@@ -153,6 +155,23 @@ export function organizationPresetFieldsQuery(
         pageNum: page,
         pageSize: ORGANIZATION_ADMIN_PAGE_SIZE,
         orderDir: "DESC",
+      }),
+  };
+}
+
+export function organizationStaffTemplatesQuery(
+  keyword = "",
+  page = 1,
+  orderDir: "DESC" | "ASC" = "DESC",
+): ApiQueryOptions<OrganizationPageResult<OrganizationStaffTemplateVO>> {
+  return {
+    key: ["staffTemplates", "management", keyword, orderDir, page],
+    queryFn: () =>
+      getOrganizationStaffTemplates({
+        keyword: keyword || undefined,
+        pageNum: page,
+        pageSize: ORGANIZATION_ADMIN_PAGE_SIZE,
+        orderDir,
       }),
   };
 }

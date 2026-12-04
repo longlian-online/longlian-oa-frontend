@@ -18,6 +18,8 @@ const {
   getUserOrganizations,
   patchUserConfig,
   updateMyInfo,
+  getMyMemberProfile,
+  updateMyMemberProfile,
   currentUser,
 } = vi.hoisted(() => ({
   bindEmail: vi.fn(async () => undefined),
@@ -34,10 +36,33 @@ const {
   ),
   patchUserConfig: vi.fn(async () => undefined),
   updateMyInfo: vi.fn(async () => undefined),
+  getMyMemberProfile: vi.fn(
+    async (): Promise<{
+      memberId: string;
+      orgId: string;
+      orgRole: string;
+      staffName: string | null;
+      joinedAt?: string | null;
+    }> => ({
+      memberId: "m-1",
+      orgId: "1",
+      orgRole: "ORG_USER",
+      staffName: null,
+    }),
+  ),
+  updateMyMemberProfile: vi.fn(
+    async (_dto: { staffName: string | null }): Promise<void> => undefined,
+  ),
   currentUser: {
     user: null as UserInfoVO | null,
     isLoading: false,
   },
+}));
+
+vi.mock("@/api/member", () => ({
+  listMemberOptions: vi.fn(async () => []),
+  getMyMemberProfile,
+  updateMyMemberProfile,
 }));
 
 vi.mock("@/api/user", () => ({
@@ -130,6 +155,15 @@ beforeEach((): void => {
   getUserOrganizations.mockResolvedValue([]);
   updateMyInfo.mockReset();
   updateMyInfo.mockResolvedValue(undefined);
+  getMyMemberProfile.mockReset();
+  getMyMemberProfile.mockResolvedValue({
+    memberId: "m-1",
+    orgId: "1",
+    orgRole: "ORG_USER",
+    staffName: null,
+  });
+  updateMyMemberProfile.mockReset();
+  updateMyMemberProfile.mockResolvedValue(undefined);
   saveSession({ token: TOKEN, userId: "1" });
   client = createQueryClient();
   container = document.createElement("div");
@@ -378,4 +412,51 @@ test("全是普通成员组织时仅显示 OpenAPI 密钥节", async (): Promise
   expect(document.body.textContent).not.toContain("存储设置");
   expect(document.body.textContent).not.toContain("存放位置");
   expect(document.body.textContent).toContain("甲组");
+});
+
+test("有当前组织时展示组织档案并支持编辑与清空 Staff 署名", async (): Promise<void> => {
+  saveSession({ token: TOKEN, userId: "1", defaultOrgId: "1", role: "ORG_USER" });
+  getUserOrganizations.mockResolvedValue([{ id: "1", name: "白箱字幕组", role: "ORG_USER" }]);
+  let savedStaffName: string | null = null;
+  getMyMemberProfile.mockImplementation(async () => ({
+    memberId: "m-1",
+    orgId: "1",
+    orgRole: "ORG_USER",
+    staffName: savedStaffName,
+  }));
+  updateMyMemberProfile.mockImplementation(async (dto: { staffName: string | null }) => {
+    savedStaffName = dto.staffName;
+  });
+
+  await mount();
+  await vi.waitFor(() => {
+    expect(document.body.textContent).toContain("白箱字幕组");
+    expect(document.body.textContent).toContain("跟随系统昵称（遗留用户）");
+  });
+
+  await click(buttonNamed("修改署名"));
+  const input = document.querySelector("#staff-name");
+  if (!(input instanceof HTMLInputElement)) throw new Error("缺少 Staff 署名输入框");
+
+  await typeInto(input, "名".repeat(51));
+  await click(buttonNamed("保存署名"));
+  expect(document.querySelector("#staff-name-error")?.textContent).toBe("Staff 署名最多 50 个字符");
+  expect(updateMyMemberProfile).not.toHaveBeenCalled();
+
+  await typeInto(input, "  K君  ");
+  await click(buttonNamed("保存署名"));
+  await vi.waitFor(() => {
+    expect(updateMyMemberProfile).toHaveBeenCalledWith({ staffName: "K君" });
+  });
+  await vi.waitFor(() => {
+    expect(document.body.textContent).toContain("K君");
+  });
+
+  await click(buttonNamed("清空署名"));
+  await vi.waitFor(() => {
+    expect(updateMyMemberProfile).toHaveBeenLastCalledWith({ staffName: null });
+  });
+  await vi.waitFor(() => {
+    expect(document.body.textContent).toContain("跟随系统昵称（遗留用户）");
+  });
 });
