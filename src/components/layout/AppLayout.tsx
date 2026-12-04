@@ -86,7 +86,10 @@ export default function AppLayout(): ReactElement {
             {showPageLoading ? (
               <PageLoading message="页面加载中..." className="h-full" />
             ) : (
-              <PageContainer size={isFluidLayout ? "fluid" : "wide"}>
+              <PageContainer
+                size={isFluidLayout ? "fluid" : "wide"}
+                className={cn(isSettings && "mx-auto max-w-2xl")}
+              >
                 <AppBreadcrumb />
                 <PageTransition>
                   <Outlet />

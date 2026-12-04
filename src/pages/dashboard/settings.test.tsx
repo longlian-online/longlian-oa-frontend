@@ -203,6 +203,8 @@ test("默认入口重定向至账号与安全，修改昵称时空白和超长�
   expect(document.querySelector("[data-testid='location']")?.textContent).toBe(
     "/dashboard/settings/account",
   );
+  const layout = document.querySelector("h1")?.closest("div.max-w-2xl");
+  expect(layout?.classList.contains("mx-auto")).toBe(true);
   expect(document.querySelector("#nickname")).toBeNull();
   expect(document.querySelector("#old-password")).toBeNull();
   expect(Array.from(document.querySelectorAll("h1"), (heading) => heading.textContent)).toEqual([
