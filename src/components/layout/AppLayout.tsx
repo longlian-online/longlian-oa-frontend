@@ -8,6 +8,7 @@ import MobileBottomNav from "./MobileBottomNav";
 import PageContainer from "./PageContainer";
 import PageTransition from "./PageTransition";
 import OrganizationSidebar from "@/components/layout/OrganizationSidebar";
+import SettingsSidebar from "@/components/layout/SettingsSidebar";
 import PageLoading from "@/components/PageLoading";
 import AttachmentPreviewHost from "@/components/AttachmentPreview";
 import ProductReleaseNotice from "@/components/ProductReleaseNotice";
@@ -24,6 +25,8 @@ export default function AppLayout(): ReactElement {
   const showPageLoading = usePageLoadingVisible();
   const mainRef = useRef<HTMLElement>(null);
   const isWorkshop = pathname.startsWith("/dashboard/workshop");
+  const isSettings =
+    pathname === "/dashboard/settings" || pathname.startsWith("/dashboard/settings/");
   const isFluidLayout =
     pathname === "/dashboard/org-admin/create" || pathname === "/dashboard/workshop/create";
   const switcher = useOrganizationSwitcher();
@@ -70,6 +73,8 @@ export default function AppLayout(): ReactElement {
                 switcher={switcher}
                 onBack={() => setIsOrganizationListOpen(false)}
               />
+            ) : isSettings ? (
+              <SettingsSidebar />
             ) : (
               <AppSidebar />
             )}

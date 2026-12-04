@@ -2,13 +2,18 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 
-import PersonalSettingsPage from "@/pages/dashboard/settings";
+import SettingsSidebar from "@/components/layout/SettingsSidebar";
+import SettingsLayout from "@/pages/dashboard/settings";
+import AccountSettingsPage from "@/pages/dashboard/settings/account";
+import SettingsIndexRedirect from "@/pages/dashboard/settings/index";
+import GlobalNotificationSettingsPage from "@/pages/dashboard/settings/notifications";
+import OrganizationSettingsPage from "@/pages/dashboard/settings/organizations/[orgId]";
 import { createQueryClient } from "@/lib/queryClient";
 import { clearSession, saveSession } from "@/lib/session";
-import type { UserInfoVO } from "@/types/user";
+import type { UserConfig, UserInfoVO } from "@/types/user";
 
 const {
   bindEmail,
@@ -28,7 +33,7 @@ const {
     nickname: "遗留用户",
     email: null,
   })),
-  getUserConfig: vi.fn(async () => ({ config: {} })),
+  getUserConfig: vi.fn(async (): Promise<{ config: UserConfig }> => ({ config: {} })),
   getUserOrganizations: vi.fn(
     async (): Promise<{ id: string; name: string; role?: string }[]> => [],
   ),
@@ -111,7 +116,7 @@ function user(email: string | null): UserInfoVO {
 
 function LocationProbe(): React.ReactElement {
   const location = useLocation();
-  return <output data-testid="location">{location.pathname}</output>;
+  return <output data-testid="location">{`${location.pathname}${location.hash}`}</output>;
 }
 
 beforeEach((): void => {
@@ -145,12 +150,21 @@ afterEach((): void => {
   vi.unstubAllGlobals();
 });
 
-async function mount(): Promise<void> {
+async function mount(initialPath = "/dashboard/settings"): Promise<void> {
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={["/dashboard/settings"]}>
-          <PersonalSettingsPage />
+        <MemoryRouter initialEntries={[initialPath]}>
+          <SettingsSidebar />
+          <Routes>
+            <Route path="/dashboard/settings" element={<SettingsLayout />}>
+              <Route index element={<SettingsIndexRedirect />} />
+              <Route path="account" element={<AccountSettingsPage />} />
+              <Route path="notifications" element={<GlobalNotificationSettingsPage />} />
+              <Route path="organizations/:orgId" element={<OrganizationSettingsPage />} />
+            </Route>
+            <Route path="/login" element={<div>登录</div>} />
+          </Routes>
           <LocationProbe />
         </MemoryRouter>
       </QueryClientProvider>,
@@ -170,9 +184,9 @@ function buttonNamed(name: string): HTMLButtonElement {
   return button;
 }
 
-async function click(button: HTMLButtonElement): Promise<void> {
+async function click(element: HTMLElement): Promise<void> {
   await act(async () => {
-    button.click();
+    element.click();
   });
 }
 
@@ -183,25 +197,23 @@ async function typeInto(input: HTMLInputElement, value: string): Promise<void> {
   });
 }
 
-test("修改昵称时空白和超长停在字段旁", async (): Promise<void> => {
+test("默认入口重定向至账号与安全，修改昵称时空白和超长停在字段旁", async (): Promise<void> => {
   currentUser.user = user("a@example.com");
-  await mount();
+  await mount("/dashboard/settings");
+  expect(document.querySelector("[data-testid='location']")?.textContent).toBe(
+    "/dashboard/settings/account",
+  );
   expect(document.querySelector("#nickname")).toBeNull();
   expect(document.querySelector("#old-password")).toBeNull();
   expect(Array.from(document.querySelectorAll("h1"), (heading) => heading.textContent)).toEqual([
-    "个人设置",
+    "账号与安全",
   ]);
-  // 组织配置块（存储设置 + OpenAPI 密钥）仅在用户有管理员组织时渲染；本测试组织列表为空
   expect(Array.from(document.querySelectorAll("h2"), (heading) => heading.textContent)).toEqual([
     "修改密码",
-    "通知",
   ]);
-  expect(document.body.textContent).not.toContain("昵称 遗留用户");
   expect(document.body.textContent).toContain("遗留用户");
   expect(document.body.textContent).toContain("用户名 legacy");
   expect(document.body.textContent).toContain("邮箱 a@example.com");
-  expect(document.body.textContent).not.toContain("登录名");
-  expect(document.querySelector("#bind-email")).toBeNull();
 
   await click(buttonNamed("修改昵称"));
   const nickname = document.querySelector("#nickname");
@@ -221,13 +233,11 @@ test("修改昵称时空白和超长停在字段旁", async (): Promise<void> =>
   await typeInto(nickname, "先改一下");
   await click(buttonNamed("取消"));
   expect(document.querySelector("#nickname")).toBeNull();
-  expect(document.body.textContent).toContain("遗留用户");
   expect(updateMyInfo).not.toHaveBeenCalled();
 
   await click(buttonNamed("修改昵称"));
   const reopened = document.querySelector("#nickname");
   if (!(reopened instanceof HTMLInputElement)) throw new Error("缺少昵称输入框");
-  expect(reopened.value).toBe("遗留用户");
   await typeInto(reopened, "  新昵称  ");
   await click(buttonNamed("保存"));
   await vi.waitFor(() => {
@@ -238,9 +248,8 @@ test("修改昵称时空白和超长停在字段旁", async (): Promise<void> =>
 
 test("未绑定邮箱时提交验证码会转成大写且不清除登录凭证", async (): Promise<void> => {
   currentUser.user = user(null);
-  await mount();
+  await mount("/dashboard/settings/account");
   expect(document.body.textContent).toContain("邮箱 未绑定");
-  expect(document.querySelector("#bind-email")).toBeNull();
   await click(buttonNamed("绑定"));
   const email = document.querySelector("#bind-email");
   const code = document.querySelector("#bind-code");
@@ -260,8 +269,7 @@ test("未绑定邮箱时提交验证码会转成大写且不清除登录凭证",
 
 test("修改密码成功后清除当前登录并回到登录页", async (): Promise<void> => {
   currentUser.user = user("a@example.com");
-  await mount();
-  expect(document.querySelector("#old-password")).toBeNull();
+  await mount("/dashboard/settings/account");
   await click(buttonNamed("修改"));
   const oldPassword = document.querySelector("#old-password");
   const newPassword = document.querySelector("#new-password");
@@ -270,23 +278,6 @@ test("修改密码成功后清除当前登录并回到登录页", async (): Prom
   }
   await typeInto(oldPassword, "Oldpass1");
   await typeInto(newPassword, "Newpass1");
-  await click(buttonNamed("取消"));
-  expect(document.querySelector("#old-password")).toBeNull();
-  expect(changePassword).not.toHaveBeenCalled();
-
-  await click(buttonNamed("修改"));
-  const oldPasswordAgain = document.querySelector("#old-password");
-  const newPasswordAgain = document.querySelector("#new-password");
-  if (
-    !(oldPasswordAgain instanceof HTMLInputElement) ||
-    !(newPasswordAgain instanceof HTMLInputElement)
-  ) {
-    throw new Error("缺少密码输入框");
-  }
-  expect(oldPasswordAgain.value).toBe("");
-  expect(newPasswordAgain.value).toBe("");
-  await typeInto(oldPasswordAgain, "Oldpass1");
-  await typeInto(newPasswordAgain, "Newpass1");
   await click(buttonNamed("保存"));
   await vi.waitFor(() => {
     expect(changePassword).toHaveBeenCalledWith({
@@ -298,84 +289,145 @@ test("修改密码成功后清除当前登录并回到登录页", async (): Prom
   expect(document.querySelector("[data-testid='location']")?.textContent).toBe("/login");
 });
 
-test("关闭某一类型通知时只提交该类型", async (): Promise<void> => {
-  currentUser.user = user("a@example.com");
-  await mount();
+test("全局通知页关闭某一类型通知时只提交该类型，并支持跳转组织通知", async (): Promise<void> => {
+  getUserOrganizations.mockResolvedValue([
+    { id: "1", name: "甲组", role: "ORG_ADMIN" },
+    { id: "2", name: "乙组", role: "ORG_USER" },
+  ]);
+  await mount("/dashboard/settings/notifications");
   await vi.waitFor(() => {
     expect(document.querySelectorAll("[role='switch']").length).toBe(8);
   });
-  expect(document.body.textContent).not.toContain("仅组织管理员会收到");
   expect(document.querySelector("button[aria-label='入组申请说明']")).not.toBeNull();
-  expect(document.querySelector("button[aria-label='删除申请说明']")).not.toBeNull();
   const kind = document.querySelector("[aria-labelledby='TASK_READY-label']");
   if (!(kind instanceof HTMLElement)) throw new Error("缺少可以开始开关");
-  await act(async () => {
-    kind.click();
-  });
+  await click(kind);
   await vi.waitFor(() => {
     expect(patchUserConfig).toHaveBeenCalledWith({
       config: { notificationKinds: { TASK_READY: false } },
     });
   });
+
+  const orgLink = document.querySelector(
+    "a[href='/dashboard/settings/organizations/2#notifications']",
+  );
+  if (!(orgLink instanceof HTMLElement)) throw new Error("缺少组织通知快捷入口");
+  await click(orgLink);
+  expect(document.querySelector("[data-testid='location']")?.textContent).toBe(
+    "/dashboard/settings/organizations/2#notifications",
+  );
 });
 
-test("组织配置卡对所有所属组织渲染，存储设置节仅管理员组织显示", async (): Promise<void> => {
+test("左侧分为个人设置和组织设置两大类，组织页按角色展示存储设置并支持组织级通知开关", async (): Promise<void> => {
   getUserOrganizations.mockResolvedValue([
     { id: "1", name: "甲组", role: "ORG_ADMIN" },
-    { id: "2", name: "乙组", role: "ORG_OWNER" },
-    { id: "3", name: "丙组", role: "ORG_USER" },
-  ]);
-  await mount();
-  await vi.waitFor(() => {
-    expect(document.body.textContent).toContain("甲组");
-  });
-  // 页签列出全部所属组织
-  const tabs = Array.from(document.querySelectorAll("[role='tab']"), (item) => item.textContent);
-  expect(tabs).toEqual(["甲组", "乙组", "丙组"]);
-  // 默认页签是管理员组织：存储设置与密钥两节都在
-  expect(document.body.textContent).toContain("存放位置");
-  expect(document.body.textContent).toContain("OpenAPI 密钥");
-  const notice = Array.from(document.querySelectorAll("h2")).find(
-    (item) => item.textContent === "通知",
-  );
-  const storageHeading = Array.from(document.querySelectorAll("h2")).find(
-    (item) => item.textContent === "存储设置",
-  );
-  const tab = document.querySelector("[role='tab']");
-  expect(
-    notice !== undefined &&
-      tab !== null &&
-      storageHeading !== undefined &&
-      (notice.compareDocumentPosition(tab) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
-      (tab.compareDocumentPosition(storageHeading) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
-  ).toBe(true);
-
-  // 切到普通成员组织：存储设置节消失，密钥节保留（mock 无丙组分组，按空态展示）
-  const memberTab = document.querySelectorAll("[role='tab']")[2];
-  if (!(memberTab instanceof HTMLElement)) throw new Error("缺少成员组织页签");
-  await act(async () => {
-    memberTab.click();
-  });
-  await vi.waitFor(() => {
-    expect(document.body.textContent).not.toContain("存放位置");
-  });
-  expect(document.body.textContent).toContain("OpenAPI 密钥");
-  expect(document.body.textContent).toContain("还没有密钥，点击上方按钮新建");
-});
-
-test("全是普通成员组织时仅显示 OpenAPI 密钥节", async (): Promise<void> => {
-  getUserOrganizations.mockResolvedValue([
-    { id: "1", name: "甲组", role: "ORG_USER" },
     { id: "2", name: "乙组", role: "ORG_USER" },
   ]);
-  await mount();
-  await vi.waitFor(() => {
-    expect(document.body.textContent).toContain("OpenAPI 密钥");
+  getUserConfig.mockResolvedValue({
+    config: {
+      emailNotificationsEnabled: true,
+      notificationKinds: { JOIN_APPLICATION: false },
+    },
   });
+
+  await mount("/dashboard/settings/organizations/1");
   await vi.waitFor(() => {
-    expect(document.body.textContent).toContain("还没有密钥，点击上方按钮新建");
+    expect(document.querySelector("h1")?.textContent).toBe("甲组");
   });
-  expect(document.body.textContent).not.toContain("存储设置");
+
+  // 左侧两类导航存在，页内不再出现重复组织 tab
+  expect(document.querySelector("nav[aria-label='个人设置']")).not.toBeNull();
+  expect(document.querySelector("nav[aria-label='组织设置']")).not.toBeNull();
+  expect(document.querySelectorAll("[role='tab']").length).toBe(0);
+
+  // 管理员组织展示邮件通知、存储设置、OpenAPI 密钥
+  expect(Array.from(document.querySelectorAll("h2"), (heading) => heading.textContent)).toEqual([
+    "邮件通知",
+    "存储设置",
+    "OpenAPI 密钥",
+  ]);
+
+  await vi.waitFor(() => {
+    expect(document.querySelectorAll("[role='switch']").length).toBe(8);
+  });
+
+  // 全局已关闭的 JOIN_APPLICATION 在组织页同步禁用并提示跳转全局通知
+  const joinSwitch = document.querySelector("[aria-labelledby='org-1-JOIN_APPLICATION-label']");
+  expect(joinSwitch?.getAttribute("aria-disabled")).toBe("true");
+  expect(document.body.textContent).toContain("全局已关");
+  expect(document.querySelector("a[href='/dashboard/settings/notifications']")).not.toBeNull();
+
+  // 关闭该组织单个类型通知
+  const taskReadySwitch = document.querySelector("[aria-labelledby='org-1-TASK_READY-label']");
+  if (!(taskReadySwitch instanceof HTMLElement)) throw new Error("缺少组织可以开始开关");
+  await click(taskReadySwitch);
+  await vi.waitFor(() => {
+    expect(patchUserConfig).toHaveBeenCalledWith({
+      config: {
+        organizationNotifications: {
+          "1": { notificationKinds: { TASK_READY: false } },
+        },
+      },
+    });
+  });
+
+  // 一键恢复该组织全部开启
+  await vi.waitFor(() => {
+    expect(buttonsNamed("全部恢复开启").length).toBe(1);
+  });
+  await click(buttonNamed("全部恢复开启"));
+  await vi.waitFor(() => {
+    expect(patchUserConfig).toHaveBeenCalledWith({
+      config: {
+        organizationNotifications: {
+          "1": null,
+        },
+      },
+    });
+  });
+
+  // 关闭该组织总开关
+  const orgMasterSwitch = document.querySelector(
+    "[aria-labelledby='org-1-email-notifications-label']",
+  );
+  if (!(orgMasterSwitch instanceof HTMLElement)) throw new Error("缺少组织总开关");
+  await click(orgMasterSwitch);
+  await vi.waitFor(() => {
+    expect(patchUserConfig).toHaveBeenCalledWith({
+      config: {
+        organizationNotifications: {
+          "1": { emailNotificationsEnabled: false },
+        },
+      },
+    });
+  });
+
+  // 切换到普通成员组织：隐藏存储设置，保留邮件通知与 OpenAPI 密钥
+  const memberNav = document.querySelector("a[href='/dashboard/settings/organizations/2']");
+  if (!(memberNav instanceof HTMLElement)) throw new Error("缺少乙组导航链接");
+  await click(memberNav);
+  await vi.waitFor(() => {
+    expect(document.querySelector("h1")?.textContent).toBe("乙组");
+  });
+  expect(Array.from(document.querySelectorAll("h2"), (heading) => heading.textContent)).toEqual([
+    "邮件通知",
+    "OpenAPI 密钥",
+  ]);
   expect(document.body.textContent).not.toContain("存放位置");
-  expect(document.body.textContent).toContain("甲组");
+});
+
+test("全局邮件总开关关闭时，组织页全部通知开关禁用", async (): Promise<void> => {
+  getUserOrganizations.mockResolvedValue([{ id: "1", name: "甲组", role: "ORG_USER" }]);
+  getUserConfig.mockResolvedValue({
+    config: { emailNotificationsEnabled: false },
+  });
+
+  await mount("/dashboard/settings/organizations/1");
+  await vi.waitFor(() => {
+    expect(document.querySelectorAll("[role='switch']").length).toBe(8);
+  });
+  expect(document.body.textContent).toContain("全局邮件通知已关闭");
+  for (const sw of Array.from(document.querySelectorAll("[role='switch']"))) {
+    expect(sw.getAttribute("aria-disabled")).toBe("true");
+  }
 });

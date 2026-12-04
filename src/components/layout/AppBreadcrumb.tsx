@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router";
 import { cn } from "@/lib/utils";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { itemFlowQuery, projectDetailQuery } from "@/queries/planning";
+import { organizationsQuery } from "@/queries/session";
 import { workshopReturnTo } from "@/lib/workshopNavigation";
 import { planningListReturnTo } from "@/lib/pageQuery";
 import { getListReturnTo, getProjectItemsReturnTo } from "@/lib/listReturnTo";
@@ -17,6 +18,7 @@ function getBreadcrumbItems(
   pathname: string,
   projectTitle?: string,
   itemTitle?: string,
+  orgName?: string,
 ): BreadcrumbItem[] {
   const segments = pathname.split("/").filter(Boolean);
   if (segments[0] !== "dashboard") return [];
@@ -73,6 +75,18 @@ function getBreadcrumbItems(
     return items;
   }
 
+  if (segments[1] === "settings") {
+    const items: BreadcrumbItem[] = [{ label: "设置", to: "/dashboard/settings/account" }];
+    if (segments[2] === "account") {
+      items.push({ label: "个人设置" }, { label: "账号与安全" });
+    } else if (segments[2] === "notifications") {
+      items.push({ label: "个人设置" }, { label: "全局通知" });
+    } else if (segments[2] === "organizations" && segments[3]) {
+      items.push({ label: "组织设置" }, { label: orgName ?? "正在加载组织…" });
+    }
+    return items;
+  }
+
   return [];
 }
 
@@ -88,9 +102,23 @@ export default function AppBreadcrumb() {
     projectId && segments[3] === "items" && segments[4] && segments[4] !== "new"
       ? segments[4]
       : undefined;
+  const settingsOrgId =
+    segments[1] === "settings" && segments[2] === "organizations" ? segments[3] : undefined;
+  const orgsQuery = useApiQuery({
+    ...organizationsQuery,
+    enabled: Boolean(settingsOrgId),
+  });
+  const settingsOrgName = settingsOrgId
+    ? orgsQuery.data?.find((org) => org.id === settingsOrgId)?.name
+    : undefined;
   const projectQuery = useApiQuery(projectDetailQuery(projectId));
   const flowQuery = useApiQuery(itemFlowQuery(itemId ?? ""));
-  const items = getBreadcrumbItems(pathname, projectQuery.data?.title, flowQuery.data?.itemTitle);
+  const items = getBreadcrumbItems(
+    pathname,
+    projectQuery.data?.title,
+    flowQuery.data?.itemTitle,
+    settingsOrgName,
+  );
   const projectItemsReturn = projectId
     ? getProjectItemsReturnTo(location.state, projectId)
     : undefined;

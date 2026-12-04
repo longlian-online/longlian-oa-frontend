@@ -22,6 +22,8 @@ export { ApiError, GatewayError };
 export interface ApiRequestOptions extends RequestInit {
   /** 人机验证启用时，每次实际发送都获取新票据。 */
   captcha?: CaptchaAction;
+  /** 显式指定本次请求的目标组织 ID，覆盖当前会话组织。 */
+  orgId?: string;
 }
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
@@ -138,7 +140,7 @@ async function requestWithBase<T>(
   allowRefresh = true,
   useOverride = false,
 ): Promise<T> {
-  const { captcha, ...sendOptions } = options ?? {};
+  const { captcha, orgId: explicitOrgId, ...sendOptions } = options ?? {};
   const context = getRequestContext();
   const notify = !context?.managed;
   const headers: Record<string, string> = {
@@ -191,7 +193,9 @@ async function requestWithBase<T>(
     headers.Authorization = `Bearer ${authToken}`;
   }
 
-  const orgId = includeOrgContext ? (context ? context.orgId : getCurrentOrgId()) : null;
+  const orgId = includeOrgContext
+    ? (explicitOrgId ?? (context ? context.orgId : getCurrentOrgId()))
+    : null;
   if (orgId) {
     headers["X-Org-Id"] = orgId;
   } else {

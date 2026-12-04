@@ -16,7 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/hooks/useConfirm";
-import { useApiMutation, useApiQuery, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
+import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
 import { formatDate } from "@/lib/format";
 
 import type { OpenApiKeyVO } from "@/types/openApiKey";
@@ -51,13 +51,7 @@ function KeyRow({
     <li className="rounded-lg border border-border p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="truncate text-sm font-medium">{apiKey.name}</span>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!revocable}
-          title={revocable ? undefined : "先在页头切换到该组织再吊销"}
-          onClick={onRevoke}
-        >
+        <Button variant="outline" size="sm" disabled={!revocable} onClick={onRevoke}>
           吊销
         </Button>
       </div>
@@ -77,10 +71,9 @@ function KeyRow({
   );
 }
 
-/** 组织配置块内「OpenAPI 密钥」一节的内容：跟随页签组织，创建走弹窗。 */
+/** 组织设置页内「OpenAPI 密钥」一节的内容：按目标组织直接创建与吊销。 */
 export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactElement | null {
   const confirm = useConfirm();
-  const sessionOrgId = useSessionSnapshot().orgId;
   const groupsQuery = useApiQuery({
     key: OPEN_API_KEYS_KEY,
     queryFn: listOpenApiKeys,
@@ -90,13 +83,13 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
   });
   const createMutation = useApiMutation({
     key: OPEN_API_KEYS_KEY,
-    mutationFn: createOpenApiKey,
+    mutationFn: (dto: { name: string }) => createOpenApiKey(dto, orgId),
     invalidate: [OPEN_API_KEYS_KEY],
     scope: "account",
   });
   const revokeMutation = useApiMutation({
     key: OPEN_API_KEYS_KEY,
-    mutationFn: revokeOpenApiKey,
+    mutationFn: (id: number) => revokeOpenApiKey(id, orgId),
     invalidate: [OPEN_API_KEYS_KEY],
     scope: "account",
   });
@@ -107,8 +100,6 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
   const [created, setCreated] = useState<CreatedKey | null>(null);
   const busy = createMutation.isPending || revokeMutation.isPending;
 
-  // 创建与吊销都按会话当前组织落库，非当前组织的页签只读展示
-  const canManage = sessionOrgId !== null && String(sessionOrgId) === orgId;
   const group = groupsQuery.data?.find((entry) => String(entry.orgId) === orgId);
   const atLimit = group !== undefined && group.keys.length >= group.maxKeys;
 
@@ -270,8 +261,7 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
         <Button
           variant="outline"
           className="w-fit"
-          disabled={busy || !canManage}
-          title={!canManage ? "先在页头切换到该组织再新建" : undefined}
+          disabled={busy}
           onClick={() => {
             setDialogStage("form");
             setDialogOpen(true);
@@ -294,21 +284,12 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
         <span className="text-xs text-muted-foreground">
           已用 {group.keys.length}/{group.maxKeys}
         </span>
-        {canManage ? null : (
-          <span className="text-xs text-muted-foreground">创建或吊销需先在页头切换到该组织</span>
-        )}
       </div>
       <Button
         variant="outline"
         className="w-fit"
-        disabled={busy || atLimit || !canManage}
-        title={
-          !canManage
-            ? "先在页头切换到该组织再新建"
-            : atLimit
-              ? "已达上限，请先吊销不用的密钥"
-              : undefined
-        }
+        disabled={busy || atLimit}
+        title={atLimit ? "已达上限，请先吊销不用的密钥" : undefined}
         onClick={() => {
           setDialogStage("form");
           setDialogOpen(true);
@@ -327,7 +308,7 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
             <KeyRow
               key={apiKey.id}
               apiKey={apiKey}
-              revocable={canManage && !busy}
+              revocable={!busy}
               onRevoke={() => void handleRevoke(apiKey)}
             />
           ))}
