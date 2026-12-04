@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { ArrowRight, Check, Loader2, Plus, Trash2, Workflow } from "lucide-react";
+import { ArrowRight, Loader2, Plus, Trash2, Workflow } from "lucide-react";
 
 import { createItemDeletionRequest } from "@/api/projectItem";
 import EmptyState from "@/components/EmptyState";
 import PaginationBar from "@/components/PaginationBar";
-import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,46 +33,6 @@ import type {
   ProjectItemListVO,
   ProjectItemNodeVO,
 } from "@/types/projectItem";
-
-const STAGE_TONE_CLASSES = {
-  blue: "border-blue-300 bg-blue-100 text-blue-950 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-100",
-  emerald:
-    "border-emerald-300 bg-emerald-100 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100",
-  violet:
-    "border-violet-300 bg-violet-100 text-violet-950 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-100",
-  amber:
-    "border-amber-300 bg-amber-100 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100",
-  rose: "border-rose-300 bg-rose-100 text-rose-950 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-100",
-} as const;
-
-const FALLBACK_STAGE_TONES = ["blue", "violet", "amber", "emerald", "rose"] as const;
-
-function getStageToneClass(stageName: string): string {
-  if (stageName.includes("翻译") || stageName.includes("听译")) return STAGE_TONE_CLASSES.blue;
-  if (stageName.includes("校对") || stageName.includes("润色")) return STAGE_TONE_CLASSES.emerald;
-  if (
-    stageName.includes("嵌字") ||
-    stageName.includes("修图") ||
-    stageName.includes("美工") ||
-    stageName.includes("轴")
-  ) {
-    return STAGE_TONE_CLASSES.violet;
-  }
-  if (
-    stageName.includes("图源") ||
-    stageName.includes("扫图") ||
-    stageName.includes("审核") ||
-    stageName.includes("编辑")
-  ) {
-    return STAGE_TONE_CLASSES.amber;
-  }
-  if (stageName.includes("发布") || stageName.includes("压制") || stageName.includes("合成")) {
-    return STAGE_TONE_CLASSES.rose;
-  }
-  let hash = 0;
-  for (const ch of stageName) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return STAGE_TONE_CLASSES[FALLBACK_STAGE_TONES[hash % FALLBACK_STAGE_TONES.length]!];
-}
 
 function getStageSegments(nodes: ProjectItemNodeVO[]): Array<"done" | "active" | "upcoming"> {
   if (nodes.length === 0) return [];
@@ -311,20 +270,12 @@ export default function ProjectItemSection({
             {items.map((item) => {
               const totalNodes = item.nodes.length;
               const completedNodes = item.nodes.filter((node) => node.state === "COMPLETED").length;
-              const allCompleted = totalNodes > 0 && completedNodes === totalNodes;
-              const stageName = item.currentNodeName?.trim() ?? "";
-              const sortedNodes = [...item.nodes].sort(
-                (prev, next) => prev.sort - next.sort || prev.parallelSort - next.parallelSort,
-              );
-              const activeNode =
-                sortedNodes.find((node) => node.state === "IN_PROGRESS") ??
-                sortedNodes.find((node) => node.name === stageName);
               const segments = getStageSegments(item.nodes);
 
               return (
                 <article
                   key={item.id}
-                  className="group grid gap-x-4 gap-y-2 rounded-xl bg-secondary/45 px-3.5 py-2.5 transition-colors hover:bg-secondary/85 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center lg:grid-cols-[minmax(10rem,1.2fr)_8.5rem_minmax(0,2.2fr)_8.5rem_auto]"
+                  className="group grid gap-x-4 gap-y-2 rounded-xl bg-secondary/45 px-3.5 py-2.5 transition-colors hover:bg-secondary/85 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center lg:grid-cols-[minmax(10rem,1.2fr)_minmax(0,2.6fr)_8.5rem_auto]"
                 >
                   <h3
                     className="min-w-0 truncate text-sm font-medium text-foreground"
@@ -333,41 +284,7 @@ export default function ProjectItemSection({
                     {item.title}
                   </h3>
 
-                  <div className="flex min-w-0 items-center">
-                    {allCompleted ? (
-                      <span
-                        className={cn(
-                          "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
-                          STAGE_TONE_CLASSES.emerald,
-                        )}
-                      >
-                        <Check className="size-3.5 shrink-0" aria-hidden />
-                        <span className="truncate">已完成</span>
-                      </span>
-                    ) : stageName ? (
-                      <span
-                        title={stageName}
-                        className={cn(
-                          "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
-                          getStageToneClass(stageName),
-                        )}
-                      >
-                        <WorkflowTaskIcon
-                          taskName={activeNode?.name ?? stageName}
-                          iconName={activeNode?.baseTaskIcon ?? undefined}
-                          className="size-3.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{stageName}</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex max-w-full items-center rounded-full border border-border bg-card px-2.5 py-0.5 text-xs text-muted-foreground">
-                        尚未开始
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="min-w-0 sm:col-span-3 lg:col-span-1">
+                  <div className="min-w-0 sm:col-span-2 lg:col-span-1">
                     <ProjectItemNodeList nodes={item.nodes} />
                   </div>
 
