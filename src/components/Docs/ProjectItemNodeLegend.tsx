@@ -44,14 +44,6 @@ const EXAMPLES: LegendExample[] = [
         state: "IN_PROGRESS",
         taskStatus: "PENDING",
       },
-      {
-        name: "发布",
-        sort: 5,
-        parallelSort: 0,
-        parallelCount: 1,
-        state: "LOCKED",
-        taskStatus: null,
-      },
     ],
   },
   {

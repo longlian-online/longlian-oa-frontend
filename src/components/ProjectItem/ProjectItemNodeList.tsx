@@ -32,7 +32,7 @@ function visibleSlotLabel(node: ProjectItemNodeVO, nodes: ProjectItemNodeVO[]): 
 
 function resolveNodeStateLabel(node: ProjectItemNodeVO, current: boolean): string {
   if (node.state === "COMPLETED" || node.taskStatus === "COMPLETED") return "已完成";
-  if (node.taskStatus === "CLAIMED") return current ? "当前阶段 · 已接取" : "已接取";
+  if (node.taskStatus === "CLAIMED") return current ? "当前进行中" : "已接取 · 未解锁";
   if (node.taskStatus === "PENDING") return current ? "当前阶段 · 待接取" : "待接取";
   return current ? "当前阶段" : NODE_LABELS[node.state];
 }
@@ -44,7 +44,7 @@ function resolveNodeToneClass(node: ProjectItemNodeVO, current: boolean): string
   if (node.taskStatus === "CLAIMED") {
     return current
       ? "border border-transparent bg-primary px-2 py-0.5 font-medium text-primary-foreground"
-      : "border border-foreground/20 bg-card px-1.5 py-0.5 text-foreground";
+      : "px-1.5 py-0.5 text-muted-foreground";
   }
   if (node.taskStatus === "PENDING") {
     return current
