@@ -330,7 +330,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full max-w-5xl flex-col gap-4">
       <div className="flex flex-col gap-3 rounded-xl border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           {isEditing ? "编辑企划" : "发布新企划"}
@@ -346,7 +346,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
         </Button>
       </div>
 
-      <div className="grid items-start justify-center gap-4 lg:grid-cols-[280px_minmax(0,720px)]">
+      <div className="grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
         <aside>
           <section className="flex w-full flex-col rounded-xl border bg-card p-4">
             <div className="mb-3 flex items-center justify-between">

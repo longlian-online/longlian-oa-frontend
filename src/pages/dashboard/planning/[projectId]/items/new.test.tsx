@@ -173,7 +173,7 @@ test("创建页允许整页滚动，编辑区不裁切内容", async (): Promise
   });
   await waitFor(() => expect(container.textContent).toContain("翻译"));
 
-  const pageRoot = container.querySelector("div.-mx-6");
+  const pageRoot = container.querySelector("div.-mx-4");
   if (!pageRoot) throw new Error("缺少创建页根容器");
   // 根容器用最小高度随内容增长，而不是锁死视口高度。
   expect(pageRoot.className).toContain("min-h-[calc(100svh-6.25rem)]");

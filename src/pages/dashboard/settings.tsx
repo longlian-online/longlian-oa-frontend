@@ -209,7 +209,7 @@ export default function PersonalSettingsPage(): ReactElement {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="flex w-full max-w-2xl flex-col gap-4">
       <h1 className="text-xl font-semibold text-foreground">个人设置</h1>
 
       <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">

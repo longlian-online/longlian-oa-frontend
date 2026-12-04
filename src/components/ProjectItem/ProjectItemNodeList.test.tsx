@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { renderToStaticMarkup } from "react-dom/server";
+import { Camera } from "lucide-react";
 import { expect, test } from "vite-plus/test";
 
 import ProjectItemNodeList from "./ProjectItemNodeList";
@@ -50,4 +51,21 @@ test.each(["COMPLETED", "LOCKED"] as const)("所有节点为 %s 时不产生虚�
     { name: "校对", sort: 2, parallelSort: 0, parallelCount: 1, state },
   ]);
   expect(view.querySelector('[aria-label$="当前阶段"]')).toBeNull();
+});
+
+test("未完成节点优先使用接口返回的原子任务图标", () => {
+  const expectedSvg = renderToStaticMarkup(
+    <Camera className="size-3 shrink-0" aria-hidden="true" />,
+  );
+  const view = renderNodes([
+    {
+      name: "翻译",
+      baseTaskIcon: "Camera",
+      sort: 1,
+      parallelSort: 0,
+      parallelCount: 1,
+      state: "IN_PROGRESS",
+    },
+  ]);
+  expect(view.querySelector("li svg")?.outerHTML).toBe(expectedSvg);
 });

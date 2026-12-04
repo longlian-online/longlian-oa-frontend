@@ -159,8 +159,8 @@ test.each([undefined, "/dashboard/workshop?keyword=百合&page=4&submitPage=2"])
     expect(calls).toEqual([
       "GET /app/projects/21",
       "GET /app/projects/21/items",
-      "GET /app/projects/21/members",
       "GET /app/projects/21/attachments",
+      "GET /app/projects/21/members",
       "DELETE /app/projects/21",
     ]);
   },
@@ -190,16 +190,16 @@ test.each(["/dashboard/planning/21", "/dashboard/planning/21?view=about"])(
     await waitFor(() =>
       expect(container.querySelector("#project-members")?.textContent).toContain("林间"),
     );
-    expect(container.querySelector("a[href='#project-members']")?.textContent).toBe("企划成员");
     const sections = [
       ...container.querySelectorAll(
-        "#project-workspace, #project-members, section[aria-labelledby='project-info-title']",
+        "#project-workspace, #project-attachments, section[aria-labelledby='project-info-title'], #project-members",
       ),
     ];
     expect(sections.map((section) => section.id || "project-info-section")).toEqual([
       "project-workspace",
-      "project-members",
+      "project-attachments",
       "project-info-section",
+      "project-members",
     ]);
   },
 );
@@ -290,17 +290,20 @@ test("明确拒绝管理权限时，不把创建者身份当作授权", async ()
   ).toBe(false);
 });
 
-test("右上角导航包含附件入口", async (): Promise<void> => {
+test("双栏工作台左侧展示项目与附件，右侧栏展示关于作品与企划成员", async (): Promise<void> => {
   await mount("/dashboard/planning/21");
   await waitFor(() => expect(container.querySelector("h1")?.textContent).toBe("春季企划"));
-  const nav = container.querySelector("nav[aria-label='本页目录']");
-  const labels = [...(nav?.querySelectorAll("a") ?? [])].map((link) => link.textContent);
-  expect(labels).toEqual(["企划概览", "项目", "企划成员", "关于作品", "附件"]);
-  expect(nav?.querySelector("a[href='#project-attachments']")).not.toBeNull();
-  const about = container.querySelector("#project-info");
-  const attachments = container.querySelector("#project-attachments");
-  if (!about || !attachments) throw new Error("缺少页面区块");
-  expect(about.compareDocumentPosition(attachments) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+  const workspace = container.querySelector("#project-workspace");
+  const attachmentsSection = container.querySelector("#project-attachments");
+  const aside = container.querySelector("aside");
+  const about = aside?.querySelector("#project-info");
+  const members = aside?.querySelector("#project-members");
+  if (!workspace || !attachmentsSection || !about || !members) throw new Error("缺少页面区块");
+  expect(workspace.parentElement).toBe(attachmentsSection.parentElement);
+  expect(
+    workspace.compareDocumentPosition(attachmentsSection) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(about.compareDocumentPosition(members) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
 });

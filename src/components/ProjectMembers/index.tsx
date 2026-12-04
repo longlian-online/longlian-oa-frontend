@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactElement } from "react";
+import { Users } from "lucide-react";
 
 import PaginationBar from "@/components/PaginationBar";
 import RemoteImage from "@/components/RemoteImage";
@@ -28,27 +29,28 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
     <section
       id="project-members"
       aria-labelledby="project-members-title"
-      className="scroll-mt-6 border-t pt-6"
+      className="scroll-mt-6 rounded-xl border border-border bg-card p-4"
     >
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="size-2 rounded-full bg-[#e91e63]" />
-          <h2
-            id="project-members-title"
-            tabIndex={-1}
-            className="rounded-sm text-base font-medium outline-none data-[locate-highlight]:ring-2 data-[locate-highlight]:ring-ring data-[locate-highlight]:ring-offset-4"
-          >
-            企划成员
-          </h2>
-        </div>
+        <h2
+          id="project-members-title"
+          tabIndex={-1}
+          className="flex items-center gap-2 rounded-sm text-sm font-medium text-foreground outline-none data-[locate-highlight]:ring-2 data-[locate-highlight]:ring-ring data-[locate-highlight]:ring-offset-4"
+        >
+          <Users className="size-4 text-muted-foreground" />
+          企划成员
+        </h2>
         {data && (
-          <Badge variant="secondary" className="rounded-full px-3 py-1 text-xs font-medium">
+          <Badge variant="secondary" className="rounded-full px-2.5 py-0.5 text-xs font-medium">
             {data.total} 人
           </Badge>
         )}
       </div>
       {membersQuery.isError && (
-        <div role="alert" className="mt-4 flex items-center gap-3 text-sm">
+        <div
+          role="alert"
+          className="mt-3 flex items-center gap-3 border-t border-border pt-3 text-xs"
+        >
           <span>{membersQuery.error.message}</span>
           <Button variant="outline" size="sm" onClick={() => void membersQuery.refetch()}>
             重试
@@ -56,70 +58,67 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
         </div>
       )}
       {membersQuery.isLoading ? (
-        <p role="status" className="mt-4 text-sm text-muted-foreground">
+        <p role="status" className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
           加载中...
         </p>
       ) : data && data.total === 0 ? (
-        <p className="mt-4 text-sm text-muted-foreground">暂无企划成员</p>
+        <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
+          暂无企划成员
+        </p>
       ) : data ? (
         <>
-          <div className="mt-4 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
-            <ul className="divide-y divide-border/70" aria-label="当前企划成员">
-              {data.list.map((member) => (
-                <li
-                  key={member.userId}
-                  className="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_5rem_minmax(10.5rem,12rem)] sm:gap-y-0"
-                >
-                  <div className="col-span-2 flex min-w-0 items-center gap-3 sm:col-span-1">
-                    {member.avatarUrl ? (
-                      <RemoteImage
-                        src={member.avatarUrl}
-                        alt=""
-                        className="size-10 shrink-0 rounded-full ring-1 ring-border/70"
-                        fallback={member.nickname.slice(0, 1)}
-                      />
-                    ) : (
-                      <span
-                        aria-hidden
-                        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm text-muted-foreground ring-1 ring-border/70"
-                      >
-                        {member.nickname.slice(0, 1)}
-                      </span>
-                    )}
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <span className="min-w-0 break-words text-sm font-medium">
-                        {member.nickname}
-                      </span>
-                      {(member.isLeader ?? member.isCreator) && (
-                        <Badge variant="outline" className="shrink-0">
-                          负责人
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                  <dl className="px-0 py-0 text-left sm:px-2 sm:py-2 sm:text-center">
-                    <dt className="text-xs text-muted-foreground">完成</dt>
-                    <dd
-                      className={`mt-1 text-lg font-medium leading-none tabular-nums ${
-                        member.lastSubmittedAt
-                          ? "text-[color:color-mix(in_oklab,var(--primary)_60%,var(--muted-foreground))]"
-                          : "text-muted-foreground"
-                      }`}
-                    >
-                      {member.lastSubmittedAt ? member.completedCount : "-"}
-                    </dd>
-                  </dl>
-                  <dl className="min-w-0">
-                    <dt className="text-xs text-muted-foreground">最近提交</dt>
-                    <dd className="mt-1 truncate text-sm tabular-nums">
-                      {member.lastSubmittedAt ? formatDate(member.lastSubmittedAt) : "-"}
-                    </dd>
-                  </dl>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="mt-4">
+          <ul
+            className="mt-3 divide-y divide-border/70 border-t border-border"
+            aria-label="当前企划成员"
+          >
+            {data.list.map((member) => (
+              <li
+                key={member.userId}
+                className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 py-2"
+              >
+                {member.avatarUrl ? (
+                  <RemoteImage
+                    src={member.avatarUrl}
+                    alt=""
+                    className="row-span-2 size-8 shrink-0 rounded-full ring-1 ring-border/70"
+                    fallback={member.nickname.slice(0, 1)}
+                  />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="row-span-2 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground ring-1 ring-border/70"
+                  >
+                    {member.nickname.slice(0, 1)}
+                  </span>
+                )}
+                <div className="col-start-2 row-start-1 flex min-w-0 flex-wrap items-center gap-1.5">
+                  <span className="min-w-0 truncate text-sm font-medium">{member.nickname}</span>
+                  {(member.isLeader ?? member.isCreator) && (
+                    <Badge variant="outline" className="h-4 shrink-0 px-1.5 text-xs">
+                      负责人
+                    </Badge>
+                  )}
+                </div>
+                <dl className="col-start-3 row-span-2 row-start-1 shrink-0 text-right text-xs text-muted-foreground">
+                  <dt className="inline">完成</dt>
+                  <dd
+                    className={`ml-1.5 inline text-sm font-medium tabular-nums ${
+                      member.lastSubmittedAt ? "text-foreground" : "text-muted-foreground"
+                    }`}
+                  >
+                    {member.lastSubmittedAt ? member.completedCount : "-"}
+                  </dd>
+                </dl>
+                <dl className="col-start-2 row-start-2 min-w-0 text-xs text-muted-foreground">
+                  <dt className="sr-only">最近提交</dt>
+                  <dd className="truncate tabular-nums">
+                    {member.lastSubmittedAt ? formatDate(member.lastSubmittedAt) : "-"}
+                  </dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3">
             <PaginationBar
               page={pageNum}
               pageSize={PROJECT_MEMBERS_PAGE_SIZE}

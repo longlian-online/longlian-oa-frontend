@@ -148,7 +148,7 @@ function OrganizationAdminCreateWorkflowContent() {
   if (templateQuery.isError && !templateQuery.data)
     return <Button onClick={() => void templateQuery.refetch()}>模板加载失败，重试</Button>;
   return (
-    <div className="-mx-6 -mb-6 flex min-h-[calc(100svh-6.25rem)] flex-col bg-background">
+    <div className="-mx-4 -mb-4 flex min-h-[calc(100svh-6.25rem)] flex-col bg-background md:-mx-6 md:-mb-6 lg:-mx-8 lg:-mb-7">
       {baseQuery.isError && !baseQuery.data && (
         <Button onClick={() => void baseQuery.refetch()}>任务库加载失败，重试</Button>
       )}

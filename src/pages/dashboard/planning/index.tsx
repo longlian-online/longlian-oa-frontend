@@ -450,7 +450,7 @@ const ProjectCard = memo(function ProjectCard({
           </Badge>
         </div>
 
-        <p className="mt-2 line-clamp-2 min-h-10 shrink-0 text-[13px] leading-5 text-muted-foreground">
+        <p className="mt-2 line-clamp-2 min-h-10 shrink-0 text-sm leading-5 text-muted-foreground">
           {project.description || "暂无简介"}
         </p>
 

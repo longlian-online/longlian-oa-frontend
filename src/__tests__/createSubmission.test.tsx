@@ -180,6 +180,9 @@ beforeEach((): void => {
     if (method === "GET" && path === "/app/preset-tags") {
       return ok([]);
     }
+    if (method === "GET" && path === "/app/preset-fields") {
+      return ok([]);
+    }
     if (method === "GET" && path === "/app/projects/types") {
       return ok([{ id: "7", name: "漫画" }]);
     }

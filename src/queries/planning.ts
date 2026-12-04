@@ -30,7 +30,7 @@ import type { ProjectItemListFilter, ProjectItemListVO } from "@/types/projectIt
 import type { ItemTaskFlowVO, ItemTaskInstanceVO } from "@/types/workflowInstance";
 
 export const PLANNING_PAGE_SIZE = 12;
-export const PROJECT_ITEMS_PAGE_SIZE = 4;
+export const PROJECT_ITEMS_PAGE_SIZE = 20;
 export const PROJECT_MEMBERS_PAGE_SIZE = 12;
 export const PLAZA_PAGE_SIZE = 15;
 export const DEFAULT_PROJECT_TIME_SORT: Required<Pick<ProjectListDTO, "sortByTime" | "orderDir">> =

@@ -119,24 +119,35 @@ export default function ProjectAttachments({
     }
   }
 
+  const isEmpty = !attachmentsQuery.isLoading && attachments.length === 0;
+
   return (
     <section
       id="project-attachments"
       aria-labelledby="project-attachments-title"
-      className="scroll-mt-6 border-t pt-6"
+      className={
+        isEmpty
+          ? "scroll-mt-6 rounded-xl border border-border bg-card px-4 py-3"
+          : "scroll-mt-6 rounded-xl border border-border bg-card p-4"
+      }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2
-          tabIndex={-1}
-          id="project-attachments-title"
-          className="scroll-mt-6 rounded-sm text-base font-semibold outline-none data-[locate-highlight]:ring-2 data-[locate-highlight]:ring-ring data-[locate-highlight]:ring-offset-4"
-        >
-          附件
-        </h2>
+        <div className="flex items-center gap-3">
+          <h2
+            tabIndex={-1}
+            id="project-attachments-title"
+            className="flex scroll-mt-6 items-center gap-2 rounded-sm text-sm font-medium text-foreground outline-none data-[locate-highlight]:ring-2 data-[locate-highlight]:ring-ring data-[locate-highlight]:ring-offset-4"
+          >
+            <Paperclip className="size-4 text-muted-foreground" />
+            附件
+          </h2>
+          {isEmpty && <span className="text-xs text-muted-foreground">暂无附件</span>}
+        </div>
         {isCreator && (
           <>
             <input ref={inputRef} type="file" className="hidden" onChange={handleUpload} />
             <Button
+              size="sm"
               variant="outline"
               disabled={uploading || createMutation.isPending}
               onClick={() => inputRef.current?.click()}
@@ -153,21 +164,19 @@ export default function ProjectAttachments({
       </div>
 
       {attachmentsQuery.isLoading ? (
-        <p className="mt-4 text-sm text-muted-foreground">加载中...</p>
-      ) : attachments.length === 0 ? (
-        <p className="mt-4 text-sm text-muted-foreground">暂无附件</p>
-      ) : (
-        <ul className="mt-4 divide-y border-y">
+        <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">加载中...</p>
+      ) : isEmpty ? null : (
+        <ul className="mt-3 divide-y border-t">
           {attachments.map((attachment) => (
-            <li key={attachment.id} className="flex min-w-0 items-center gap-3 py-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <FileText className="size-5" />
+            <li key={attachment.id} className="flex min-w-0 items-center gap-2.5 py-2.5">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                <FileText className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm font-medium" title={attachment.fileName}>
                   {attachment.fileName}
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   {formatBytes(attachment.fileSize)} · {attachment.uploaderName} ·{" "}
                   {formatDate(attachment.createdAt)}
                 </p>

@@ -83,7 +83,7 @@ function EditItemWorkflow({ projectId, itemId }: { projectId: string; itemId: st
   }
 
   return (
-    <div className="-mx-6 -mb-6 flex min-h-[calc(100svh-6.25rem)] flex-col bg-background">
+    <div className="-mx-4 -mb-4 flex min-h-[calc(100svh-6.25rem)] flex-col bg-background md:-mx-6 md:-mb-6 lg:-mx-8 lg:-mb-7">
       <div className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4">
         <Button
           type="button"
