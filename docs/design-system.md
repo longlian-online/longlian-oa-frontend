@@ -79,3 +79,34 @@
   - **3 列卡片网格**（工作流模板、原子任务、工坊企划）：默认 `12` 条（3×4）。
   - **折叠分组列表**（任务大厅）：默认 `15` 条，且默认展开首个企划分组以直接呈现可接取任务。
 - **真实数据少时的克制原则**：当组织或筛选结果本身条目很少时，依靠贴底底栏与总数收尾稳定视觉重心，不绘制假空白行或无业务意义的填充装饰。
+
+---
+
+## 7. 动效交互规范（轻跃灵动 Lively）
+
+全站统一使用在 [src/index.css](../src/index.css) 定义的动效 Token 与底层原语，业务页面不再零散手写互相冲突的 `duration-100` / `transition-all`：
+
+### 7.1 分层曲线与时长 Token
+
+| Token                                        | 默认值                              | 用途边界                                                                   |
+| :------------------------------------------- | :---------------------------------- | :------------------------------------------------------------------------- |
+| `--ease-smooth`                              | `cubic-bezier(0.22, 1, 0.36, 1)`    | 容器、页面切换、浮层/弹窗入场、卡片悬停、折叠展开（稳重丝滑，无回弹）      |
+| `--ease-lively`                              | `cubic-bezier(0.34, 1.28, 0.64, 1)` | 仅限微交互：滑动胶囊指示器、按钮松手回弹、开关拨动、图标翻转、状态徽章点亮 |
+| `--ease-exit`                                | `cubic-bezier(0.4, 0, 0.9, 1)`      | 弹窗、浮层、提示退场（进场柔和，退场利落）                                 |
+| `--duration-micro`                           | `200ms`                             | 按钮松手回弹（按下 `90ms`）、开关滑块、箭头旋转、卡片悬停                  |
+| `--duration-panel` / `--duration-panel-exit` | `220ms` / `145ms`                   | Dialog、Popover、Select、Tooltip、通知面板与图标选择器进退场               |
+| `--duration-page`                            | `240ms`                             | 路由页面切换（淡入 + `6px` 微上浮）与卡片网格入场                          |
+| `--duration-indicator`                       | `250ms`                             | 顶栏导航、筛选胶囊、阶段切换等滑动底块指示器与徽章点亮                     |
+
+### 7.2 原语覆盖与共享模式
+
+- **底层 `data-slot` 自动生效**：不直接修改 `src/components/ui/*` 源码，在 [src/index.css](../src/index.css) 通过 `[data-slot=...]` 统一赋予 `Button`（按压微缩 + 松手微回弹）、`Dialog`（遮罩与内容 `scale(0.95) + 8px` 进退场）、`Popover` / `Select` / `Tooltip`（220ms 入 / 145ms 出与下拉箭头翻转）、`Switch` 滑块与 `Tabs` 内容过渡。
+- **共享语义工具类**：
+  - `.motion-page-enter`：页面级与面板内容入场（`240ms` 淡入 + `6px` 上浮）。
+  - `.motion-floating-popup`：手写 `@base-ui/react` `Popover.Popup` / `PreviewCard.Popup` 统一的 `data-starting-style` / `data-ending-style` 进退场。
+  - `.motion-panel-enter`：条件挂载浮层（通知面板、图标选择器、全局 `$tip` 提示）的锚点展开入场。
+  - `.motion-card-lift`：展柜与列表卡片统一 `-2px` 轻浮起，与描边、阴影过渡同步。
+  - `.motion-stagger-grid`：网格前 8 项卡片自动 `24ms` 递增错峰入场，第 9 项起延迟封顶 `192ms`，不使用内联 `style`。
+  - `.motion-badge-pop`：新状态徽章或未读角标轻跃点亮。
+- **滑动胶囊指示器**：顶栏主导航、企划类型筛选胶囊、任务大厅阶段范围切换统一使用 [useSlidingPill](../src/hooks/useSlidingPill.ts)，首帧无过渡精准定位，后续切换沿 `--ease-lively` 平滑滑动；在未测得有效尺寸或 `prefers-reduced-motion: reduce` 时自动回退为静态激活底色。
+- **无障碍兜底**：所有位移、缩放、错峰与微张力回弹均包裹在 `@media (prefers-reduced-motion: no-preference)` 内，尊重用户系统偏好，并禁止对静态状态点使用脉冲动画。

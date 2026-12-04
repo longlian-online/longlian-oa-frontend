@@ -5,6 +5,7 @@ import { Building2, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 import type { UseOrganizationSwitcherResult } from "@/hooks/useOrganizationSwitcher";
 import type { OrganizationSimpleInfoVO } from "@/types/user";
 
@@ -48,11 +49,16 @@ export default function OrganizationIdentity({
         <span className="text-foreground truncate text-sm font-semibold">
           {organization?.name ?? "组织"}
         </span>
-        <ChevronDown className="text-muted-foreground size-3.5 shrink-0" />
+        <ChevronDown
+          className={cn(
+            "text-muted-foreground size-3.5 shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-lively",
+            isOpen && "rotate-180",
+          )}
+        />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="start" sideOffset={8}>
-          <Popover.Popup className="border-border bg-popover text-popover-foreground w-64 max-w-[calc(100vw-2rem)] rounded-xl border outline-none">
+          <Popover.Popup className="motion-floating-popup border-border bg-popover text-popover-foreground w-64 max-w-[calc(100vw-2rem)] origin-top-left rounded-xl border shadow-lg outline-none">
             <div className="p-2">
               <Popover.Title className="text-muted-foreground px-2 py-2 text-xs font-medium">
                 最近切换

@@ -33,6 +33,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useProjectTypes } from "@/hooks/useProjectTypes";
+import { useSlidingPill } from "@/hooks/useSlidingPill";
 import { formatDate } from "@/lib/format";
 import { parseProjectMetadataTags } from "@/lib/projectMetadata";
 import { readPlanningListView, withPlanningListFilters } from "@/lib/planningListView";
@@ -101,13 +102,31 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
     return items;
   }, [projectTypes, selectedType]);
 
+  const {
+    containerRef: typeGroupRef,
+    indicatorRef: typeIndicatorRef,
+    ready: typePillReady,
+    animated: typePillAnimated,
+  } = useSlidingPill<HTMLDivElement>(selectedType, typeOptions.length);
+
   return (
     <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card/80 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.03)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none">
       <div
+        ref={typeGroupRef}
         role="group"
         aria-label="企划类型筛选"
-        className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
+        <span
+          ref={typeIndicatorRef}
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute top-0 left-0 z-0 h-[var(--pill-h,0px)] w-[var(--pill-w,0px)] translate-x-[var(--pill-x,0px)] translate-y-[var(--pill-y,0px)] rounded-full border border-accent-soft-border bg-accent-soft",
+            typePillReady ? "opacity-100" : "opacity-0",
+            typePillAnimated &&
+              "transition-[translate,width,height] duration-[var(--duration-indicator)] ease-lively",
+          )}
+        />
         {typeOptions.map((option) => {
           const active = selectedType === option.value;
           return (
@@ -115,11 +134,14 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
               key={option.key}
               type="button"
               aria-pressed={active}
+              data-pill-active={active ? "true" : undefined}
               onClick={() => onTypeChange(option.value)}
               className={cn(
-                "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "relative z-10 h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 text-xs transition-colors duration-200 ease-smooth outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
-                  ? "border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground"
+                  ? typePillReady
+                    ? "border-transparent font-medium text-accent-soft-foreground"
+                    : "border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground"
                   : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
               )}
             >
@@ -305,7 +327,7 @@ export default function Planning() {
             <div
               className={cn(
                 PROJECT_CARD_GRID_CLASS,
-                "transition-opacity duration-150",
+                "motion-stagger-grid transition-opacity duration-150",
                 listQuery.isPlaceholderData && "opacity-70",
               )}
             >
@@ -362,13 +384,13 @@ const CreateProjectCard = memo(function CreateProjectCard({
     <Link
       to="/dashboard/planning/create"
       state={createState}
-      className="group flex aspect-[5/3] min-h-52 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-card/60 p-4 transition-all duration-200 hover:border-foreground/25 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="motion-card-lift group flex aspect-[5/3] min-h-52 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-card/60 p-4 hover:border-foreground/25 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <div className="flex size-11 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground transition-colors duration-200 group-hover:bg-accent-soft group-hover:text-accent-soft-foreground">
+      <div className="flex size-11 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground transition-[color,background-color,transform] duration-200 ease-lively group-hover:bg-accent-soft group-hover:text-accent-soft-foreground motion-safe:group-hover:scale-105">
         <Plus className="size-5" />
       </div>
       <div className="text-center">
-        <p className="text-sm font-medium text-muted-foreground transition-colors duration-200 group-hover:text-foreground">
+        <p className="text-sm font-medium text-muted-foreground transition-colors duration-200 ease-smooth group-hover:text-foreground">
           创建新企划
         </p>
       </div>
@@ -429,7 +451,7 @@ const ProjectCard = memo(function ProjectCard({
   return (
     <article
       aria-label={project.title}
-      className="group/card contain-[layout_style] flex aspect-[5/3] min-h-52 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-[border-color,background-color,box-shadow] duration-200 hover:border-foreground/22 hover:bg-surface-elevated/45 hover:shadow-[0_8px_24px_-8px_rgb(0_0_0/0.08)] dark:shadow-none dark:hover:border-foreground/24 dark:hover:bg-surface-elevated/60"
+      className="motion-card-lift group/card contain-[layout_style] flex aspect-[5/3] min-h-52 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] hover:border-foreground/22 hover:bg-surface-elevated/45 hover:shadow-[0_8px_24px_-8px_rgb(0_0_0/0.08)] dark:shadow-none dark:hover:border-foreground/24 dark:hover:bg-surface-elevated/60"
     >
       <Link
         to={detailTo}
@@ -447,7 +469,7 @@ const ProjectCard = memo(function ProjectCard({
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : "low"}
             className="size-full"
-            imgClassName="transition-[transform,filter] duration-200 ease-out dark:brightness-[0.92] dark:group-hover/card:brightness-100 motion-safe:group-hover/card:scale-[1.03]"
+            imgClassName="transition-[transform,filter] duration-300 ease-smooth dark:brightness-[0.92] dark:group-hover/card:brightness-100 motion-safe:group-hover/card:scale-[1.045]"
             fallback={
               <div className="flex size-full items-center justify-center bg-gradient-to-br from-muted via-muted/80 to-secondary text-2xl font-semibold tracking-tight text-muted-foreground/75">
                 {project.title.slice(0, 2)}
@@ -524,7 +546,7 @@ const ProjectCard = memo(function ProjectCard({
               >
                 <Popover.Popup
                   initialFocus={false}
-                  className="group/owner-panel w-60 max-w-[calc(100vw-2rem)] origin-top-left rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-lg outline-none transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] data-[align=end]:origin-top-right data-[side=top]:origin-bottom-left data-[side=top]:data-[align=end]:origin-bottom-right data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-150 motion-safe:data-starting-style:scale-95 motion-safe:data-ending-style:scale-95 motion-reduce:transition-none"
+                  className="group/owner-panel w-60 max-w-[calc(100vw-2rem)] origin-top-left rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-lg outline-none transition-[opacity,scale] duration-220 ease-smooth data-[align=end]:origin-top-right data-[side=top]:origin-bottom-left data-[side=top]:data-[align=end]:origin-bottom-right data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-145 data-ending-style:ease-exit motion-safe:data-starting-style:scale-95 motion-safe:data-ending-style:scale-95 motion-reduce:transition-none"
                 >
                   <div className="space-y-2.5 transition-opacity delay-50 duration-150 group-data-starting-style/owner-panel:opacity-0 group-data-ending-style/owner-panel:opacity-0 group-data-ending-style/owner-panel:delay-0 group-data-ending-style/owner-panel:duration-100 motion-reduce:transition-none">
                     <div>

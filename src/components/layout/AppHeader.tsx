@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { usePendingPathname } from "@/hooks/usePendingPathname";
+import { useSlidingPill } from "@/hooks/useSlidingPill";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTheme } from "@/hooks/useTheme";
 import { clearSession, getSessionSnapshot } from "@/lib/session";
@@ -128,6 +129,18 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
     }
   };
 
+  const visibleNavItems = DASHBOARD_NAV_ITEMS.filter(
+    (item) => !item.adminOnly || isOrganizationManagerRole(role),
+  );
+  const activeNavTo =
+    visibleNavItems.find((item) => isPrimaryNavActive(pathname, item.to))?.to ?? null;
+  const {
+    containerRef: navRef,
+    indicatorRef: navIndicatorRef,
+    ready: navPillReady,
+    animated: navPillAnimated,
+  } = useSlidingPill<HTMLElement>(activeNavTo, visibleNavItems.length);
+
   return (
     <header className="border-border bg-sidebar flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-4">
       <div className="min-w-0">
@@ -141,24 +154,38 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
         />
       </div>
 
-      <nav aria-label="主导航" className="hidden items-center gap-1 md:flex">
-        {DASHBOARD_NAV_ITEMS.filter(
-          (item) => !item.adminOnly || isOrganizationManagerRole(role),
-        ).map(({ to, label }) => (
-          <Link
-            key={to}
-            to={to}
-            aria-current={isPrimaryNavActive(pathname, to) ? "page" : undefined}
-            className={cn(
-              "rounded-full px-3.5 py-1.5 text-sm transition-colors duration-150",
-              isPrimaryNavActive(pathname, to)
-                ? "bg-accent-soft font-medium text-accent-soft-foreground"
-                : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
-            )}
-          >
-            {label}
-          </Link>
-        ))}
+      <nav ref={navRef} aria-label="主导航" className="relative hidden items-center gap-1 md:flex">
+        <span
+          ref={navIndicatorRef}
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute top-0 left-0 z-0 h-[var(--pill-h,0px)] w-[var(--pill-w,0px)] translate-x-[var(--pill-x,0px)] translate-y-[var(--pill-y,0px)] rounded-full bg-accent-soft",
+            navPillReady ? "opacity-100" : "opacity-0",
+            navPillAnimated &&
+              "transition-[translate,width,height] duration-[var(--duration-indicator)] ease-lively",
+          )}
+        />
+        {visibleNavItems.map(({ to, label }) => {
+          const active = isPrimaryNavActive(pathname, to);
+          return (
+            <Link
+              key={to}
+              to={to}
+              aria-current={active ? "page" : undefined}
+              data-pill-active={active ? "true" : undefined}
+              className={cn(
+                "relative z-10 rounded-full px-3.5 py-1.5 text-sm transition-colors duration-200 ease-smooth",
+                active
+                  ? navPillReady
+                    ? "font-medium text-accent-soft-foreground"
+                    : "bg-accent-soft font-medium text-accent-soft-foreground"
+                  : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+              )}
+            >
+              {label}
+            </Link>
+          );
+        })}
       </nav>
 
       <div className="flex shrink-0 items-center justify-end gap-1">
@@ -189,7 +216,7 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
               >
                 <Popover.Popup
                   initialFocus={false}
-                  className="w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-2 text-popover-foreground outline-none"
+                  className="motion-floating-popup w-56 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-lg outline-none"
                 >
                   <div className="flex items-center gap-3 px-2 py-2.5">
                     <Avatar>

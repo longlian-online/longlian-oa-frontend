@@ -159,13 +159,15 @@ export default function AppSidebar() {
                 if (!isActive) prefetchSidebarTarget(item.to);
               }}
               className={cn(
-                "flex min-w-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors duration-150",
+                "group flex min-w-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-[color,background-color,transform] duration-200 ease-smooth motion-safe:active:scale-[0.985]",
                 isActive
                   ? "bg-accent-soft font-medium text-accent-soft-foreground"
                   : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
               )}
             >
-              {Icon && <Icon className="h-4 w-4 shrink-0" />}
+              {Icon && (
+                <Icon className="h-4 w-4 shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-lively motion-safe:group-hover:scale-105" />
+              )}
               {item.label}
             </Link>
           );

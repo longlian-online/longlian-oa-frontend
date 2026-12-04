@@ -3,15 +3,7 @@ import { PreviewCard } from "@base-ui/react/preview-card";
 import { useMutationState } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import {
-  ArrowUpDown,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Info,
-  Filter,
-  Sparkles,
-} from "lucide-react";
+import { ArrowUpDown, ChevronLeft, ChevronRight, Info, Filter, Sparkles } from "lucide-react";
 
 import { scopedKey } from "@/lib/queryKeys";
 import { readPage, withPage } from "@/lib/pageQuery";
@@ -26,6 +18,7 @@ import { projectThumbnailSrc } from "@/lib/projectThumbnail";
 import { formatSlotLabel } from "@/lib/slotLabel";
 import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
 import { usePageQuery } from "@/hooks/usePageQuery";
+import { useSlidingPill } from "@/hooks/useSlidingPill";
 import { useListQueryState, useListSearchDraft } from "@/hooks/useListQueryState";
 import { useApiQuery, useApiMutation, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
 import { claimTask } from "@/api/workflowInstance";
@@ -95,7 +88,7 @@ function StageScopeHelp({ label, children }: StageScopeHelpProps): ReactElement 
         <Popover.Positioner side="bottom" sideOffset={6}>
           <Popover.Popup
             initialFocus={false}
-            className="max-w-[min(18rem,calc(100vw-2rem))] rounded-lg border bg-popover p-3 text-sm text-popover-foreground outline-none"
+            className="motion-floating-popup max-w-[min(18rem,calc(100vw-2rem))] rounded-lg border bg-popover p-3 text-sm text-popover-foreground shadow-md outline-none"
           >
             <Popover.Title className="sr-only">{label}说明</Popover.Title>
             <Popover.Description>{children}</Popover.Description>
@@ -188,6 +181,13 @@ export default function TaskPlaza() {
     }
   }
 
+  const {
+    containerRef: stageGroupRef,
+    indicatorRef: stageIndicatorRef,
+    ready: stagePillReady,
+    animated: stagePillAnimated,
+  } = useSlidingPill<HTMLDivElement>(stageScope, 2);
+
   return (
     <ListPageLayout>
       {listQuery.isFetching && listQuery.data && (
@@ -205,14 +205,32 @@ export default function TaskPlaza() {
         )}
       </div>
 
-      <div role="group" aria-label="任务阶段范围" className="flex gap-2 border-b pb-3">
+      <div
+        ref={stageGroupRef}
+        role="group"
+        aria-label="任务阶段范围"
+        className="relative flex gap-2 border-b pb-3"
+      >
+        <span
+          ref={stageIndicatorRef}
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute top-0 left-0 z-0 h-[var(--pill-h,0px)] w-[var(--pill-w,0px)] translate-x-[var(--pill-x,0px)] translate-y-[var(--pill-y,0px)] rounded-full bg-accent-soft",
+            stagePillReady ? "opacity-100" : "opacity-0",
+            stagePillAnimated &&
+              "transition-[translate,width,height] duration-[var(--duration-indicator)] ease-lively",
+          )}
+        />
         {(["ALL", "CURRENT"] as const).map((scope) => (
           <div
             key={scope}
+            data-pill-active={stageScope === scope ? "true" : undefined}
             className={cn(
-              "flex items-center rounded-full pr-0.5 transition-colors",
+              "relative z-10 flex items-center rounded-full pr-0.5 transition-colors duration-200 ease-smooth",
               stageScope === scope
-                ? "bg-accent-soft text-accent-soft-foreground"
+                ? stagePillReady
+                  ? "text-accent-soft-foreground"
+                  : "bg-accent-soft text-accent-soft-foreground"
                 : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
             )}
           >
@@ -433,7 +451,7 @@ function ProjectCoverThumbnail({ group }: { group: PlazaProjectGroup }): ReactEl
         >
           <PreviewCard.Popup
             data-slot="project-cover-preview"
-            className="overflow-hidden rounded-xl bg-popover ring-1 ring-foreground/10"
+            className="motion-floating-popup overflow-hidden rounded-xl bg-popover shadow-md ring-1 ring-foreground/10"
           >
             <RemoteImage
               src={coverUrl}
@@ -484,11 +502,13 @@ function ProjectGroupSection({
           aria-label={expanded ? `收起${group.title}` : `展开${group.title}`}
           onClick={() => setExpanded((open) => !open)}
         >
-          {expanded ? (
-            <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
-          ) : (
-            <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
-          )}
+          <ChevronRight
+            aria-hidden="true"
+            className={cn(
+              "size-4 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-lively",
+              expanded && "rotate-90",
+            )}
+          />
           <span className="flex min-w-0 items-center gap-3">
             <ProjectCoverThumbnail group={group} />
             <span
@@ -527,7 +547,10 @@ function ProjectGroupSection({
 
       {expanded && (
         <>
-          <div id={panelId} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div
+            id={panelId}
+            className="motion-page-enter motion-stagger-grid mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+          >
             {visibleTasks.map((task) => (
               <PlazaTaskCard
                 key={task.instanceId}
@@ -618,7 +641,7 @@ function PlazaTaskCard({ group, task, claiming, onClaim }: PlazaTaskCardProps) {
   });
 
   return (
-    <div className="rounded-lg border bg-card p-3 transition-colors hover:border-foreground/20">
+    <div className="motion-card-lift rounded-lg border bg-card p-3 hover:border-foreground/20">
       <span
         className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground"
         title={slotLabel}

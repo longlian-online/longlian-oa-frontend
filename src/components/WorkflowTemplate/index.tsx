@@ -174,7 +174,7 @@ export function WorkflowTemplateCard({
   const handleStatusChange = onStatusChange ?? onDisable;
 
   return (
-    <article className="flex min-h-[188px] min-w-0 flex-col rounded-2xl border border-border bg-card px-5 py-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow] duration-200 hover:border-foreground/15 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/20">
+    <article className="motion-card-lift flex min-h-[188px] min-w-0 flex-col rounded-2xl border border-border bg-card px-5 py-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] hover:border-foreground/15 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/20">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate text-[15px] font-semibold leading-6 text-foreground">
@@ -243,14 +243,14 @@ export function CreateWorkflowTemplateCard({ onClick }: CreateWorkflowTemplateCa
       type="button"
       onClick={onClick}
       className={cn(
-        "group flex min-h-[188px] min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 text-center transition-colors duration-200",
+        "motion-card-lift group flex min-h-[188px] min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 text-center",
         "hover:border-foreground/25 hover:bg-card",
       )}
     >
-      <div className="flex size-11 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground transition-colors duration-200 group-hover:bg-accent-soft group-hover:text-accent-soft-foreground">
+      <div className="flex size-11 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground transition-[color,background-color,transform] duration-200 ease-lively group-hover:bg-accent-soft group-hover:text-accent-soft-foreground motion-safe:group-hover:scale-105">
         <Plus className="size-5" />
       </div>
-      <div className="mt-3 text-sm font-medium leading-5 text-muted-foreground transition-colors duration-200 group-hover:text-foreground">
+      <div className="mt-3 text-sm font-medium leading-5 text-muted-foreground transition-colors duration-200 ease-smooth group-hover:text-foreground">
         创建新流程
       </div>
     </button>

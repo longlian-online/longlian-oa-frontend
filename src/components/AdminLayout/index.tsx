@@ -75,13 +75,13 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
               key={to}
               to={to}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
+                "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-[color,background-color,transform] duration-200 ease-smooth motion-safe:active:scale-[0.985]",
                 location.pathname === to || location.pathname.startsWith(`${to}/`)
                   ? "bg-secondary font-medium text-foreground"
                   : "text-muted-foreground hover:bg-secondary hover:text-foreground",
               )}
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className="h-4 w-4 shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-lively motion-safe:group-hover:scale-105" />
               {label}
             </NavLink>
           ))}
