@@ -31,7 +31,6 @@ import {
 import { loader as projectListLoader } from "@/routeLoaders/dashboard/planning/index";
 import { loader as projectLoader } from "@/routeLoaders/dashboard/planning/[projectId]/index";
 import { loader as projectEditLoader } from "@/routeLoaders/dashboard/planning/[projectId]/edit";
-import { loader as itemListLoader } from "@/routeLoaders/dashboard/planning/[projectId]/items/index";
 import { loader as itemLoader } from "@/routeLoaders/dashboard/planning/[projectId]/items/[itemId]/index";
 import { loader as workflowLoader } from "@/routeLoaders/dashboard/planning/[projectId]/items/[itemId]/workflow";
 import {
@@ -123,7 +122,6 @@ const routes: RouteObject[] = [
   { path: "/dashboard/planning", loader: projectListLoader, Component: ProjectList },
   { path: "/dashboard/planning/:projectId", loader: projectLoader, Component: Project },
   { path: "/dashboard/planning/:projectId/edit", loader: projectEditLoader, Component: Project },
-  { path: "/dashboard/planning/:projectId/items", loader: itemListLoader, Component: Project },
   { path: "/dashboard/planning/:projectId/items/:itemId", loader: itemLoader, Component: Item },
   {
     path: "/dashboard/planning/:projectId/items/:itemId/workflow",
@@ -256,7 +254,6 @@ test("从工坊进入已删除企划时回到原工坊筛选和页码", async ()
 test.each([
   "/dashboard/planning/21",
   "/dashboard/planning/21/edit",
-  "/dashboard/planning/21/items",
   "/dashboard/planning/21/items/31",
   "/dashboard/planning/21/items/31/workflow",
 ])("直达已删除企划的旧地址 %s 返回原企划列表，不弹原始错误", async (path): Promise<void> => {

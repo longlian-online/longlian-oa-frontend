@@ -32,7 +32,6 @@ function getBreadcrumbItems(
     const projectPath = `/dashboard/planning/${segments[2]}`;
     items.push({ label: projectTitle ?? "正在加载企划…", to: projectPath });
     if (segments[3] === "items") {
-      items.push({ label: "项目列表", to: `${projectPath}/items` });
       if (segments[4] === "new") {
         items.push({ label: "创建项目" });
         return items;
@@ -141,7 +140,6 @@ export default function AppBreadcrumb() {
         invites: "邀请码",
         tasks: "任务",
         workflows: "工作流",
-        items: "项目列表",
         "task-plaza": "任务广场",
         planning: "企划",
         workshop: "工坊",

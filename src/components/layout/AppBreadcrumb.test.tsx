@@ -48,15 +48,19 @@ test("planning list return keeps its legacy priority", () => {
   expect(container.querySelector("a")?.getAttribute("href")).toBe("/dashboard/planning?page=4");
 });
 
-test("keeps workshop and the nearer paginated project items list together", () => {
-  render("/dashboard/planning/21/items/42", {
-    workshopReturnTo: "/dashboard/workshop?page=4",
-    listReturnTo: "/dashboard/workshop?page=4",
-    projectItemsReturnTo: "/dashboard/planning/21/items?page=3&status=ACTIVE",
-  });
+test("项目详情面包屑不再包含项目列表层级", () => {
+  render("/dashboard/planning/21/items/42", {});
   const links = [...container.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-  expect(links[0]).toBe("/dashboard/workshop?page=4");
-  expect(links).toContain("/dashboard/planning/21/items?page=3&status=ACTIVE");
+  expect(container.textContent).not.toContain("项目列表");
+  expect(links).toEqual(["/dashboard/planning", "/dashboard/planning/21"]);
+});
+
+test("创建项目面包屑不再包含项目列表层级", () => {
+  render("/dashboard/planning/21/items/new", {});
+  const links = [...container.querySelectorAll("a")].map((link) => link.getAttribute("href"));
+  expect(container.textContent).not.toContain("项目列表");
+  expect(container.textContent).toContain("创建项目");
+  expect(links).toEqual(["/dashboard/planning", "/dashboard/planning/21"]);
 });
 
 test("内嵌项目列表来源与更上层工坊同时保留", () => {

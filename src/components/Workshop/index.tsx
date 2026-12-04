@@ -5,7 +5,6 @@ import type { WorkshopProjectInfoVO } from "@/types/workshop";
 
 interface WorkshopProjectCardProps {
   project: WorkshopProjectInfoVO;
-  onOpenWorkflow: (project: WorkshopProjectInfoVO) => void;
   onOpenProject: (project: WorkshopProjectInfoVO) => void;
 }
 
@@ -22,11 +21,7 @@ function formatTime(value?: string): string {
   });
 }
 
-export function WorkshopProjectCard({
-  project,
-  onOpenWorkflow,
-  onOpenProject,
-}: WorkshopProjectCardProps) {
+export function WorkshopProjectCard({ project, onOpenProject }: WorkshopProjectCardProps) {
   const imageUrl = projectThumbnailSrc(project.thumbnailUrl, project.coverUrl);
   return (
     <article className="group flex min-w-0 items-start gap-3.5 rounded-2xl border border-border/80 bg-card p-3.5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow] duration-200 hover:border-foreground/18 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/22">
@@ -57,13 +52,6 @@ export function WorkshopProjectCard({
           最近提交：{formatTime(project.lastSubmitterAt)}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            className="h-7 rounded-full px-3 text-xs"
-            onClick={() => onOpenWorkflow(project)}
-          >
-            打开项目列表
-          </Button>
           <Button
             variant="outline"
             size="sm"

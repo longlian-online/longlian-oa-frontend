@@ -128,7 +128,6 @@ async function mount(
                 }
               />
               <Route path="/dashboard/planning/21" element={<p>企划详情</p>} />
-              <Route path="/dashboard/planning/21/items" element={<p>项目列表</p>} />
             </Routes>
           </MemoryRouter>
         </ConfirmDialogProvider>
@@ -165,22 +164,21 @@ test("填写原因后提交项目删除申请，空白原因不能提交", async
   expect(document.querySelector("output")?.textContent).toBe("/dashboard/planning/21/items/31");
 });
 
-test.each([
-  undefined,
-  "/dashboard/planning/21?status=ALL&page=2",
-  "/dashboard/planning/21/items?status=COMPLETED&page=3",
-])("没有提交记录时确认后直接删除并回到来源 %s", async (returnTo): Promise<void> => {
-  await mount(false, false, returnTo);
-  await act(async () => button("删除项目")?.click());
-  expect(document.body.textContent).toContain("删除后「第一话」的流程与任务记录将不可恢复。");
-  await act(async () => button("删除")?.click());
-  await vi.waitFor(() => {
-    expect(calls).toEqual([{ method: "DELETE", path: "/app/projects/21/items/31", body: "" }]);
-    expect(document.querySelector("output")?.textContent).toBe(
-      returnTo ?? "/dashboard/planning/21",
-    );
-  });
-});
+test.each([undefined, "/dashboard/planning/21?status=ALL&page=2"])(
+  "没有提交记录时确认后直接删除并回到来源 %s",
+  async (returnTo): Promise<void> => {
+    await mount(false, false, returnTo);
+    await act(async () => button("删除项目")?.click());
+    expect(document.body.textContent).toContain("删除后「第一话」的流程与任务记录将不可恢复。");
+    await act(async () => button("删除")?.click());
+    await vi.waitFor(() => {
+      expect(calls).toEqual([{ method: "DELETE", path: "/app/projects/21/items/31", body: "" }]);
+      expect(document.querySelector("output")?.textContent).toBe(
+        returnTo ?? "/dashboard/planning/21",
+      );
+    });
+  },
+);
 
 test("详情仍挂载时删除只刷新列表，不重新请求已删除项目的流程、任务及版本", async (): Promise<void> => {
   await mount(false, true);

@@ -71,12 +71,6 @@ export default function WorkshopPage() {
     updateView({ keyword: searchText.trim(), page: 1 });
   }
 
-  function handleOpenWorkflow(project: WorkshopProjectInfoVO): void {
-    void navigate(`/dashboard/planning/${project.id}/items`, {
-      state: { workshopReturnTo: `${location.pathname}${location.search}` },
-    });
-  }
-
   function handleOpenProject(project: WorkshopProjectInfoVO): void {
     void navigate(`/dashboard/planning/${project.id}`, {
       state: { workshopReturnTo: `${location.pathname}${location.search}` },
@@ -279,7 +273,6 @@ export default function WorkshopPage() {
                 <WorkshopProjectCard
                   key={project.id}
                   project={project}
-                  onOpenWorkflow={handleOpenWorkflow}
                   onOpenProject={handleOpenProject}
                 />
               ))}
