@@ -10,7 +10,7 @@ import {
   type ReactElement,
 } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { ArrowRight, Clock, Filter, FolderOpen, Plus, UserRound } from "lucide-react";
+import { ArrowRight, Clock, FolderOpen, Plus, Search, UserRound } from "lucide-react";
 
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { usePageQuery } from "@/hooks/usePageQuery";
@@ -22,7 +22,6 @@ import {
 import { prefetchApiQuery } from "@/lib/routeQuery";
 import EmptyState from "@/components/EmptyState";
 import FilterSelectContent from "@/components/FilterSelectContent";
-import FilterToolbar from "@/components/FilterToolbar";
 import ListPageLayout from "@/components/ListPageLayout";
 import PageLoading from "@/components/PageLoading";
 import PaginationBar from "@/components/PaginationBar";
@@ -31,6 +30,7 @@ import RemoteImage from "@/components/RemoteImage";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useProjectTypes } from "@/hooks/useProjectTypes";
 import { formatDate } from "@/lib/format";
@@ -90,70 +90,95 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
   const [keyword, setKeyword] = useState(submittedKeyword);
   useEffect(() => setKeyword(submittedKeyword), [submittedKeyword]);
 
+  const typeOptions = useMemo(() => {
+    const items = [{ key: "all", value: "all", label: "全部类型" }];
+    for (const type of projectTypes) {
+      items.push({ key: String(type.id), value: type.name, label: type.name });
+    }
+    if (selectedType !== "all" && !projectTypes.some((type) => type.name === selectedType)) {
+      items.push({ key: `custom-${selectedType}`, value: selectedType, label: selectedType });
+    }
+    return items;
+  }, [projectTypes, selectedType]);
+
   return (
-    <FilterToolbar
-      searchValue={keyword}
-      searchPlaceholder="搜索企划..."
-      onSearchChange={setKeyword}
-      onSearchSubmit={() => onSearchSubmit(keyword)}
-      actions={
-        <>
-          <Select
-            value={`${timeSort.sortByTime}-${timeSort.orderDir}`}
-            onValueChange={(value: string | null) => {
-              const [sortByTime, orderDir] = value?.split("-") ?? [];
-              if (
-                (sortByTime === "CREATE" ||
-                  sortByTime === "UPDATE" ||
-                  sortByTime === "RECENT_SUBMISSION") &&
-                (orderDir === "DESC" || orderDir === "ASC")
-              ) {
-                onTimeSortChange({ sortByTime, orderDir });
-              }
-            }}
-          >
-            <SelectTrigger className="h-9 w-32 shrink-0 rounded-full border-0 bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 sm:w-36 dark:bg-transparent">
-              <Clock className="mr-1.5 h-3.5 w-3.5" />
-              <SelectValue>
-                {timeSortOptions.find(
-                  (option) => option.value === `${timeSort.sortByTime}-${timeSort.orderDir}`,
-                )?.label ?? "时间"}
-              </SelectValue>
-            </SelectTrigger>
-            <FilterSelectContent>
-              {timeSortOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </FilterSelectContent>
-          </Select>
-          <Select
-            value={selectedType}
-            onValueChange={(value: string | null) => {
-              if (value) onTypeChange(value);
-            }}
-          >
-            <SelectTrigger className="h-9 w-32 shrink-0 rounded-full border-0 bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 sm:w-36 dark:bg-transparent">
-              <Filter className="mr-1.5 h-3.5 w-3.5" />
-              <SelectValue>
-                {selectedType === "all"
-                  ? "所有类型"
-                  : (projectTypes.find((type) => type.name === selectedType)?.name ?? selectedType)}
-              </SelectValue>
-            </SelectTrigger>
-            <FilterSelectContent>
-              <SelectItem value="all">所有类型</SelectItem>
-              {projectTypes.map((type) => (
-                <SelectItem key={type.id} value={type.name}>
-                  {type.name}
-                </SelectItem>
-              ))}
-            </FilterSelectContent>
-          </Select>
-        </>
-      }
-    />
+    <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card/80 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.03)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none">
+      <div
+        role="group"
+        aria-label="企划类型筛选"
+        className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {typeOptions.map((option) => {
+          const active = selectedType === option.value;
+          return (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onTypeChange(option.value)}
+              className={cn(
+                "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                active
+                  ? "border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground"
+                  : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
+              )}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex shrink-0 items-center gap-2">
+        <div className="relative min-w-0 flex-1 sm:w-56 lg:w-64">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="搜索企划..."
+            value={keyword}
+            onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+              setKeyword(event.target.value)
+            }
+            onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) =>
+              event.key === "Enter" && onSearchSubmit(keyword)
+            }
+            className="h-8.5 rounded-full border-border/80 bg-background/80 pl-8.5 pr-3.5 text-sm shadow-none transition-colors hover:border-foreground/20 focus-visible:bg-background dark:bg-background/60"
+          />
+        </div>
+
+        <div className="hidden h-4 w-px shrink-0 bg-border/80 sm:block" aria-hidden="true" />
+
+        <Select
+          value={`${timeSort.sortByTime}-${timeSort.orderDir}`}
+          onValueChange={(value: string | null) => {
+            const [sortByTime, orderDir] = value?.split("-") ?? [];
+            if (
+              (sortByTime === "CREATE" ||
+                sortByTime === "UPDATE" ||
+                sortByTime === "RECENT_SUBMISSION") &&
+              (orderDir === "DESC" || orderDir === "ASC")
+            ) {
+              onTimeSortChange({ sortByTime, orderDir });
+            }
+          }}
+        >
+          <SelectTrigger className="h-8.5 w-32 shrink-0 rounded-full border-0 bg-transparent px-2.5 text-xs text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 sm:w-34 dark:bg-transparent">
+            <Clock className="mr-1.5 h-3.5 w-3.5" />
+            <SelectValue>
+              {timeSortOptions.find(
+                (option) => option.value === `${timeSort.sortByTime}-${timeSort.orderDir}`,
+              )?.label ?? "时间"}
+            </SelectValue>
+          </SelectTrigger>
+          <FilterSelectContent>
+            {timeSortOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </FilterSelectContent>
+        </Select>
+      </div>
+    </div>
   );
 });
 
@@ -404,7 +429,7 @@ const ProjectCard = memo(function ProjectCard({
   return (
     <article
       aria-label={project.title}
-      className="group/card contain-[layout_style] flex aspect-[5/3] min-h-52 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow] duration-200 hover:border-foreground/18 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/22"
+      className="group/card contain-[layout_style] flex aspect-[5/3] min-h-52 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-[border-color,background-color,box-shadow] duration-200 hover:border-foreground/22 hover:bg-surface-elevated/45 hover:shadow-[0_8px_24px_-8px_rgb(0_0_0/0.08)] dark:shadow-none dark:hover:border-foreground/24 dark:hover:bg-surface-elevated/60"
     >
       <Link
         to={detailTo}
@@ -413,7 +438,7 @@ const ProjectCard = memo(function ProjectCard({
         onMouseLeave={cancelPrefetchDetail}
         onFocus={prefetchDetailNow}
         aria-label={`查看企划：${project.title}（封面）`}
-        className="relative h-full w-[40%] shrink-0 overflow-hidden bg-muted outline-none after:pointer-events-none after:absolute after:inset-0 after:ring-1 after:ring-inset after:ring-foreground/8 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="relative h-full w-[40%] shrink-0 overflow-hidden border-r border-border/70 bg-muted outline-none after:pointer-events-none after:absolute after:inset-0 after:ring-1 after:ring-inset after:ring-foreground/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         {project.coverUrl ? (
           <RemoteImage
@@ -422,7 +447,7 @@ const ProjectCard = memo(function ProjectCard({
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : "low"}
             className="size-full"
-            imgClassName="ease-out motion-safe:group-hover/card:scale-[1.03]"
+            imgClassName="transition-[transform,filter] duration-200 ease-out dark:brightness-[0.92] dark:group-hover/card:brightness-100 motion-safe:group-hover/card:scale-[1.03]"
             fallback={
               <div className="flex size-full items-center justify-center bg-gradient-to-br from-muted via-muted/80 to-secondary text-2xl font-semibold tracking-tight text-muted-foreground/75">
                 {project.title.slice(0, 2)}
@@ -458,7 +483,7 @@ const ProjectCard = memo(function ProjectCard({
 
         <ProjectCardTags tags={metadataTags} />
 
-        <div className="mt-auto flex shrink-0 items-center gap-2.5 pt-3">
+        <div className="mt-auto flex shrink-0 items-center gap-2 border-t border-border/60 pt-2.5">
           <Popover.Root
             open={ownerOpen}
             onOpenChange={setOwnerOpen}
@@ -473,17 +498,17 @@ const ProjectCard = memo(function ProjectCard({
               delay={150}
               closeDelay={200}
               aria-label={`负责人信息：${ownerNickname}`}
-              className="group/owner relative size-9 shrink-0 cursor-default rounded-full outline-none data-popup-open:z-60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="group/owner relative size-7 shrink-0 cursor-default rounded-full outline-none data-popup-open:z-60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              <Avatar className="size-9 ring-1 ring-border/60 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-data-popup-open/owner:ring-3 group-data-popup-open/owner:ring-popover motion-safe:group-hover/owner:scale-135 motion-safe:group-focus-visible/owner:scale-135 motion-safe:group-data-popup-open/owner:scale-135 motion-reduce:transition-none">
+              <Avatar className="size-7 ring-1 ring-border/70 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-data-popup-open/owner:ring-3 group-data-popup-open/owner:ring-popover motion-safe:group-hover/owner:scale-125 motion-safe:group-focus-visible/owner:scale-125 motion-safe:group-data-popup-open/owner:scale-125 motion-reduce:transition-none">
                 <AvatarImage
                   src={project.creatorAvatarUrl}
                   alt=""
                   loading="lazy"
                   decoding="async"
                 />
-                <AvatarFallback className="bg-secondary text-xs font-medium text-secondary-foreground">
-                  {ownerInitial || <UserRound className="size-4" />}
+                <AvatarFallback className="bg-secondary text-[11px] font-medium text-secondary-foreground">
+                  {ownerInitial || <UserRound className="size-3.5" />}
                 </AvatarFallback>
               </Avatar>
             </Popover.Trigger>
@@ -521,6 +546,7 @@ const ProjectCard = memo(function ProjectCard({
               </Popover.Positioner>
             </Popover.Portal>
           </Popover.Root>
+          <span className="min-w-0 truncate text-xs text-muted-foreground">{ownerNickname}</span>
           <Link
             to={detailTo}
             state={detailState}
@@ -528,15 +554,13 @@ const ProjectCard = memo(function ProjectCard({
             onMouseLeave={cancelPrefetchDetail}
             onFocus={prefetchDetailNow}
             aria-label={`查看企划：${project.title}`}
-            className="group/cta ml-auto inline-flex h-8 shrink-0 items-center gap-2 rounded-full border border-accent-soft-border bg-accent-soft py-1 pl-3 pr-1.5 text-xs font-medium text-accent-soft-foreground outline-none transition-colors duration-150 hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="group/cta ml-auto inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium text-muted-foreground outline-none transition-colors duration-150 group-hover/card:text-foreground hover:bg-accent-soft hover:text-accent-soft-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             查看企划
-            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-current/12">
-              <ArrowRight
-                aria-hidden="true"
-                className="size-3.5 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover/cta:translate-x-0.5"
-              />
-            </span>
+            <ArrowRight
+              aria-hidden="true"
+              className="size-3.5 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover/cta:translate-x-0.5"
+            />
           </Link>
         </div>
       </div>
