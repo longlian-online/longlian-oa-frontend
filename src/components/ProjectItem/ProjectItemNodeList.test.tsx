@@ -131,16 +131,17 @@ test("按 taskStatus 区分当前与后续阶段的待接取和已接取样式�
   ]);
 
   const badges = items.map((item) => item.querySelector("span")?.className ?? "");
-  // 当前阶段已接取：实线信息色柔底
-  expect(badges[1]).toContain("bg-status-info-soft");
-  expect(badges[1]).toContain("text-status-info");
+  // 当前阶段已接取：实心主色胶囊
+  expect(badges[1]).toContain("bg-primary");
+  expect(badges[1]).toContain("text-primary-foreground");
   expect(badges[1]).not.toContain("border-dashed");
   // 当前阶段待接取：中性虚线边框
   expect(badges[2]).toContain("border-dashed");
   expect(badges[2]).toContain("bg-card");
-  // 后续阶段已接取：轻信息色柔底
-  expect(badges[3]).toContain("bg-status-info-soft/60");
-  expect(badges[3]).toContain("text-status-info");
+  // 后续阶段已接取：白底实线边框 + 深色文字
+  expect(badges[3]).toContain("bg-card");
+  expect(badges[3]).toContain("text-foreground");
+  expect(badges[3]).toContain("border-foreground/20");
   expect(badges[3]).not.toContain("border-dashed");
   // 后续阶段待接取：弱虚线
   expect(badges[4]).toContain("border-dashed");

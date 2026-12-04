@@ -43,8 +43,8 @@ function resolveNodeToneClass(node: ProjectItemNodeVO, current: boolean): string
   }
   if (node.taskStatus === "CLAIMED") {
     return current
-      ? "border border-status-info/40 bg-status-info-soft px-2 py-0.5 font-medium text-status-info"
-      : "border border-status-info/25 bg-status-info-soft/60 px-1.5 py-0.5 text-status-info";
+      ? "border border-transparent bg-primary px-2 py-0.5 font-medium text-primary-foreground"
+      : "border border-foreground/20 bg-card px-1.5 py-0.5 text-foreground";
   }
   if (node.taskStatus === "PENDING") {
     return current
