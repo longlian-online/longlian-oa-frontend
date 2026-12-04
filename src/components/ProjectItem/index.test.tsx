@@ -182,7 +182,9 @@ test("没有提交记录时负责人确认后直接删除", async (): Promise<vo
   listed = [{ id: "31", title: "第一话", hasSubmissionRecord: false }];
   await mount();
   await act(async () => labeled("删除项目：第一话")?.click());
-  expect(document.body.textContent).toContain("删除后「第一话」的流程与任务记录将不可恢复。");
+  await waitFor(() =>
+    expect(document.body.textContent).toContain("删除后「第一话」的流程与任务记录将不可恢复。"),
+  );
   await act(async () => button("删除").click());
   await waitFor(() => {
     expect(calls).toContainEqual({ method: "DELETE", path: "/app/projects/21/items/31", body: "" });

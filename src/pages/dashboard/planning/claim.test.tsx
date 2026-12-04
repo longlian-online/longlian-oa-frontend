@@ -393,11 +393,14 @@ test("接取成功后的本人放弃使用真实 revision 且无需原因，成�
   await finish(ok({ autoJoinedProject: true }));
   await vi.waitFor(() => expect(button("放弃")).toBeDefined());
   act(() => click(button("放弃")));
-  await act(async () => {
-    const confirm = Array.from(document.querySelectorAll("[role='dialog'] button")).find(
+  const confirm = await vi.waitFor(() => {
+    const found = Array.from(document.querySelectorAll("[role='dialog'] button")).find(
       (entry) => entry.textContent?.trim() === "放弃",
     );
-    if (!(confirm instanceof HTMLButtonElement)) throw new Error("缺少放弃确认按钮");
+    if (!(found instanceof HTMLButtonElement)) throw new Error("缺少放弃确认按钮");
+    return found;
+  });
+  await act(async () => {
     click(confirm);
   });
   await vi.waitFor(() => expect(button("接取")).toBeDefined());
