@@ -64,10 +64,15 @@ export default function OwnerTaskActionDialog({
           </p>
         )}
         <DialogFooter>
-          <Button variant="ghost" disabled={submitting} onClick={close}>
+          <Button variant="ghost" className="rounded-full" disabled={submitting} onClick={close}>
             取消
           </Button>
-          <Button variant="destructive" disabled={submitting} onClick={() => void confirm()}>
+          <Button
+            variant="destructive"
+            className="rounded-full"
+            disabled={submitting}
+            onClick={() => void confirm()}
+          >
             {submitting ? "处理中…" : "确认取消接取"}
           </Button>
         </DialogFooter>

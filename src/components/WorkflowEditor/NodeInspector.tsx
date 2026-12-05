@@ -35,7 +35,7 @@ export default function NodeInspector({
 }: NodeInspectorProps) {
   if (!node) {
     return (
-      <aside className="flex h-full w-full shrink-0 flex-col items-center justify-center rounded-xl border bg-card px-6 text-center xl:w-72">
+      <aside className="flex h-full w-full shrink-0 flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 text-center shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none xl:w-72">
         <div className="flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
           <PanelRight className="size-5" />
         </div>
@@ -53,12 +53,16 @@ export default function NodeInspector({
     : undefined;
 
   return (
-    <aside className="flex w-full flex-col rounded-xl border bg-card xl:w-72">
-      <div className="border-b p-4">
+    <aside className="flex w-full flex-col rounded-2xl border border-border bg-card shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none xl:w-72">
+      <div className="border-b border-border/80 p-4">
         <p className="text-xs font-medium text-muted-foreground">节点属性</p>
         <div className="mt-2 flex gap-2">
-          <Badge variant="outline">阶段 {node.sort}</Badge>
-          <Badge variant="secondary">并行序号 {node.parallelSort}</Badge>
+          <Badge variant="outline" className="tabular-nums">
+            阶段 {node.sort}
+          </Badge>
+          <Badge variant="secondary" className="tabular-nums">
+            并行序号 {node.parallelSort}
+          </Badge>
         </div>
       </div>
 
@@ -75,17 +79,19 @@ export default function NodeInspector({
         <div>
           <p className="text-sm font-medium text-foreground">基础任务</p>
           <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-            <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-md text-foreground">
+            <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted/70 text-foreground">
               <WorkflowTaskIcon
                 taskName={baseTask?.name || ""}
                 iconName={baseTask?.icon}
                 className="size-3.5"
               />
             </div>
-            <span className="truncate">{baseTask?.name || "未知任务"}</span>
+            <span className="truncate font-medium text-foreground">
+              {baseTask?.name || "未知任务"}
+            </span>
           </div>
           {description && (
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p>
+            <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{description}</p>
           )}
         </div>
 
@@ -100,6 +106,7 @@ export default function NodeInspector({
               type="button"
               variant="outline"
               size="sm"
+              className="rounded-full"
               onClick={() => onMoveUp(node.localId)}
             >
               <ArrowUp data-icon="inline-start" />
@@ -109,6 +116,7 @@ export default function NodeInspector({
               type="button"
               variant="outline"
               size="sm"
+              className="rounded-full"
               onClick={() => onMoveDown(node.localId)}
             >
               <ArrowDown data-icon="inline-start" />
@@ -118,6 +126,7 @@ export default function NodeInspector({
               type="button"
               variant="outline"
               size="sm"
+              className="rounded-full"
               onClick={() => onMakeParallel(node.localId)}
             >
               <Layers2 data-icon="inline-start" />
@@ -127,6 +136,7 @@ export default function NodeInspector({
               type="button"
               variant="outline"
               size="sm"
+              className="rounded-full"
               onClick={() => onSplitStage(node.localId)}
             >
               <Split data-icon="inline-start" />
@@ -138,14 +148,14 @@ export default function NodeInspector({
         <Separator />
 
         {node.locked ? (
-          <Button type="button" variant="outline" className="w-full" disabled>
+          <Button type="button" variant="outline" className="w-full rounded-full" disabled>
             不能删除
           </Button>
         ) : (
           <Button
             type="button"
             variant="destructive"
-            className="w-full"
+            className="w-full rounded-full"
             onClick={() => onRemove(node.localId)}
           >
             <Trash2 data-icon="inline-start" />

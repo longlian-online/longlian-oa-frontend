@@ -218,7 +218,7 @@ export default function WebhookFormDialog({
 
           <div className="flex flex-col gap-2">
             <Label>订阅事件</Label>
-            <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
+            <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/20 p-3.5">
               <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
                 <input
                   type="checkbox"

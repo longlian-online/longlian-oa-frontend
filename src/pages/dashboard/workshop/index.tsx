@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { ArrowDownUp, ChevronRight, History, Search, Workflow } from "lucide-react";
+import { ArrowDownUp, ChevronRight, History, Search, Workflow, X } from "lucide-react";
 
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { WORKSHOP_PAGE_SIZE as PAGE_SIZE, workshopListQuery } from "@/queries/workshop";
@@ -11,7 +11,6 @@ import PaginationBar from "@/components/PaginationBar";
 import { WorkshopProjectCard } from "@/components/Workshop";
 import { MyTaskColumn } from "@/components/Workshop/MyTaskColumn";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useProjectTypes } from "@/hooks/useProjectTypes";
 import { useWorkshopPosition } from "@/hooks/useWorkshopPosition";
@@ -66,9 +65,22 @@ export default function WorkshopPage() {
   const projects = listQuery.data?.list ?? [];
   const total = listQuery.data?.total ?? 0;
   const loading = listQuery.isLoading;
+  const hasFilters = Boolean(keyword || selectedType !== "all" || isMyCreated);
 
   function handleSearch(): void {
     updateView({ keyword: searchText.trim(), page: 1 });
+  }
+
+  function handleClearSearch(): void {
+    setSearchText("");
+    if (keyword) {
+      updateView({ keyword: null, page: 1 });
+    }
+  }
+
+  function handleResetFilters(): void {
+    setSearchText("");
+    updateView({ keyword: null, type: null, mine: null, page: 1 });
   }
 
   function handleOpenProject(project: WorkshopProjectInfoVO): void {
@@ -151,89 +163,53 @@ export default function WorkshopPage() {
       </section>
 
       <section className="flex min-w-0 flex-1 flex-col gap-3.5">
-        <div className="flex min-w-0 items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-foreground">企划</h2>
-          <Select
-            value={sortBy}
-            onValueChange={(value: string | null) => {
-              if (
-                value !== "RECENT_SUBMISSION" &&
-                value !== "CREATED_DESC" &&
-                value !== "CREATED_ASC"
-              )
-                return;
-              updateView({ sort: value, page: 1 });
-            }}
+        <h2 className="text-base font-semibold text-foreground">企划</h2>
+        <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card/80 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.03)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none">
+          <div
+            role="group"
+            aria-label="企划类型筛选"
+            className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            <SelectTrigger
-              aria-label="企划排序"
-              className="h-9 w-36 shrink-0 rounded-full border-0 bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 dark:bg-transparent"
-            >
-              <ArrowDownUp className="mr-1.5 h-3.5 w-3.5" />
-              <SelectValue>{SORT_LABELS[sortBy]}</SelectValue>
-            </SelectTrigger>
-            <FilterSelectContent>
-              {Object.entries(SORT_LABELS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </FilterSelectContent>
-          </Select>
-        </div>
-        <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <div className="min-w-0 flex-1">
-              <div
-                role="group"
-                aria-label="企划类型筛选"
-                className="flex min-w-0 items-center gap-1.5 overflow-x-auto py-1"
-              >
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className={
-                    selectedType === "all"
-                      ? "h-8 shrink-0 rounded-full bg-accent-soft px-3.5 font-medium whitespace-nowrap text-accent-soft-foreground hover:bg-accent-soft"
-                      : "h-8 shrink-0 rounded-full px-3.5 whitespace-nowrap text-muted-foreground hover:text-foreground"
-                  }
-                  aria-pressed={selectedType === "all"}
-                  onClick={() => {
-                    updateView({ type: null, page: 1 });
-                  }}
-                >
-                  所有类型
-                </Button>
-                {projectTypes.map((type) => (
-                  <Button
-                    key={type.id}
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className={
-                      selectedType === type.name
-                        ? "h-8 shrink-0 rounded-full bg-accent-soft px-3.5 font-medium whitespace-nowrap text-accent-soft-foreground hover:bg-accent-soft"
-                        : "h-8 shrink-0 rounded-full px-3.5 whitespace-nowrap text-muted-foreground hover:text-foreground"
-                    }
-                    aria-pressed={selectedType === type.name}
-                    onClick={() => {
-                      updateView({ type: type.name, page: 1 });
-                    }}
-                  >
-                    {type.name}
-                  </Button>
-                ))}
-              </div>
-            </div>
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="sm"
+              className={
+                selectedType === "all"
+                  ? "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-accent-soft-border bg-accent-soft px-3 text-xs font-medium text-accent-soft-foreground transition-colors"
+                  : "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-transparent bg-transparent px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
+              }
+              aria-pressed={selectedType === "all"}
+              onClick={() => {
+                updateView({ type: null, page: 1 });
+              }}
+            >
+              所有类型
+            </button>
+            {projectTypes.map((type) => (
+              <button
+                key={type.id}
+                type="button"
+                className={
+                  selectedType === type.name
+                    ? "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-accent-soft-border bg-accent-soft px-3 text-xs font-medium text-accent-soft-foreground transition-colors"
+                    : "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-transparent bg-transparent px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
+                }
+                aria-pressed={selectedType === type.name}
+                onClick={() => {
+                  updateView({ type: type.name, page: 1 });
+                }}
+              >
+                {type.name}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+            <button
+              type="button"
               className={
                 isMyCreated
-                  ? "h-8 shrink-0 rounded-full bg-accent-soft px-3.5 font-medium whitespace-nowrap text-accent-soft-foreground hover:bg-accent-soft"
-                  : "h-8 shrink-0 rounded-full px-3.5 whitespace-nowrap text-muted-foreground hover:text-foreground"
+                  ? "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-accent-soft-border bg-accent-soft px-3 text-xs font-medium text-accent-soft-foreground transition-colors"
+                  : "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-transparent bg-transparent px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
               }
               aria-pressed={isMyCreated}
               onClick={() => {
@@ -241,32 +217,70 @@ export default function WorkshopPage() {
               }}
             >
               我负责的
-            </Button>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <div className="relative min-w-0 flex-1 sm:w-52 sm:flex-none lg:w-64">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
+            </button>
+            <div className="hidden h-4 w-px shrink-0 bg-border/80 sm:block" aria-hidden="true" />
+            <form
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                handleSearch();
+              }}
+              className="flex h-9 min-w-0 flex-1 items-center gap-1 rounded-full border border-border/80 bg-background/80 pl-3 pr-1 transition-colors focus-within:border-foreground/30 focus-within:bg-background hover:border-foreground/20 sm:w-56 sm:flex-none lg:w-64 dark:bg-background/60"
+            >
+              <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+              <input
+                type="text"
                 value={searchText}
                 onChange={(event) => setSearchText(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") handleSearch();
-                }}
                 placeholder="搜索企划"
                 aria-label="搜索企划"
-                className="h-9 rounded-full border-border/75 bg-card/70 pl-9 pr-3.5 text-sm transition-colors hover:border-border focus-visible:bg-card dark:bg-card/60"
+                className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-placeholder"
               />
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-9 shrink-0 rounded-full border-border/80 px-4"
-              onClick={handleSearch}
+              {(searchText || keyword) && (
+                <button
+                  type="button"
+                  aria-label="清空搜索"
+                  className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={handleClearSearch}
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+              <button
+                type="submit"
+                className="h-7 shrink-0 cursor-pointer rounded-full bg-transparent px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                搜索
+              </button>
+            </form>
+            <div className="hidden h-4 w-px shrink-0 bg-border/80 sm:block" aria-hidden="true" />
+            <Select
+              value={sortBy}
+              onValueChange={(value: string | null) => {
+                if (
+                  value !== "RECENT_SUBMISSION" &&
+                  value !== "CREATED_DESC" &&
+                  value !== "CREATED_ASC"
+                )
+                  return;
+                updateView({ sort: value, page: 1 });
+              }}
             >
-              搜索
-            </Button>
+              <SelectTrigger
+                aria-label="企划排序"
+                className="h-8.5 w-30 shrink-0 rounded-full border-0 bg-transparent px-2.5 text-xs text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 sm:w-32 dark:bg-transparent"
+              >
+                <ArrowDownUp className="mr-1.5 h-3.5 w-3.5" />
+                <SelectValue>{SORT_LABELS[sortBy]}</SelectValue>
+              </SelectTrigger>
+              <FilterSelectContent>
+                {Object.entries(SORT_LABELS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </FilterSelectContent>
+            </Select>
           </div>
         </div>
 
@@ -275,18 +289,33 @@ export default function WorkshopPage() {
         ) : projects.length === 0 ? (
           <EmptyState
             icon={<Workflow className="h-5 w-5 text-muted-foreground" />}
-            title={
-              keyword || selectedType !== "all" || isMyCreated
-                ? "没有符合筛选的企划"
-                : "还没有加入的企划"
-            }
+            title={hasFilters ? "没有符合筛选的企划" : "还没有加入的企划"}
             description={
-              keyword || selectedType !== "all" || isMyCreated
+              hasFilters
                 ? "换个类型或关键词，或关掉「我负责的」。"
                 : "在企划详情里加入后，这里会列出可以浏览的企划。"
             }
             action={
-              <Button onClick={() => void navigate("/dashboard/planning")}>去企划列表</Button>
+              hasFilters ? (
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Button variant="outline" className="rounded-full" onClick={handleResetFilters}>
+                    重置筛选
+                  </Button>
+                  <Button
+                    className="rounded-full"
+                    onClick={() => void navigate("/dashboard/planning")}
+                  >
+                    去企划列表
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  className="rounded-full"
+                  onClick={() => void navigate("/dashboard/planning")}
+                >
+                  去企划列表
+                </Button>
+              )
             }
           />
         ) : (

@@ -44,26 +44,36 @@ export function MyTaskColumn({
   const submittable = bucket === "SUBMITTABLE";
 
   return (
-    <section className="flex min-w-0 flex-col rounded-2xl border border-border/80 bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
-        <span className={cn("size-2 rounded-full", dotClassName)} aria-hidden />
-        {title}
+    <section className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+      <div className="mb-2 flex items-center justify-between gap-2 border-b border-border/70 pb-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <span className={cn("size-2 shrink-0 rounded-full", dotClassName)} aria-hidden />
+          {title}
+        </h3>
         {!loading && (
-          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-normal tabular-nums text-muted-foreground">
+          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
             {total}
           </span>
         )}
-      </h3>
+      </div>
 
-      <div className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col divide-y divide-border/50">
         {tasksQuery.isError && !tasksQuery.data ? (
-          <Button variant="ghost" size="sm" onClick={() => void tasksQuery.refetch()}>
-            加载失败，重试
-          </Button>
+          <div className="flex flex-col items-center justify-center gap-2 py-6 text-center">
+            <p className="text-xs text-muted-foreground">待办加载失败</p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 rounded-full px-3 text-xs"
+              onClick={() => void tasksQuery.refetch()}
+            >
+              重新加载
+            </Button>
+          </div>
         ) : loading ? (
-          <p className="py-6 text-center text-xs text-muted-foreground">加载中...</p>
+          <p className="py-8 text-center text-xs text-muted-foreground">加载中...</p>
         ) : tasks.length === 0 ? (
-          <p className="px-1.5 py-6 text-center text-xs leading-5 text-muted-foreground">
+          <p className="px-2 py-8 text-center text-xs leading-5 text-muted-foreground">
             {submittable
               ? "没有可提交的任务。前置阶段完成后，接取的任务会出现在这里。"
               : "没有在等的任务。前置阶段还没完成时，会出现在这里。"}
@@ -71,12 +81,6 @@ export function MyTaskColumn({
         ) : (
           tasks.map((task) => {
             const action = submittable ? "去提交" : "看进度";
-            const slotLabel = formatSlotLabel({
-              name: task.nodeName,
-              slotIndex: task.slotIndex,
-              slotTotal: task.slotTotal,
-              serialStep: task.serialStep,
-            });
             const titleText = formatTaskTitle(task.itemTitle, {
               name: task.nodeName,
               slotIndex: task.slotIndex,
@@ -92,12 +96,21 @@ export function MyTaskColumn({
                 })}`
               : "等待中";
             const claimedAt = formatClaimedAt(task.claimedAt);
+            const projectName = task.projectName?.trim() ?? "";
+            const accessibleLabel = [
+              titleText,
+              !submittable ? waitingText : "",
+              projectName,
+              action,
+            ]
+              .filter(Boolean)
+              .join("，");
             return (
               <button
                 key={task.instanceId}
                 type="button"
-                className="group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl border-b border-border/50 px-2.5 py-2.5 text-left transition-colors last:border-b-0 hover:bg-muted/70"
-                aria-label={`${titleText}，${task.projectName}，${action}`}
+                className="group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-xl px-2.5 py-2.5 text-left transition-colors duration-150 hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                aria-label={accessibleLabel}
                 onClick={() => {
                   const params = new URLSearchParams({
                     taskInstanceId: task.instanceId,
@@ -111,24 +124,32 @@ export function MyTaskColumn({
                 }}
               >
                 <span className="min-w-0 truncate text-sm font-medium text-foreground">
-                  {slotLabel}
+                  {titleText}
                 </span>
-                <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground group-hover:text-foreground">
+                <span
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-0.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
+                    submittable
+                      ? "text-foreground/80 group-hover:text-foreground"
+                      : "text-muted-foreground group-hover:text-foreground",
+                  )}
+                >
                   {action}
-                  <ChevronRight className="size-3.5 shrink-0" />
+                  <ChevronRight className="size-3.5 shrink-0 transition-transform duration-150 motion-safe:group-hover:translate-x-0.5" />
                 </span>
-                <span className="col-span-2 flex h-5 min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                <span className="col-span-2 flex min-h-5 min-w-0 items-center gap-2 text-xs text-muted-foreground">
                   {!submittable && (
-                    <span className="inline-flex h-5 max-w-[45%] shrink items-center truncate font-medium leading-none text-status-warning">
+                    <span className="inline-flex h-5 max-w-[55%] shrink-0 items-center truncate rounded-full bg-status-warning-soft px-2 text-[11px] font-medium leading-none text-status-warning">
                       {waitingText}
                     </span>
                   )}
-                  <span className="min-w-0 truncate">
-                    {task.itemTitle}
-                    <span aria-hidden> · </span>
-                    {task.projectName}
-                    {claimedAt ? <span className="tabular-nums"> · {claimedAt}</span> : null}
-                  </span>
+                  {(projectName || claimedAt) && (
+                    <span className="min-w-0 truncate">
+                      {projectName}
+                      {projectName && claimedAt ? <span aria-hidden> · </span> : null}
+                      {claimedAt ? <span className="tabular-nums">{claimedAt}</span> : null}
+                    </span>
+                  )}
                 </span>
               </button>
             );
@@ -137,7 +158,7 @@ export function MyTaskColumn({
       </div>
 
       {total > PAGE_SIZE && (
-        <div className="mt-2 flex items-center justify-end gap-1 border-t pt-2 text-xs text-muted-foreground">
+        <div className="mt-2 flex items-center justify-end gap-1 border-t border-border/70 pt-2.5 text-xs text-muted-foreground">
           <span className="mr-auto tabular-nums">
             {start}–{end} / {total}
           </span>

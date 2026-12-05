@@ -29,11 +29,13 @@ vi.mock("@/components/WorkflowEditor/WorkflowCanvas", () => ({
 let root: Root;
 let container: HTMLDivElement;
 const calls: { method: string; path: string; body: string }[] = [];
+let templateOptionsOverride: unknown[] | null = null;
 
 beforeEach((): void => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   saveSession({ token: "token", userId: "1", defaultOrgId: "11" });
   calls.length = 0;
+  templateOptionsOverride = null;
   vi.stubGlobal("fetch", async (input: string, init?: RequestInit): Promise<Response> => {
     const path = new URL(input, "http://localhost").pathname;
     const body = typeof init?.body === "string" ? init.body : "";
@@ -42,28 +44,30 @@ beforeEach((): void => {
       return json({ id: "21", title: "示例企划", isCreator: true, canManage: true });
     }
     if (path === "/app/task-template/options") {
-      return json([
-        {
-          id: "7",
-          name: "漫画汉化",
-          nodes: [
-            {
-              baseTaskId: "1",
-              baseTaskName: "翻译",
-              baseTaskStatus: "ENABLED",
-              sort: 1,
-              parallelSort: 1,
-            },
-            {
-              baseTaskId: "2",
-              baseTaskName: "校对",
-              baseTaskStatus: "ENABLED",
-              sort: 2,
-              parallelSort: 1,
-            },
-          ],
-        },
-      ]);
+      return json(
+        templateOptionsOverride ?? [
+          {
+            id: "7",
+            name: "漫画汉化",
+            nodes: [
+              {
+                baseTaskId: "1",
+                baseTaskName: "翻译",
+                baseTaskStatus: "ENABLED",
+                sort: 1,
+                parallelSort: 1,
+              },
+              {
+                baseTaskId: "2",
+                baseTaskName: "校对",
+                baseTaskStatus: "ENABLED",
+                sort: 2,
+                parallelSort: 1,
+              },
+            ],
+          },
+        ],
+      );
     }
     if (path === "/app/task/base/options") {
       return json([
@@ -235,3 +239,80 @@ test.each([undefined, "/dashboard/planning/21?status=ALL&page=3"])(
     });
   },
 );
+
+test("选择模板前可预览并行阶段与停用节点，选中后展示内联流程结构预览且不调用管理端接口", async (): Promise<void> => {
+  templateOptionsOverride = [
+    {
+      id: "8",
+      name: "双人翻译流",
+      nodes: [
+        {
+          baseTaskId: "1",
+          baseTaskName: "翻译",
+          baseTaskStatus: "ENABLED",
+          sort: 1,
+          parallelSort: 1,
+        },
+        {
+          baseTaskId: "1",
+          baseTaskName: "翻译",
+          baseTaskStatus: "ENABLED",
+          sort: 1,
+          parallelSort: 2,
+        },
+        {
+          baseTaskId: "9",
+          baseTaskName: "旧校对",
+          baseTaskStatus: "DISABLED",
+          sort: 2,
+          parallelSort: 1,
+        },
+      ],
+    },
+    {
+      id: "9",
+      name: "空模板",
+      nodes: [],
+    },
+  ];
+  await mount();
+
+  expect(container.textContent).toContain("双人翻译流");
+  expect(container.textContent).toContain("2 阶段 · 3 节点");
+  expect(container.textContent).toContain("并行 2");
+  expect(container.textContent).toContain("翻译 · 1/2");
+  expect(container.textContent).toContain("翻译 · 2/2");
+  expect(container.textContent).toContain("含停用任务");
+  expect(container.textContent).toContain("该模板暂未配置流程节点");
+
+  const card = [...container.querySelectorAll("button")].find((entry) =>
+    entry.textContent?.includes("双人翻译流"),
+  );
+  if (!card) throw new Error("缺少模板预览卡片");
+  await act(async () => card.click());
+
+  await waitFor(() => {
+    const preview = container.querySelector('[aria-label="流程结构预览"]');
+    expect(preview).not.toBeNull();
+    expect(preview?.textContent).toContain("2 阶段 · 3 个任务节点");
+    expect(preview?.textContent).toContain("翻译 · 1/2");
+    expect(preview?.textContent).toContain("翻译 · 2/2");
+    expect(preview?.textContent).toContain("旧校对");
+    expect(preview?.textContent).toContain("已停用");
+    expect(preview?.textContent).toContain("包含已停用原子任务，仍可正常创建");
+  });
+
+  const collapseBtn = button("收起预览");
+  expect(collapseBtn.getAttribute("aria-expanded")).toBe("true");
+  await act(async () => collapseBtn.click());
+  expect(button("展开预览").getAttribute("aria-expanded")).toBe("false");
+  expect(container.querySelector('[aria-label="流程结构预览"]')?.textContent).not.toContain(
+    "翻译 · 1/2",
+  );
+  await act(async () => button("展开预览").click());
+  expect(container.querySelector('[aria-label="流程结构预览"]')?.textContent).toContain(
+    "翻译 · 1/2",
+  );
+
+  expect(calls.some((call) => call.path.includes("/orgadmin"))).toBe(false);
+});

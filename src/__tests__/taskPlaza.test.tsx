@@ -213,7 +213,9 @@ test("URL 直达恢复所有筛选及独立任务页码，不发送默认列表�
   await expandGroup("22");
   expect(visibleTaskNames("21")).toEqual(["21任务12"]);
   expect(visibleTaskNames("22")).toEqual(["22任务6"]);
-  expect(container.querySelector<HTMLInputElement>("input")?.value).toBe("百合");
+  expect(
+    container.querySelector<HTMLInputElement>('input[placeholder="搜索任务或企划..."]')?.value,
+  ).toBe("百合");
   for (const request of requests.filter((url) => url.pathname.endsWith("/plaza"))) {
     expect(Object.fromEntries(request.searchParams)).toMatchObject({
       keyword: "百合",

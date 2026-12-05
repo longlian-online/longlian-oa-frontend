@@ -143,14 +143,10 @@ function OrganizationInvitesContent(): React.JSX.Element {
   }
 
   return (
-    <ListPageLayout className="gap-4">
+    <ListPageLayout className="gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-foreground">邀请码</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">邀请码</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => handleCreateOpenChange(true)}>
-            <Ticket className="size-4" />
-            生成邀请码
-          </Button>
           <Select
             value={status || "ALL"}
             onValueChange={(value) => {
@@ -169,6 +165,10 @@ function OrganizationInvitesContent(): React.JSX.Element {
               <SelectItem value="USED">已用尽</SelectItem>
             </FilterSelectContent>
           </Select>
+          <Button onClick={() => handleCreateOpenChange(true)}>
+            <Ticket className="size-4" />
+            生成邀请码
+          </Button>
         </div>
       </div>
 
@@ -245,38 +245,59 @@ function OrganizationInvitesContent(): React.JSX.Element {
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border bg-card">
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>邀请码</TableHead>
-                  <TableHead>使用情况</TableHead>
-                  <TableHead>到期时间</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>创建时间</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                <TableRow className="bg-muted/35 hover:bg-muted/35">
+                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                    邀请码
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    使用情况
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    到期时间
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    创建时间
+                  </TableHead>
+                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                    操作
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {invites.map((invite) => (
-                  <TableRow key={invite.id}>
-                    <TableCell>
-                      <code className="font-semibold tracking-widest">{invite.inviteCode}</code>
+                  <TableRow key={invite.id} className="hover:bg-muted/25">
+                    <TableCell className="py-3.5 pl-5">
+                      <code className="rounded-md bg-muted/60 px-2 py-0.5 font-mono font-semibold tracking-widest text-foreground tabular-nums">
+                        {invite.inviteCode}
+                      </code>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{usageLabel(invite)}</TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="py-3.5 text-muted-foreground tabular-nums">
+                      {usageLabel(invite)}
+                    </TableCell>
+                    <TableCell className="py-3.5 text-muted-foreground tabular-nums">
                       {formatDate(invite.expiredAt)}
                     </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">
+                    <TableCell className="py-3.5">
+                      <Badge
+                        variant="outline"
+                        className={
+                          invite.status === "USED"
+                            ? "border-border bg-muted/70 text-muted-foreground"
+                            : "border-status-success/20 bg-status-success-soft text-status-success"
+                        }
+                      >
                         {invite.status === "USED" ? "已用尽" : "待使用"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="py-3.5 text-muted-foreground tabular-nums">
                       {formatDate(invite.createdAt)}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    <TableCell className="py-3.5 pr-5 text-right">
+                      <div className="flex justify-end gap-1.5">
                         <Button
                           type="button"
                           size="sm"
@@ -291,8 +312,8 @@ function OrganizationInvitesContent(): React.JSX.Element {
                           <Button
                             type="button"
                             size="sm"
-                            variant="outline"
-                            className="text-destructive hover:text-destructive"
+                            variant="ghost"
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                             disabled={revokeMutation.isPending}
                             onClick={() => void handleRevoke(invite)}
                           >

@@ -93,7 +93,10 @@ function WorkflowParallelBadge({ count }: { count: number }) {
   }
 
   return (
-    <span className="absolute -right-1.5 -bottom-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none tabular-nums text-primary-foreground ring-2 ring-card">
+    <span
+      title={`并行 ${count} 个任务`}
+      className="absolute -right-1.5 -bottom-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none tabular-nums text-primary-foreground ring-2 ring-card"
+    >
       +{count - 1}
     </span>
   );
@@ -170,6 +173,7 @@ export function WorkflowTemplateCard({
   disabling = false,
 }: WorkflowTemplateCardProps) {
   const taskCount = template.taskCount || template.nodes.length;
+  const stageCount = getStages(template.nodes).length;
   const isDisabled = status === "DISABLED";
   const handleStatusChange = onStatusChange ?? onDisable;
 
@@ -198,8 +202,10 @@ export function WorkflowTemplateCard({
         <WorkflowDiagram nodes={template.nodes} />
       </div>
 
-      <div className="flex items-center justify-between text-xs leading-[18px]">
-        <div className="tabular-nums text-muted-foreground">任务数：{taskCount}</div>
+      <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-xs leading-[18px]">
+        <div className="tabular-nums text-muted-foreground">
+          {stageCount > 0 ? `${stageCount} 阶段 · ` : ""}任务数：{taskCount}
+        </div>
         <div className="flex items-center gap-1">
           {handleStatusChange && (
             <Button

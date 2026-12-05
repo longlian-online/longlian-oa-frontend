@@ -21,16 +21,18 @@ export default function EmptyState({
   return (
     <div
       className={cn(
-        "flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed bg-muted/20 px-6 py-10 text-center",
+        "flex min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/50 px-6 py-12 text-center",
         className,
       )}
     >
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-background ring-1 ring-border">
-        {icon ?? <Inbox className="h-5 w-5 text-muted-foreground" />}
+      <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-muted/60 text-muted-foreground ring-1 ring-border">
+        {icon ?? <Inbox aria-hidden="true" className="size-5 text-muted-foreground" />}
       </div>
-      <h3 className="text-sm font-medium text-foreground">{title}</h3>
-      <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
-      {action && <div className="mt-4">{action}</div>}
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      {description ? (
+        <p className="mt-1.5 max-w-sm text-[13px] leading-5 text-muted-foreground">{description}</p>
+      ) : null}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }

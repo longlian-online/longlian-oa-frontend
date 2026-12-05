@@ -206,10 +206,10 @@ export default function AccountSettingsPage(): ReactElement {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold text-foreground">账号与安全</h1>
+    <div className="flex flex-col gap-5">
+      <h1 className="text-xl font-semibold tracking-tight text-foreground">账号与安全</h1>
 
-      <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
+      <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
         <div className="flex items-start gap-4">
           <input
             ref={avatarInputRef}
@@ -218,13 +218,13 @@ export default function AccountSettingsPage(): ReactElement {
             accept={STATIC_IMAGE_ACCEPT_ATTR}
             onChange={handleAvatarChange}
           />
-          <Avatar size="lg" className="size-14">
+          <Avatar size="lg" className="size-14 ring-1 ring-border">
             <AvatarImage src={user.avatarUrl} alt="" />
             <AvatarFallback>
               <UserRound className="size-6" />
             </AvatarFallback>
           </Avatar>
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             {editingNickname ? (
               <div className="flex flex-col gap-3">
                 <Input
@@ -265,7 +265,7 @@ export default function AccountSettingsPage(): ReactElement {
               </div>
             ) : (
               <div className="flex items-center justify-between gap-3">
-                <span className="truncate text-base font-medium">
+                <span className="truncate text-base font-medium text-foreground">
                   {user.nickname?.trim() || "未设置昵称"}
                 </span>
                 <Button size="sm" variant="outline" onClick={handleStartNickname}>
@@ -291,7 +291,7 @@ export default function AccountSettingsPage(): ReactElement {
               type="button"
               size="sm"
               variant="outline"
-              className="w-fit"
+              className="mt-1 w-fit"
               disabled={isUploadingAvatar || updateProfile.isPending}
               onClick={() => avatarInputRef.current?.click()}
             >
@@ -300,7 +300,7 @@ export default function AccountSettingsPage(): ReactElement {
           </div>
         </div>
         {!emailBound && bindingEmail ? (
-          <div className="flex flex-col gap-3 rounded-lg bg-muted/40 p-3">
+          <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-muted/35 p-4">
             <div className="space-y-2">
               <Label htmlFor="bind-email">邮箱</Label>
               <Input
@@ -361,11 +361,11 @@ export default function AccountSettingsPage(): ReactElement {
         ) : null}
       </section>
 
-      <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
+      <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-medium">修改密码</h2>
+          <h2 className="text-base font-medium text-foreground">修改密码</h2>
           {editingPassword ? null : (
-            <Button variant="outline" onClick={() => setEditingPassword(true)}>
+            <Button size="sm" variant="outline" onClick={() => setEditingPassword(true)}>
               修改
             </Button>
           )}

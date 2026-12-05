@@ -107,3 +107,12 @@ test("从历史任务进入任务详情时面包屑保留历史任务返回路�
   expect(links).toContain("/dashboard/workshop/submissions?keyword=test&page=2");
   expect(links).toContain("/dashboard/workshop?submitPage=2");
 });
+
+test.each([
+  ["/dashboard/org-admin/invites", "邀请码"],
+  ["/dashboard/org-admin/webhooks", "Webhook"],
+])("组织管理页 %s 面包屑展示 %s", (pathname, expectedLabel) => {
+  render(pathname, {});
+  expect(container.textContent).toContain("组织管理");
+  expect(container.textContent).toContain(expectedLabel);
+});

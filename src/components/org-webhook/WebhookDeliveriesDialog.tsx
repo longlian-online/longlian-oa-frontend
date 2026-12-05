@@ -37,15 +37,27 @@ import {
 
 const PAGE_SIZE = 10;
 
-const DELIVERY_STATUS_META: Record<
-  WebhookDeliveryStatus,
-  { label: string; variant: "default" | "secondary" | "destructive" | "outline" }
-> = {
-  PENDING: { label: "待投递", variant: "secondary" },
-  PROCESSING: { label: "投递中", variant: "secondary" },
-  SENT: { label: "已投递", variant: "default" },
-  FAILED: { label: "投递失败", variant: "destructive" },
-  SKIPPED: { label: "已跳过", variant: "outline" },
+const DELIVERY_STATUS_META: Record<WebhookDeliveryStatus, { label: string; badgeClass: string }> = {
+  PENDING: {
+    label: "待投递",
+    badgeClass: "border-status-warning/25 bg-status-warning-soft text-status-warning",
+  },
+  PROCESSING: {
+    label: "投递中",
+    badgeClass: "border-status-info/25 bg-status-info-soft text-status-info",
+  },
+  SENT: {
+    label: "已投递",
+    badgeClass: "border-status-success/20 bg-status-success-soft text-status-success",
+  },
+  FAILED: {
+    label: "投递失败",
+    badgeClass: "border-status-danger/25 bg-status-danger-soft text-status-danger",
+  },
+  SKIPPED: {
+    label: "已跳过",
+    badgeClass: "border-border bg-muted/70 text-muted-foreground",
+  },
 };
 
 const ALL_EVENT_OPTIONS = WEBHOOK_EVENT_GROUPS.flatMap((group) => group.options);
@@ -127,7 +139,9 @@ export default function WebhookDeliveriesDialog({
             }}
           >
             <SelectTrigger className="w-36" aria-label="按投递状态筛选">
-              <SelectValue placeholder="全部状态" />
+              <SelectValue>
+                {statusFilter === "ALL" ? "全部状态" : DELIVERY_STATUS_META[statusFilter].label}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">全部状态</SelectItem>
@@ -148,7 +162,11 @@ export default function WebhookDeliveriesDialog({
             }}
           >
             <SelectTrigger className="w-52" aria-label="按事件类型筛选">
-              <SelectValue placeholder="全部事件" />
+              <SelectValue>
+                {eventFilter === "ALL"
+                  ? "全部事件"
+                  : (WEBHOOK_ALL_EVENT_LABELS[eventFilter] ?? eventFilter)}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">全部事件</SelectItem>
@@ -184,17 +202,21 @@ export default function WebhookDeliveriesDialog({
         ) : rows.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">暂无投递记录</p>
         ) : (
-          <div className="max-h-[60vh] overflow-auto rounded-xl border bg-card">
+          <div className="max-h-[60vh] overflow-auto rounded-2xl border border-border bg-card">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>时间</TableHead>
-                  <TableHead>事件</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>HTTP</TableHead>
-                  <TableHead>耗时</TableHead>
-                  <TableHead>次数</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                <TableRow className="bg-muted/35 hover:bg-muted/35">
+                  <TableHead className="pl-4 text-xs font-medium text-muted-foreground">
+                    时间
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">事件</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">HTTP</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">耗时</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">次数</TableHead>
+                  <TableHead className="pr-4 text-right text-xs font-medium text-muted-foreground">
+                    操作
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -204,29 +226,35 @@ export default function WebhookDeliveriesDialog({
                   const canReplay = delivery.status === "FAILED" || delivery.status === "SKIPPED";
                   return (
                     <Fragment key={delivery.id}>
-                      <TableRow>
-                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                      <TableRow className="hover:bg-muted/25">
+                        <TableCell className="py-3 pl-4 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                           {formatDate(delivery.createdAt)}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="py-3">
                           <div className="flex flex-col">
-                            <span className="text-sm font-medium">
+                            <span className="text-sm font-medium text-foreground">
                               {WEBHOOK_ALL_EVENT_LABELS[delivery.eventType] ?? delivery.eventType}
                             </span>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="font-mono text-xs text-muted-foreground">
                               {delivery.eventId}
                             </span>
                           </div>
                         </TableCell>
-                        <TableCell>
-                          <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+                        <TableCell className="py-3">
+                          <Badge variant="outline" className={statusMeta.badgeClass}>
+                            {statusMeta.label}
+                          </Badge>
                         </TableCell>
-                        <TableCell className="text-xs">{delivery.httpStatus ?? "-"}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
+                        <TableCell className="py-3 text-xs tabular-nums">
+                          {delivery.httpStatus ?? "-"}
+                        </TableCell>
+                        <TableCell className="py-3 text-xs text-muted-foreground tabular-nums">
                           {delivery.durationMs !== null ? `${delivery.durationMs} ms` : "-"}
                         </TableCell>
-                        <TableCell className="text-xs">{delivery.attemptCount}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="py-3 text-xs tabular-nums">
+                          {delivery.attemptCount}
+                        </TableCell>
+                        <TableCell className="py-3 pr-4 text-right">
                           <div className="flex justify-end gap-1">
                             <Button
                               variant="ghost"

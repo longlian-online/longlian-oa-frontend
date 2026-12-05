@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps, type ComponentType } from "react";
 import { Edit3, Loader2, Plus, Trash2 } from "lucide-react";
 
 import {
@@ -61,6 +61,10 @@ import type {
 } from "@/types/organizationAdmin";
 import type { ProjectMetadataTagColor } from "@/lib/projectMetadata";
 
+const ClearableKeywordSearch: ComponentType<
+  ComponentProps<typeof KeywordSearch> & { onClear?: () => void }
+> = KeywordSearch;
+
 function OrganizationPresetTagsContent() {
   const confirm = useConfirm();
   const [{ keyword }, update] = useListQueryState({ keyword: "" });
@@ -95,6 +99,11 @@ function OrganizationPresetTagsContent() {
 
   function handleSearch(): void {
     update({ keyword: searchText.trim() });
+  }
+
+  function handleClearSearch(): void {
+    setSearchText("");
+    update({ keyword: "" });
   }
 
   function openCreateDialog(): void {
@@ -161,15 +170,16 @@ function OrganizationPresetTagsContent() {
   }
 
   return (
-    <ListPageLayout className="gap-4">
+    <ListPageLayout className="gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-semibold text-foreground">标签</h1>
-        <div className="flex flex-wrap gap-2">
-          <KeywordSearch
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">标签</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <ClearableKeywordSearch
             value={searchText}
             placeholder="搜索标签名"
             onChange={setSearchText}
             onSearch={handleSearch}
+            onClear={handleClearSearch}
           />
           <Button type="button" onClick={openCreateDialog}>
             <Plus className="size-4" />
@@ -179,7 +189,7 @@ function OrganizationPresetTagsContent() {
       </div>
 
       {listQuery.isError && !listQuery.data ? (
-        <Button variant="outline" onClick={() => void listQuery.refetch()}>
+        <Button variant="outline" className="w-fit" onClick={() => void listQuery.refetch()}>
           加载失败，重试
         </Button>
       ) : loading ? (
@@ -199,21 +209,27 @@ function OrganizationPresetTagsContent() {
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border bg-card">
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>标签名</TableHead>
-                  <TableHead>优先级</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                <TableRow className="bg-muted/35 hover:bg-muted/35">
+                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                    标签名
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    优先级
+                  </TableHead>
+                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                    操作
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {tags.map((tag) => {
                   const isMutating = mutatingId === tag.id;
                   return (
-                    <TableRow key={tag.id}>
-                      <TableCell>
+                    <TableRow key={tag.id} className="hover:bg-muted/25">
+                      <TableCell className="py-3.5 pl-5">
                         <ProjectMetadataTag
                           tag={{
                             key: tag.name,
@@ -222,8 +238,10 @@ function OrganizationPresetTagsContent() {
                           }}
                         />
                       </TableCell>
-                      <TableCell>{tag.priority}</TableCell>
-                      <TableCell>
+                      <TableCell className="py-3.5 text-muted-foreground tabular-nums">
+                        {tag.priority}
+                      </TableCell>
+                      <TableCell className="py-3.5 pr-5">
                         <div className="flex justify-end gap-1">
                           <Button
                             type="button"

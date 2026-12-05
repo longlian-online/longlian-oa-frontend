@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps, type ComponentType } from "react";
 import { Check, Clock3, Loader2, UserRound, X } from "lucide-react";
 
 import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
@@ -39,6 +39,10 @@ import {
 } from "@/queries/organizationAdmin";
 import type { JoinApplicationReviewDTO, JoinApplicationVO } from "@/types/organizationAdmin";
 
+const ClearableKeywordSearch: ComponentType<
+  ComponentProps<typeof KeywordSearch> & { onClear?: () => void }
+> = KeywordSearch;
+
 function applicationName(application: JoinApplicationVO): string {
   return application.nickname || application.username || application.userId;
 }
@@ -70,6 +74,11 @@ function OrganizationApplicationsContent() {
     update({ keyword: searchText.trim() });
   }
 
+  function handleClearSearch(): void {
+    setSearchText("");
+    update({ keyword: "" });
+  }
+
   function openReview(application: JoinApplicationVO, action: ReviewAction): void {
     setReviewing(application);
     setReviewAction(action);
@@ -94,23 +103,22 @@ function OrganizationApplicationsContent() {
   }
 
   return (
-    <ListPageLayout className="gap-4">
+    <ListPageLayout className="gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-foreground">入组申请</h1>
-        </div>
-        <div className="flex gap-2">
-          <KeywordSearch
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">入组申请</h1>
+        <div className="flex items-center gap-2">
+          <ClearableKeywordSearch
             value={searchText}
             placeholder="搜索申请人"
             onChange={setSearchText}
             onSearch={handleSearch}
+            onClear={handleClearSearch}
           />
         </div>
       </div>
 
       {listQuery.isError && !listQuery.data ? (
-        <Button variant="outline" onClick={() => void listQuery.refetch()}>
+        <Button variant="outline" className="w-fit" onClick={() => void listQuery.refetch()}>
           加载失败，重试
         </Button>
       ) : loading ? (
@@ -123,30 +131,36 @@ function OrganizationApplicationsContent() {
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border bg-card">
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>申请人</TableHead>
-                  <TableHead>申请时间</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                <TableRow className="bg-muted/35 hover:bg-muted/35">
+                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                    申请人
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    申请时间
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
+                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                    操作
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {applications.map((application) => (
-                  <TableRow key={application.id}>
-                    <TableCell>
+                  <TableRow key={application.id} className="hover:bg-muted/25">
+                    <TableCell className="py-3.5 pl-5">
                       <div className="flex items-center gap-3">
                         {application.avatarUrl ? (
                           <RemoteImage
                             src={application.avatarUrl}
                             alt=""
-                            className="size-6 rounded-full"
+                            className="size-7 rounded-full ring-1 ring-border"
                             fallback={<UserRound className="size-4" />}
                           />
                         ) : (
-                          <div className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                          <div className="flex size-7 items-center justify-center rounded-full bg-muted text-muted-foreground">
                             <UserRound className="size-4" />
                           </div>
                         )}
@@ -160,14 +174,19 @@ function OrganizationApplicationsContent() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="py-3.5 text-muted-foreground tabular-nums">
                       {formatDate(application.appliedAt)}
                     </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">待审核</Badge>
+                    <TableCell className="py-3.5">
+                      <Badge
+                        variant="outline"
+                        className="border-status-warning/25 bg-status-warning-soft text-status-warning"
+                      >
+                        待审核
+                      </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    <TableCell className="py-3.5 pr-5 text-right">
+                      <div className="flex justify-end gap-1.5">
                         <Button
                           type="button"
                           size="sm"
@@ -181,7 +200,7 @@ function OrganizationApplicationsContent() {
                           type="button"
                           size="sm"
                           variant="ghost"
-                          className="text-destructive hover:text-destructive"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                           onClick={() => openReview(application, "REJECTED")}
                         >
                           <X className="size-4" />

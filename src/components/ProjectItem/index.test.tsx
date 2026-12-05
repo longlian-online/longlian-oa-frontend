@@ -27,6 +27,7 @@ interface ListedItem {
   id: string;
   title: string;
   hasSubmissionRecord: boolean;
+  status?: "IN_PROGRESS" | "COMPLETED";
 }
 
 let root: Root;
@@ -68,20 +69,25 @@ beforeEach((): void => {
         creates += 1;
         return response.promise;
       }
+      const statusParam = new URL(input, "http://localhost").searchParams.get("status") ?? "";
+      const filtered = listed.filter((item) => {
+        const itemStatus = item.status ?? "IN_PROGRESS";
+        return !statusParam || itemStatus === statusParam;
+      });
       return new Response(
         JSON.stringify({
           code: 0,
           data: {
-            list: listed.map((item) => ({
+            list: filtered.map((item) => ({
               id: item.id,
               title: item.title,
               createdAt: "2026-10-01 00:00:00",
               updatedAt: "2026-10-01 00:00:00",
-              progressPercent: 0,
+              progressPercent: item.status === "COMPLETED" ? 100 : 0,
               hasSubmissionRecord: item.hasSubmissionRecord,
               nodes: [],
             })),
-            total: listed.length,
+            total: filtered.length,
           },
         }),
       );
@@ -224,4 +230,50 @@ test("非负责人不显示项目删除", async (): Promise<void> => {
   await mount(false);
   expect(labeled("删除项目：第一话")).toBeUndefined();
   expect(labeled("删除项目：第二话")).toBeUndefined();
+});
+
+test("已有项目且进度 100% 时，进行中空态明确提示并可一键切换查看已完成或全部", async (): Promise<void> => {
+  listed = [{ id: "41", title: "最终话", hasSubmissionRecord: true, status: "COMPLETED" }];
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ConfirmDialogProvider>
+            <ProjectItemSection projectId="21" isCreator hasItems progressPercent={100} />
+            <LocationProbe />
+          </ConfirmDialogProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  });
+  await waitFor(() => expect(container.textContent).toContain("进行中暂无项目"));
+  expect(container.textContent).toContain("当前企划的项目已全部推进完成");
+  expect(container.textContent).not.toContain("当前企划还没有创建项目");
+  expect(button("查看已完成", container)).toBeDefined();
+  expect(button("查看全部", container)).toBeDefined();
+
+  await act(async () => button("查看已完成", container).click());
+  await waitFor(() => expect(container.textContent).toContain("最终话"));
+});
+
+test("企划确实还没有项目时，进行中空态区分无项目并引导创建", async (): Promise<void> => {
+  listed = [];
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ConfirmDialogProvider>
+            <ProjectItemSection projectId="21" isCreator hasItems={false} progressPercent={0} />
+            <LocationProbe />
+          </ConfirmDialogProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  });
+  await waitFor(() => expect(container.textContent).toContain("当前企划还没有创建项目"));
+  expect(
+    Array.from(container.querySelectorAll("button")).some(
+      (candidate) => candidate.textContent?.trim() === "查看已完成",
+    ),
+  ).toBe(false);
 });

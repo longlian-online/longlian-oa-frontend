@@ -130,6 +130,14 @@
   html.dark {
     @apply antialiased;
   }
+  ::selection {
+    background-color: color-mix(in oklab, var(--primary) 16%, transparent);
+    color: var(--foreground);
+  }
+  input,
+  textarea {
+    caret-color: var(--primary);
+  }
 }
 
 /* 占位文字使用独立的中性灰，避免与已填写内容或辅助描述混淆。 */
@@ -144,6 +152,62 @@
   [data-slot="select-value"][data-placeholder] {
     color: var(--placeholder);
   }
+}
+
+/* 1B 大浮层表面统一：圆角 2xl + 发丝边框 + 浅色柔阴影（深色零投影） */
+[data-slot="dialog-content"],
+[data-slot="popover-content"] {
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.08);
+}
+
+.dark [data-slot="dialog-content"],
+.dark [data-slot="popover-content"] {
+  box-shadow: none;
+}
+
+/* 紧凑下拉列表：12px 容器 + 8px 选项同心嵌套（8px + 4px p-1 = 12px） */
+[data-slot="select-content"] {
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  --tw-ring-shadow: 0 0 #0000;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+}
+
+.dark [data-slot="select-content"] {
+  box-shadow: none;
+}
+
+[data-slot="select-item"] {
+  border-radius: 0.5rem;
+}
+
+[data-slot="dialog-content"] > [data-slot="dialog-footer"] {
+  border-bottom-left-radius: var(--radius-2xl);
+  border-bottom-right-radius: var(--radius-2xl);
+}
+
+/* 3B 独立操作按钮全局胶囊基线（排除日历格、全宽菜单行、显式矩形圆角及链接按钮） */
+[data-slot="button"]:not(.w-full.justify-start):not(.w-full.justify-between):not(
+    [class*="rounded-xl"]
+  ):not([class*="rounded-2xl"]):not([class*="rounded-none"]):not(.underline-offset-4):not(
+    [data-day]
+  ) {
+  border-radius: 9999px;
+}
+
+[data-slot="button"].px-2\.5:not(.w-full.justify-start):not(.w-full.justify-between):not(
+    [class*="rounded-xl"]
+  ):not([class*="rounded-2xl"]):not([class*="rounded-none"]):not(.underline-offset-4):not(
+    [data-day]
+  ) {
+  padding-inline: 0.875rem;
+}
+
+[data-slot="calendar"] [data-slot="button"],
+.rdp-root [data-slot="button"] {
+  border-radius: var(--cell-radius, var(--radius-md));
 }
 
 @keyframes motion-page-enter {

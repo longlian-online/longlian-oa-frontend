@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps, type ComponentType } from "react";
 import { Edit3, Loader2, Plus, Trash2 } from "lucide-react";
 
 import {
@@ -45,6 +45,10 @@ import type {
   OrganizationPresetFieldWriteDTO,
 } from "@/types/organizationAdmin";
 
+const ClearableKeywordSearch: ComponentType<
+  ComponentProps<typeof KeywordSearch> & { onClear?: () => void }
+> = KeywordSearch;
+
 function OrganizationPresetFieldsContent() {
   const confirm = useConfirm();
   const [{ keyword }, update] = useListQueryState({ keyword: "" });
@@ -76,6 +80,11 @@ function OrganizationPresetFieldsContent() {
 
   function handleSearch(): void {
     update({ keyword: searchText.trim() });
+  }
+
+  function handleClearSearch(): void {
+    setSearchText("");
+    update({ keyword: "" });
   }
 
   function openCreateDialog(): void {
@@ -129,15 +138,16 @@ function OrganizationPresetFieldsContent() {
   }
 
   return (
-    <ListPageLayout className="gap-4">
+    <ListPageLayout className="gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-semibold text-foreground">表单字段</h1>
-        <div className="flex flex-wrap gap-2">
-          <KeywordSearch
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">表单字段</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <ClearableKeywordSearch
             value={searchText}
             placeholder="搜索字段名"
             onChange={setSearchText}
             onSearch={handleSearch}
+            onClear={handleClearSearch}
           />
           <Button type="button" onClick={openCreateDialog}>
             <Plus className="size-4" />
@@ -167,29 +177,39 @@ function OrganizationPresetFieldsContent() {
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border bg-card">
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>字段名</TableHead>
-                  <TableHead>创建时间</TableHead>
-                  <TableHead>创建人</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                <TableRow className="bg-muted/35 hover:bg-muted/35">
+                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                    字段名
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    创建时间
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    创建人
+                  </TableHead>
+                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                    操作
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {fields.map((field) => {
                   const isMutating = mutatingId === field.id;
                   return (
-                    <TableRow key={field.id}>
-                      <TableCell className="font-medium text-foreground">{field.name}</TableCell>
-                      <TableCell className="text-muted-foreground">
+                    <TableRow key={field.id} className="hover:bg-muted/25">
+                      <TableCell className="py-3.5 pl-5 font-medium text-foreground">
+                        {field.name}
+                      </TableCell>
+                      <TableCell className="py-3.5 text-muted-foreground tabular-nums">
                         {formatDate(field.createdAt)}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell className="py-3.5 text-muted-foreground">
                         {field.creatorNickname?.trim() || "未设置昵称"}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="py-3.5 pr-5">
                         <div className="flex justify-end gap-1">
                           <Button
                             type="button"

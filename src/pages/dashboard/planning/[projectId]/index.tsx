@@ -227,13 +227,13 @@ export default function ProjectDetail() {
   }
 
   return (
-    <div ref={pageRef} className="flex w-full flex-col gap-3.5">
+    <div ref={pageRef} className="flex w-full flex-col gap-4">
       <header
         id="project-overview"
-        className="flex scroll-mt-6 flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-4"
+        className="flex scroll-mt-6 flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
       >
         <div className="flex min-w-0 flex-1 items-center gap-3.5">
-          <div className="flex aspect-[2/3] h-16 w-auto shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
+          <div className="relative flex aspect-[2/3] h-16 w-auto shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground after:pointer-events-none after:absolute after:inset-0 after:ring-1 after:ring-inset after:ring-foreground/8">
             {project.coverUrl ? (
               <RemoteImage
                 src={project.coverUrl}
@@ -293,13 +293,14 @@ export default function ProjectDetail() {
         <div className="flex flex-wrap items-center gap-2">
           {canManage ? (
             <>
-              <Button size="sm" onClick={handleOpenCreateItem}>
+              <Button size="sm" className="rounded-full" onClick={handleOpenCreateItem}>
                 <Plus data-icon="inline-start" />
                 创建项目
               </Button>
               <Button
                 size="sm"
                 variant="outline"
+                className="rounded-full"
                 onClick={() =>
                   void navigate(`/dashboard/planning/${project.id}/edit`, {
                     state: location.state,
@@ -312,19 +313,24 @@ export default function ProjectDetail() {
             </>
           ) : null}
           {!isLeader && !project.inWorkshop ? (
-            <Button size="sm" disabled={workshopLoading} onClick={handleToggleWorkshop}>
+            <Button
+              size="sm"
+              className="rounded-full"
+              disabled={workshopLoading}
+              onClick={handleToggleWorkshop}
+            >
               {workshopLoading ? <Loader2 className="animate-spin" /> : <CirclePlus />}
               加入企划
             </Button>
           ) : null}
           <Menu.Root>
-            <Menu.Trigger render={<Button size="sm" variant="ghost" />}>
+            <Menu.Trigger render={<Button size="sm" variant="ghost" className="rounded-full" />}>
               更多
               <Ellipsis data-icon="inline-end" />
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Positioner align="end" sideOffset={6} className="isolate z-50">
-                <Menu.Popup className="motion-floating-popup min-w-40 origin-top-right rounded-lg border bg-popover p-1 text-sm text-popover-foreground shadow-lg outline-none">
+                <Menu.Popup className="motion-floating-popup min-w-40 origin-top-right rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground shadow-[0_8px_24px_rgb(0_0_0/0.08)] outline-none dark:shadow-none">
                   <Menu.Group>
                     <Menu.Item
                       className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-highlighted:bg-muted"
@@ -385,20 +391,22 @@ export default function ProjectDetail() {
       </header>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="flex min-w-0 flex-col gap-3.5">
+        <div className="flex min-w-0 flex-col gap-4">
           <ProjectItemSection
             key={projectId}
             projectId={projectId!}
             isCreator={canManage}
             showCreateAction={false}
+            hasItems={project.hasItems}
+            progressPercent={project.progressPercent}
           />
           <ProjectAttachments projectId={projectId!} isCreator={canManage} />
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-3.5">
+        <aside className="flex min-w-0 flex-col gap-4">
           <section
             aria-labelledby="project-info-title"
-            className="rounded-xl border border-border bg-card p-4"
+            className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
           >
             <details
               key={`${projectId}-${browseView}`}
@@ -542,10 +550,15 @@ export default function ProjectDetail() {
             excludeUserId={project.leaderId}
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setTransferOpen(false)}>
+            <Button
+              variant="outline"
+              className="rounded-full"
+              onClick={() => setTransferOpen(false)}
+            >
               取消
             </Button>
             <Button
+              className="rounded-full"
               disabled={!targetLeaderId || transferMutation.isPending}
               onClick={() => void handleSubmitTransfer()}
             >
@@ -569,11 +582,12 @@ export default function ProjectDetail() {
             onChange={(event) => setReason(event.target.value)}
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReasonOpen(false)}>
+            <Button variant="outline" className="rounded-full" onClick={() => setReasonOpen(false)}>
               取消
             </Button>
             <Button
               variant="destructive"
+              className="rounded-full"
               disabled={!reason.trim() || requestMutation.isPending}
               onClick={() => void handleSubmitDeletionRequest()}
             >

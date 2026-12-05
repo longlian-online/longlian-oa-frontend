@@ -10,7 +10,7 @@ import {
   type ReactElement,
 } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { ArrowRight, Clock, FolderOpen, Plus, Search, UserRound } from "lucide-react";
+import { ArrowRight, Clock, FolderOpen, Plus, Search, UserRound, X } from "lucide-react";
 
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { usePageQuery } from "@/hooks/usePageQuery";
@@ -102,6 +102,15 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
     return items;
   }, [projectTypes, selectedType]);
 
+  const hasClearableSearch = Boolean(keyword || submittedKeyword);
+
+  function handleClearSearch(): void {
+    setKeyword("");
+    if (submittedKeyword) {
+      onSearchSubmit("");
+    }
+  }
+
   const {
     containerRef: typeGroupRef,
     indicatorRef: typeIndicatorRef,
@@ -149,20 +158,52 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <div className="relative min-w-0 flex-1 sm:w-56 lg:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+        <form
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSearchSubmit(keyword);
+          }}
+          className="flex h-9 min-w-0 flex-1 items-center gap-1 rounded-full border border-border/80 bg-background/80 pl-3 pr-1 transition-colors focus-within:border-foreground/30 focus-within:bg-background hover:border-foreground/20 sm:w-64 lg:w-72 dark:bg-background/60"
+        >
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none size-3.5 shrink-0 text-muted-foreground"
+          />
           <Input
+            aria-label="搜索企划"
             placeholder="搜索企划..."
             value={keyword}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
               setKeyword(event.target.value)
             }
-            onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) =>
-              event.key === "Enter" && onSearchSubmit(keyword)
-            }
-            className="h-8.5 rounded-full border-border/80 bg-background/80 pl-8.5 pr-3.5 text-sm shadow-none transition-colors hover:border-foreground/20 focus-visible:bg-background dark:bg-background/60"
+            onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                onSearchSubmit(keyword);
+              }
+            }}
+            className="h-7 min-w-0 flex-1 border-0 bg-transparent px-1.5 text-sm shadow-none focus-visible:ring-0"
           />
-        </div>
+          {hasClearableSearch && (
+            <button
+              type="button"
+              aria-label="清空搜索"
+              title="清空搜索"
+              onClick={handleClearSearch}
+              className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X aria-hidden="true" className="size-3.5" />
+            </button>
+          )}
+          <button
+            type="submit"
+            aria-label="搜索"
+            className="h-7 shrink-0 cursor-pointer rounded-full bg-transparent px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            搜索
+          </button>
+        </form>
 
         <div className="hidden h-4 w-px shrink-0 bg-border/80 sm:block" aria-hidden="true" />
 
@@ -276,6 +317,15 @@ export default function Planning() {
     [selectedType, stableTimeSort, submittedKeyword],
   );
 
+  const hasActiveFilters = Boolean(submittedKeyword || selectedType !== "all");
+
+  const handleResetFilters = useCallback((): void => {
+    setSearchParams(withPlanningListFilters(searchParams, { keyword: "", selectedType: "all" }), {
+      preventScrollReset: true,
+      state: location.state,
+    });
+  }, [location.state, searchParams, setSearchParams]);
+
   return (
     <ListPageLayout className="gap-6" aria-busy={listQuery.isFetching || undefined}>
       <PlanningFilterBar
@@ -291,42 +341,59 @@ export default function Planning() {
       {listQuery.isError && !listQuery.data ? (
         <div role="alert" className="my-auto flex flex-col items-center gap-3 text-sm">
           {listQuery.error.message}
-          <Button onClick={() => void listQuery.refetch()}>重试</Button>
+          <Button className="rounded-full" onClick={() => void listQuery.refetch()}>
+            重试
+          </Button>
         </div>
       ) : loading ? (
         <PageLoading message="正在加载企划..." className="flex-1" />
       ) : (
         <>
           {projects.length === 0 ? (
-            <div className="@container">
-              <div className="grid min-w-0 gap-4 @min-[41rem]:grid-cols-[20rem_minmax(0,1fr)]">
-                <CreateProjectCard
-                  returnTo={`${location.pathname}${location.search}`}
-                  locationState={location.state}
-                />
-                <EmptyState
-                  icon={<FolderOpen className="h-5 w-5 text-muted-foreground" />}
-                  title="还没有企划"
-                  description="创建第一个企划后，团队成员就可以围绕项目推进任务流。"
-                  action={
-                    <Button
-                      onClick={() =>
-                        navigate("/dashboard/planning/create", {
-                          state: withPlanningReturnState(
-                            location.state,
-                            `${location.pathname}${location.search}`,
-                          ),
-                        })
-                      }
-                    >
-                      <Plus className="h-4 w-4" />
-                      创建企划
-                    </Button>
-                  }
-                  className="h-full"
-                />
+            hasActiveFilters ? (
+              <EmptyState
+                icon={<Search className="h-5 w-5 text-muted-foreground" />}
+                title="没有匹配的企划"
+                description="可以调整关键词或切换企划类型后再试。"
+                action={
+                  <Button variant="outline" className="rounded-full" onClick={handleResetFilters}>
+                    重置筛选
+                  </Button>
+                }
+                className="my-auto"
+              />
+            ) : (
+              <div className="@container">
+                <div className="grid min-w-0 gap-4 @min-[41rem]:grid-cols-[20rem_minmax(0,1fr)]">
+                  <CreateProjectCard
+                    returnTo={`${location.pathname}${location.search}`}
+                    locationState={location.state}
+                  />
+                  <EmptyState
+                    icon={<FolderOpen className="h-5 w-5 text-muted-foreground" />}
+                    title="还没有企划"
+                    description="创建第一个企划后，团队成员就可以围绕项目推进任务流。"
+                    action={
+                      <Button
+                        className="rounded-full"
+                        onClick={() =>
+                          navigate("/dashboard/planning/create", {
+                            state: withPlanningReturnState(
+                              location.state,
+                              `${location.pathname}${location.search}`,
+                            ),
+                          })
+                        }
+                      >
+                        <Plus className="h-4 w-4" />
+                        创建企划
+                      </Button>
+                    }
+                    className="h-full"
+                  />
+                </div>
               </div>
-            </div>
+            )
           ) : (
             <div
               key={settledGridKey}

@@ -76,33 +76,50 @@ export default function ScheduledTasksPage() {
           description="系统当前没有返回已注册的后台任务。"
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border">
+        <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>任务名称</TableHead>
-                <TableHead>说明</TableHead>
-                <TableHead>Cron</TableHead>
-                <TableHead>调度状态</TableHead>
-                <TableHead className="text-right">操作</TableHead>
+              <TableRow className="bg-muted/35 hover:bg-muted/35">
+                <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                  任务名称
+                </TableHead>
+                <TableHead className="text-xs font-medium text-muted-foreground">说明</TableHead>
+                <TableHead className="text-xs font-medium text-muted-foreground">Cron</TableHead>
+                <TableHead className="text-xs font-medium text-muted-foreground">
+                  调度状态
+                </TableHead>
+                <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                  操作
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {tasks.map((task) => (
-                <TableRow key={task.taskName}>
-                  <TableCell className="font-medium">{task.taskName}</TableCell>
-                  <TableCell>{task.description || "—"}</TableCell>
-                  <TableCell>
-                    <code className="text-xs text-muted-foreground">
+                <TableRow key={task.taskName} className="hover:bg-muted/25">
+                  <TableCell className="py-3.5 pl-5 font-medium text-foreground">
+                    {task.taskName}
+                  </TableCell>
+                  <TableCell className="py-3.5 text-muted-foreground">
+                    {task.description || "—"}
+                  </TableCell>
+                  <TableCell className="py-3.5">
+                    <code className="rounded-md bg-muted/60 px-2 py-0.5 font-mono text-xs text-muted-foreground tabular-nums">
                       {task.cronExpression || "手动触发"}
                     </code>
                   </TableCell>
-                  <TableCell>
-                    <Badge variant={task.enabled ? "default" : "secondary"}>
+                  <TableCell className="py-3.5">
+                    <Badge
+                      variant="outline"
+                      className={
+                        task.enabled
+                          ? "border-status-success/20 bg-status-success-soft text-status-success"
+                          : "border-border bg-muted/70 text-muted-foreground"
+                      }
+                    >
                       {task.enabled ? "已启用" : "未启用"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="py-3.5 pr-5 text-right">
                     <Button
                       type="button"
                       variant="ghost"

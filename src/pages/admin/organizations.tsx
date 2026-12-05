@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps, type ComponentType } from "react";
 import { Ban, Building2, CheckCircle2, Copy, KeyRound, Loader2 } from "lucide-react";
 
 import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
@@ -8,6 +8,7 @@ import { changeAdminOrganizationStatus, createOrganizationInviteCode } from "@/a
 import AdminLayout from "@/components/AdminLayout";
 import InviteExpiryField from "@/components/InviteExpiryField";
 import EmptyState from "@/components/EmptyState";
+import KeywordSearch from "@/components/KeywordSearch";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
 import { $tip } from "@/components/tip";
@@ -22,7 +23,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -35,6 +35,10 @@ import {
 import { ADMIN_PAGE_SIZE as PAGE_SIZE, adminOrganizationsQuery } from "@/queries/admin";
 import type { AdminInviteCodeVO, AdminOrganizationVO } from "@/types/admin";
 import type { GenerateInviteCodeDTO, OrganizationResourceStatus } from "@/types/organizationAdmin";
+
+const ClearableKeywordSearch: ComponentType<
+  ComponentProps<typeof KeywordSearch> & { onClear?: () => void }
+> = KeywordSearch;
 
 export default function AdminOrganizationsPage() {
   const changeAdminOrganizationStatusMutation = useApiMutation<
@@ -69,8 +73,13 @@ export default function AdminOrganizationsPage() {
   const total = listQuery.data?.total ?? 0;
   const loading = listQuery.isLoading;
 
-  async function handleSearch(): Promise<void> {
-    updateQuery({ keyword: searchText });
+  function handleSearch(): void {
+    updateQuery({ keyword: searchText.trim() });
+  }
+
+  function handleClearSearch(): void {
+    setSearchText("");
+    updateQuery({ keyword: "" });
   }
 
   async function handleStatusChange(organization: AdminOrganizationVO): Promise<void> {
@@ -121,21 +130,16 @@ export default function AdminOrganizationsPage() {
 
   return (
     <AdminLayout title="组织管理">
-      <ListPageLayout className="gap-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex gap-2">
-            <Input
+      <ListPageLayout className="gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <ClearableKeywordSearch
               value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") void handleSearch();
-              }}
               placeholder="搜索组织名称"
-              className="w-56"
+              onChange={setSearchText}
+              onSearch={handleSearch}
+              onClear={handleClearSearch}
             />
-            <Button type="button" variant="outline" onClick={() => void handleSearch()}>
-              搜索
-            </Button>
           </div>
           <Button
             type="button"
@@ -164,29 +168,46 @@ export default function AdminOrganizationsPage() {
           />
         ) : (
           <>
-            <div className="overflow-x-auto rounded-xl border">
+            <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>组织</TableHead>
-                    <TableHead>状态</TableHead>
-                    <TableHead>创建时间</TableHead>
-                    <TableHead className="text-right">操作</TableHead>
+                  <TableRow className="bg-muted/35 hover:bg-muted/35">
+                    <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                      组织
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-muted-foreground">
+                      状态
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-muted-foreground">
+                      创建时间
+                    </TableHead>
+                    <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                      操作
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {organizations.map((organization) => (
-                    <TableRow key={organization.id}>
-                      <TableCell className="font-medium">{organization.name}</TableCell>
-                      <TableCell>
+                    <TableRow key={organization.id} className="hover:bg-muted/25">
+                      <TableCell className="py-3.5 pl-5 font-medium text-foreground">
+                        {organization.name}
+                      </TableCell>
+                      <TableCell className="py-3.5">
                         <Badge
-                          variant={organization.status === "ENABLED" ? "default" : "secondary"}
+                          variant="outline"
+                          className={
+                            organization.status === "ENABLED"
+                              ? "border-status-success/20 bg-status-success-soft text-status-success"
+                              : "border-border bg-muted/70 text-muted-foreground"
+                          }
                         >
                           {organization.status === "ENABLED" ? "启用" : "禁用"}
                         </Badge>
                       </TableCell>
-                      <TableCell>{formatDate(organization.createdAt)}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="py-3.5 text-muted-foreground tabular-nums">
+                        {formatDate(organization.createdAt)}
+                      </TableCell>
+                      <TableCell className="py-3.5 pr-5 text-right">
                         <Button
                           type="button"
                           variant="ghost"
@@ -240,14 +261,16 @@ export default function AdminOrganizationsPage() {
           />
           {invite?.inviteCode ? (
             <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between rounded-lg border px-4 py-3">
-                <code className="select-all font-medium tracking-widest">{invite.inviteCode}</code>
-                <Button type="button" variant="outline" onClick={() => void handleCopy()}>
+              <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 px-4 py-3">
+                <code className="font-mono font-medium tracking-widest text-foreground select-all">
+                  {invite.inviteCode}
+                </code>
+                <Button type="button" variant="outline" size="sm" onClick={() => void handleCopy()}>
                   <Copy className="size-4" />
                   复制
                 </Button>
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground tabular-nums">
                 有效期至 {formatDate(invite.expireAt)}。
               </p>
             </div>

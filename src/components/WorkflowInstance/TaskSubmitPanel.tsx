@@ -167,15 +167,20 @@ export default function TaskSubmitPanel({
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{title ?? `提交任务：${taskName}`}</DialogTitle>
+          <DialogTitle className="break-words">{title ?? `提交任务：${taskName}`}</DialogTitle>
         </DialogHeader>
 
         {/* fieldset 默认 min-inline-size: min-content，超长文件名会把弹窗撑出边界 */}
         <fieldset
           disabled={submitting || restoring}
-          className="min-w-0 max-h-[60vh] space-y-3 overflow-y-auto"
+          className="min-w-0 max-h-[60vh] space-y-4 overflow-y-auto pr-0.5"
         >
-          {restoring && <p className="text-sm text-muted-foreground">正在读取暂存</p>}
+          {restoring && (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+              正在读取暂存
+            </p>
+          )}
           {extra}
           {submitFields.length === 0 ? (
             <p className="text-sm text-muted-foreground">
@@ -188,9 +193,9 @@ export default function TaskSubmitPanel({
               return (
                 <div
                   key={field.key}
-                  className="flex min-w-0 flex-col gap-2 text-sm text-foreground"
+                  className="flex min-w-0 flex-col gap-1.5 text-sm text-foreground"
                 >
-                  <label htmlFor={`task-field-${field.key}`}>
+                  <label htmlFor={`task-field-${field.key}`} className="font-medium">
                     {field.label}
                     {field.required && <span className="ml-1 text-destructive">*</span>}
                   </label>
@@ -259,6 +264,7 @@ export default function TaskSubmitPanel({
           {onSecondary && (
             <Button
               variant="outline"
+              className="rounded-full"
               disabled={submitting || restoring || !extraValid}
               onClick={() => void handleSecondary()}
             >
@@ -266,6 +272,7 @@ export default function TaskSubmitPanel({
             </Button>
           )}
           <Button
+            className="rounded-full"
             disabled={submitting || restoring || !extraValid}
             onClick={() => void handleSubmit()}
           >

@@ -125,6 +125,21 @@ test("有效提交显示分组统计，没有则显示横线", async (): Promise
   expect(emptyStats?.[1]?.querySelector("dd")?.textContent).toBe("-");
 });
 
+test("有提交时间但缺少完成数时回退展示横线，避免空白数字", async (): Promise<void> => {
+  const submittedAt = "2026-03-03 10:00:00";
+  vi.stubGlobal("fetch", async (): Promise<Response> => {
+    return json({
+      list: [{ userId: "1", nickname: "成员1", isCreator: true, lastSubmittedAt: submittedAt }],
+      total: 1,
+    });
+  });
+  await mount();
+  await waitFor(() => expect(container.textContent).toContain("成员1"));
+  const stats = container.querySelector("li")?.querySelectorAll("dl");
+  expect(stats?.[0]?.querySelector("dd")?.textContent).toBe("-");
+  expect(stats?.[1]?.querySelector("dd")?.textContent).toBe(formatDate(submittedAt));
+});
+
 test("分页只更新成员区，切换企划或组织回到第一页", async (): Promise<void> => {
   await mount();
   await waitFor(() => expect(container.textContent).toContain("成员1"));

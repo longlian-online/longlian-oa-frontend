@@ -10,7 +10,6 @@ import FileUpload from "@/components/FileUpload";
 import { STATIC_IMAGE_ACCEPT } from "@/lib/imageCrop";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { getCurrentOrgId } from "@/lib/session";
@@ -81,72 +80,74 @@ function OrganizationSettingsContent() {
   }
 
   if (organizationQuery.isError && !organization)
-    return <Button onClick={() => void organizationQuery.refetch()}>加载失败，重试</Button>;
+    return (
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+        <Button
+          variant="outline"
+          className="w-fit"
+          onClick={() => void organizationQuery.refetch()}
+        >
+          加载失败，重试
+        </Button>
+      </div>
+    );
 
   if (loading) {
     return <CenteredLoading message="正在加载组织信息..." />;
   }
 
   return (
-    <div className="flex w-full max-w-4xl flex-col gap-4">
-      <div className="flex flex-col gap-3 rounded-xl border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div>
-          <h1 className="text-xl font-semibold text-foreground">组织设置</h1>
-        </div>
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card px-5 py-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">组织设置</h1>
         <Button type="button" disabled={saving || !organization} onClick={() => void handleSave()}>
           {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
           保存修改
         </Button>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <Card>
-          <CardContent>
-            <FileUpload
-              bizType="avatar"
-              bizId={organization?.id ?? getCurrentOrgId() ?? "organization"}
-              value={avatarFile}
-              title="上传组织头像"
-              description="最大 5MB"
-              imagePreview
-              accept={[...STATIC_IMAGE_ACCEPT]}
-              maxSize={5 * 1024 * 1024}
-              className="[&>button]:aspect-square [&>button]:h-auto [&>button]:min-h-0"
-              onChange={setAvatarFile}
-            />
-          </CardContent>
-        </Card>
+      <div className="grid items-start gap-5 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+          <FileUpload
+            bizType="avatar"
+            bizId={organization?.id ?? getCurrentOrgId() ?? "organization"}
+            value={avatarFile}
+            title="上传组织头像"
+            description="最大 5MB"
+            imagePreview
+            accept={[...STATIC_IMAGE_ACCEPT]}
+            maxSize={5 * 1024 * 1024}
+            className="[&>button]:aspect-square [&>button]:h-auto [&>button]:min-h-0"
+            onChange={setAvatarFile}
+          />
+        </section>
 
-        <Card>
-          <CardContent className="space-y-5">
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-              组织名称
-              <Input
-                value={form.name}
-                maxLength={50}
-                placeholder="请输入组织名称"
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, name: event.target.value }))
-                }
-              />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-              组织简介（选填）
-              <Textarea
-                value={form.description}
-                maxLength={500}
-                placeholder="介绍一下你的组织，最多 500 个字符"
-                className="min-h-36 resize-y"
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, description: event.target.value }))
-                }
-              />
-              <span className="text-right text-xs font-normal text-muted-foreground">
-                {form.description.length}/500
-              </span>
-            </label>
-          </CardContent>
-        </Card>
+        <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+          <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+            组织名称
+            <Input
+              value={form.name}
+              maxLength={50}
+              placeholder="请输入组织名称"
+              onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
+            />
+          </label>
+          <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+            组织简介（选填）
+            <Textarea
+              value={form.description}
+              maxLength={500}
+              placeholder="介绍一下你的组织，最多 500 个字符"
+              className="min-h-36 resize-y"
+              onChange={(event) =>
+                setForm((current) => ({ ...current, description: event.target.value }))
+              }
+            />
+            <span className="text-right text-xs font-normal text-muted-foreground tabular-nums">
+              {form.description.length}/500
+            </span>
+          </label>
+        </section>
       </div>
     </div>
   );
