@@ -20,22 +20,22 @@ export const PROJECT_METADATA_TAG_COLOR_LABELS: Record<ProjectMetadataTagColor, 
 };
 
 const TAG_COLOR_CLASSES: Record<ProjectMetadataTagColor, string> = {
-  blue: "border-blue-300 bg-blue-100 text-blue-950 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-100",
+  blue: "border-blue-500/20 bg-blue-500/8 text-blue-900 dark:border-blue-400/25 dark:bg-blue-400/12 dark:text-blue-100",
   green:
-    "border-green-300 bg-green-100 text-green-950 dark:border-green-700 dark:bg-green-950 dark:text-green-100",
+    "border-green-500/20 bg-green-500/8 text-green-900 dark:border-green-400/25 dark:bg-green-400/12 dark:text-green-100",
   amber:
-    "border-amber-300 bg-amber-100 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100",
-  rose: "border-rose-300 bg-rose-100 text-rose-950 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-100",
+    "border-amber-500/25 bg-amber-500/10 text-amber-950 dark:border-amber-400/25 dark:bg-amber-400/12 dark:text-amber-100",
+  rose: "border-rose-500/20 bg-rose-500/8 text-rose-900 dark:border-rose-400/25 dark:bg-rose-400/12 dark:text-rose-100",
   violet:
-    "border-violet-300 bg-violet-100 text-violet-950 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-100",
+    "border-violet-500/20 bg-violet-500/8 text-violet-900 dark:border-violet-400/25 dark:bg-violet-400/12 dark:text-violet-100",
 };
 
 const TAG_KEY_COLOR_CLASSES: Record<ProjectMetadataTagColor, string> = {
-  blue: "bg-blue-200/70 dark:bg-blue-900/70",
-  green: "bg-green-200/70 dark:bg-green-900/70",
-  amber: "bg-amber-200/70 dark:bg-amber-900/70",
-  rose: "bg-rose-200/70 dark:bg-rose-900/70",
-  violet: "bg-violet-200/70 dark:bg-violet-900/70",
+  blue: "bg-blue-500/12 dark:bg-blue-400/18",
+  green: "bg-green-500/12 dark:bg-green-400/18",
+  amber: "bg-amber-500/14 dark:bg-amber-400/18",
+  rose: "bg-rose-500/12 dark:bg-rose-400/18",
+  violet: "bg-violet-500/12 dark:bg-violet-400/18",
 };
 
 export default function ProjectMetadataTag({ tag, compact = false }: ProjectMetadataTagProps) {
@@ -47,16 +47,16 @@ export default function ProjectMetadataTag({ tag, compact = false }: ProjectMeta
       variant="outline"
       title={hasValue ? `${tag.key}: ${tag.value}` : tag.key}
       className={cn(
-        "h-auto min-w-0 max-w-full items-stretch justify-start gap-0 p-0 leading-5",
-        compact ? "text-[11px]" : "whitespace-normal",
-        color ? TAG_COLOR_CLASSES[color] : "border-primary/35 bg-primary/10 text-foreground",
+        "h-auto min-w-0 max-w-full items-stretch justify-start gap-0 overflow-hidden p-0 leading-5",
+        compact ? "shrink-0 text-[11px]" : "whitespace-normal",
+        color ? TAG_COLOR_CLASSES[color] : "border-border/80 bg-secondary/70 text-foreground",
       )}
     >
       <span
         className={cn(
-          "min-w-0 px-2 py-0.5 font-semibold",
-          compact ? "max-w-full truncate" : "[overflow-wrap:anywhere]",
-          hasValue && (color ? TAG_KEY_COLOR_CLASSES[color] : "bg-primary/15"),
+          "min-w-0 font-medium",
+          compact ? "max-w-full truncate px-1.5 py-0" : "px-2 py-0.5 [overflow-wrap:anywhere]",
+          hasValue && (color ? TAG_KEY_COLOR_CLASSES[color] : "bg-foreground/8"),
         )}
       >
         {tag.key}
@@ -64,8 +64,8 @@ export default function ProjectMetadataTag({ tag, compact = false }: ProjectMeta
       {hasValue && (
         <span
           className={cn(
-            "min-w-0 px-2 py-0.5 font-normal",
-            compact ? "max-w-full truncate" : "[overflow-wrap:anywhere]",
+            "min-w-0 font-normal",
+            compact ? "max-w-full truncate px-1.5 py-0" : "px-2 py-0.5 [overflow-wrap:anywhere]",
           )}
         >
           {tag.value}

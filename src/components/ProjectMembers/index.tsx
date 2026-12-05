@@ -29,7 +29,7 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
     <section
       id="project-members"
       aria-labelledby="project-members-title"
-      className="scroll-mt-6 rounded-xl border border-border bg-card p-4"
+      className="scroll-mt-6 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
     >
       <div className="flex items-center justify-between gap-3">
         <h2
@@ -41,7 +41,10 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
           企划成员
         </h2>
         {data && (
-          <Badge variant="secondary" className="rounded-full px-2.5 py-0.5 text-xs font-medium">
+          <Badge
+            variant="secondary"
+            className="rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums"
+          >
             {data.total} 人
           </Badge>
         )}
@@ -52,7 +55,12 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
           className="mt-3 flex items-center gap-3 border-t border-border pt-3 text-xs"
         >
           <span>{membersQuery.error.message}</span>
-          <Button variant="outline" size="sm" onClick={() => void membersQuery.refetch()}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-full"
+            onClick={() => void membersQuery.refetch()}
+          >
             重试
           </Button>
         </div>
@@ -68,13 +76,13 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
       ) : data ? (
         <>
           <ul
-            className="mt-3 divide-y divide-border/70 border-t border-border"
+            className="mt-3 divide-y divide-border/70 border-t border-border/70"
             aria-label="当前企划成员"
           >
             {data.list.map((member) => (
               <li
                 key={member.userId}
-                className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 py-2"
+                className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5 py-2.5"
               >
                 {member.avatarUrl ? (
                   <RemoteImage
@@ -91,10 +99,15 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
                     {member.nickname.slice(0, 1)}
                   </span>
                 )}
-                <div className="col-start-2 row-start-1 flex min-w-0 flex-wrap items-center gap-1.5">
-                  <span className="min-w-0 truncate text-sm font-medium">{member.nickname}</span>
+                <div className="col-start-2 row-start-1 flex min-w-0 items-center gap-1.5">
+                  <span className="min-w-0 truncate text-sm font-medium" title={member.nickname}>
+                    {member.nickname}
+                  </span>
                   {(member.isLeader ?? member.isCreator) && (
-                    <Badge variant="outline" className="h-4 shrink-0 px-1.5 text-xs">
+                    <Badge
+                      variant="outline"
+                      className="h-4 shrink-0 rounded-full px-1.5 text-[11px] font-normal"
+                    >
                       负责人
                     </Badge>
                   )}
@@ -103,10 +116,14 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
                   <dt className="inline">完成</dt>
                   <dd
                     className={`ml-1.5 inline text-sm font-medium tabular-nums ${
-                      member.lastSubmittedAt ? "text-foreground" : "text-muted-foreground"
+                      member.lastSubmittedAt && member.completedCount != null
+                        ? "text-foreground"
+                        : "text-muted-foreground"
                     }`}
                   >
-                    {member.lastSubmittedAt ? member.completedCount : "-"}
+                    {member.lastSubmittedAt && member.completedCount != null
+                      ? member.completedCount
+                      : "-"}
                   </dd>
                 </dl>
                 <dl className="col-start-2 row-start-2 min-w-0 text-xs text-muted-foreground">
