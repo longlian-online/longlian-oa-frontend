@@ -95,6 +95,7 @@ export function taskTemplateOptionsQuery(): ApiQueryOptions<TaskTemplateOptionVO
     key: ["templateOptions"],
     queryFn: getTaskTemplateOptions,
     staleTime: 300_000,
+    refetchOnWindowFocus: false,
   };
 }
 
@@ -128,6 +129,7 @@ export function projectMembersQuery(
     key: ["projects", "members", projectId, pageNum],
     queryFn: () => getProjectMembers(projectId, pageNum, PROJECT_MEMBERS_PAGE_SIZE),
     enabled: Boolean(projectId),
+    keepPreviousData: true,
   };
 }
 
@@ -147,6 +149,7 @@ export function projectItemsQuery(
     queryFn: () => readPlanningResource("project", () => getProjectItemList(projectId, params)),
     throwOnError: isPlanningResourceNotFound,
     enabled: Boolean(projectId),
+    keepPreviousData: true,
   };
 }
 
@@ -174,6 +177,7 @@ export function plazaListQuery(
   return {
     key: ["plaza", "list", params],
     queryFn: () => getTaskPlaza(params),
+    keepPreviousData: true,
   };
 }
 

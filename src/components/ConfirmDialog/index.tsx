@@ -1,15 +1,7 @@
-import { createContext, useCallback, useMemo, useState } from "react";
+import { createContext, lazy, Suspense, useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+const ConfirmDialogModal = lazy(() => import("./ConfirmDialogModal"));
 
 export interface ConfirmDialogOptions {
   title?: string;
@@ -43,10 +35,12 @@ const DEFAULT_OPTIONS: Required<ConfirmDialogOptions> = {
 };
 
 export function ConfirmDialogProvider({ children }: ConfirmDialogProviderProps) {
+  const [hasOpened, setHasOpened] = useState(false);
   const [currentRequest, setCurrentRequest] = useState<ConfirmDialogRequest | null>(null);
 
   const confirm = useCallback<ConfirmDialogContextValue>((options) => {
     return new Promise<boolean>((resolve) => {
+      setHasOpened(true);
       setCurrentRequest({
         ...DEFAULT_OPTIONS,
         ...options,
@@ -59,34 +53,23 @@ export function ConfirmDialogProvider({ children }: ConfirmDialogProviderProps) 
 
   const contextValue = useMemo(() => confirm, [confirm]);
 
-  const handleClose = (confirmed: boolean): void => {
-    if (!currentRequest) return;
-    currentRequest.resolve(confirmed);
-    setCurrentRequest(null);
-  };
+  const handleClose = useCallback(
+    (confirmed: boolean): void => {
+      if (!currentRequest) return;
+      currentRequest.resolve(confirmed);
+      setCurrentRequest(null);
+    },
+    [currentRequest],
+  );
 
   return (
     <ConfirmDialogContext.Provider value={contextValue}>
       {children}
-      <Dialog open={!!currentRequest} onOpenChange={(open) => !open && handleClose(false)}>
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>{currentRequest?.title}</DialogTitle>
-            <DialogDescription>{currentRequest?.description}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => handleClose(false)}>
-              {currentRequest?.cancelText}
-            </Button>
-            <Button
-              variant={currentRequest?.variant === "destructive" ? "destructive" : "default"}
-              onClick={() => handleClose(true)}
-            >
-              {currentRequest?.confirmText}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {hasOpened && (
+        <Suspense fallback={null}>
+          <ConfirmDialogModal request={currentRequest} onResolve={handleClose} />
+        </Suspense>
+      )}
     </ConfirmDialogContext.Provider>
   );
 }
