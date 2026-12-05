@@ -1,3 +1,4 @@
+import type { ComponentProps, ComponentType } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useListQueryState, useListSearchDraft } from "@/hooks/useListQueryState";
 import { Workflow } from "lucide-react";
@@ -24,6 +25,10 @@ import {
 import type { WorkshopTaskTemplateVO } from "@/types/workflowTemplate";
 import type { OrganizationResourceStatus } from "@/types/organizationAdmin";
 
+const ClearableKeywordSearch: ComponentType<
+  ComponentProps<typeof KeywordSearch> & { onClear?: () => void }
+> = KeywordSearch;
+
 function OrganizationAdminWorkflowsContent() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -48,6 +53,11 @@ function OrganizationAdminWorkflowsContent() {
 
   function handleSearch(): void {
     update({ keyword: searchText.trim() });
+  }
+
+  function handleClearSearch(): void {
+    setSearchText("");
+    update({ keyword: "" });
   }
 
   function handleEdit(template: WorkshopTaskTemplateVO): void {
@@ -78,22 +88,20 @@ function OrganizationAdminWorkflowsContent() {
   }
 
   return (
-    <ListPageLayout className="gap-4 overflow-x-hidden">
+    <ListPageLayout className="gap-5 overflow-x-hidden">
       <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-foreground">工作流</h1>
-        </div>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">工作流</h1>
 
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <KeywordSearch
+          <ClearableKeywordSearch
             value={searchText}
             placeholder="搜索流程"
             onChange={setSearchText}
             onSearch={handleSearch}
+            onClear={handleClearSearch}
           />
           <Button
             type="button"
-            size="sm"
             onClick={() => navigate("/dashboard/org-admin/create", { state: returnState })}
           >
             创建流程
@@ -102,7 +110,9 @@ function OrganizationAdminWorkflowsContent() {
       </div>
 
       {listQuery.isError && !listQuery.data ? (
-        <Button onClick={() => void listQuery.refetch()}>加载失败，重试</Button>
+        <Button variant="outline" className="w-fit" onClick={() => void listQuery.refetch()}>
+          加载失败，重试
+        </Button>
       ) : loading ? (
         <CenteredLoading message="正在加载工作流..." />
       ) : templates.length === 0 ? (
@@ -118,7 +128,7 @@ function OrganizationAdminWorkflowsContent() {
         />
       ) : (
         <>
-          <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="motion-stagger-grid grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {templates.map((template) => (
               <WorkflowTemplateCard
                 key={template.id}

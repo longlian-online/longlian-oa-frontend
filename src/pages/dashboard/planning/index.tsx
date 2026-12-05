@@ -10,7 +10,7 @@ import {
   type ReactElement,
 } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { ArrowRight, Clock, FolderOpen, Plus, Search, UserRound } from "lucide-react";
+import { ArrowRight, Clock, FolderOpen, Plus, Search, UserRound, X } from "lucide-react";
 
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { usePageQuery } from "@/hooks/usePageQuery";
@@ -33,6 +33,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useProjectTypes } from "@/hooks/useProjectTypes";
+import { useSlidingPill } from "@/hooks/useSlidingPill";
 import { formatDate } from "@/lib/format";
 import { parseProjectMetadataTags } from "@/lib/projectMetadata";
 import { readPlanningListView, withPlanningListFilters } from "@/lib/planningListView";
@@ -101,13 +102,37 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
     return items;
   }, [projectTypes, selectedType]);
 
+  const hasClearableSearch = Boolean(keyword || submittedKeyword);
+
+  function handleClearSearch(): void {
+    setKeyword("");
+    if (submittedKeyword) {
+      onSearchSubmit("");
+    }
+  }
+
+  const {
+    containerRef: typeGroupRef,
+    indicatorRef: typeIndicatorRef,
+    ready: typePillReady,
+  } = useSlidingPill<HTMLDivElement>(selectedType, typeOptions.length);
+
   return (
     <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card/80 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.03)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none">
       <div
+        ref={typeGroupRef}
         role="group"
         aria-label="企划类型筛选"
-        className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative isolate flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
+        <span
+          ref={typeIndicatorRef}
+          aria-hidden="true"
+          className={cn(
+            "motion-sliding-pill pointer-events-none absolute top-0 left-0 z-0 rounded-full border border-accent-soft-border bg-accent-soft",
+            typePillReady ? "opacity-100" : "opacity-0",
+          )}
+        />
         {typeOptions.map((option) => {
           const active = selectedType === option.value;
           return (
@@ -115,11 +140,14 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
               key={option.key}
               type="button"
               aria-pressed={active}
+              data-pill-active={active ? "true" : undefined}
               onClick={() => onTypeChange(option.value)}
               className={cn(
-                "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "relative z-10 h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 text-xs transition-colors duration-200 ease-smooth outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
-                  ? "border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground"
+                  ? typePillReady
+                    ? "border-transparent font-medium text-accent-soft-foreground"
+                    : "border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground"
                   : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
               )}
             >
@@ -130,20 +158,52 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <div className="relative min-w-0 flex-1 sm:w-56 lg:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+        <form
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSearchSubmit(keyword);
+          }}
+          className="flex h-9 min-w-0 flex-1 items-center gap-1 rounded-full border border-border/80 bg-background/80 pl-3 pr-1 transition-colors focus-within:border-foreground/30 focus-within:bg-background hover:border-foreground/20 sm:w-64 lg:w-72 dark:bg-background/60"
+        >
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none size-3.5 shrink-0 text-muted-foreground"
+          />
           <Input
+            aria-label="搜索企划"
             placeholder="搜索企划..."
             value={keyword}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
               setKeyword(event.target.value)
             }
-            onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) =>
-              event.key === "Enter" && onSearchSubmit(keyword)
-            }
-            className="h-8.5 rounded-full border-border/80 bg-background/80 pl-8.5 pr-3.5 text-sm shadow-none transition-colors hover:border-foreground/20 focus-visible:bg-background dark:bg-background/60"
+            onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                onSearchSubmit(keyword);
+              }
+            }}
+            className="h-7 min-w-0 flex-1 border-0 bg-transparent px-1.5 text-sm shadow-none focus-visible:ring-0"
           />
-        </div>
+          {hasClearableSearch && (
+            <button
+              type="button"
+              aria-label="清空搜索"
+              title="清空搜索"
+              onClick={handleClearSearch}
+              className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X aria-hidden="true" className="size-3.5" />
+            </button>
+          )}
+          <button
+            type="submit"
+            aria-label="搜索"
+            className="h-7 shrink-0 cursor-pointer rounded-full bg-transparent px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            搜索
+          </button>
+        </form>
 
         <div className="hidden h-4 w-px shrink-0 bg-border/80 sm:block" aria-hidden="true" />
 
@@ -204,6 +264,13 @@ export default function Planning() {
   const totalPages =
     total <= PAGE_SIZE - 1 ? 1 : 1 + Math.ceil((total - (PAGE_SIZE - 1)) / PAGE_SIZE);
   const returnTo = `/dashboard/planning${location.search}`;
+  const currentGridKey = `${selectedType}|${pageNum}|${submittedKeyword}|${timeSort.sortByTime}-${timeSort.orderDir}`;
+  const [settledGridKey, setSettledGridKey] = useState<string>(currentGridKey);
+  useEffect(() => {
+    if (!listQuery.isPlaceholderData) {
+      setSettledGridKey(currentGridKey);
+    }
+  }, [currentGridKey, listQuery.isPlaceholderData]);
 
   const handleSearch = useCallback(
     (nextKeyword: string): void => {
@@ -250,6 +317,15 @@ export default function Planning() {
     [selectedType, stableTimeSort, submittedKeyword],
   );
 
+  const hasActiveFilters = Boolean(submittedKeyword || selectedType !== "all");
+
+  const handleResetFilters = useCallback((): void => {
+    setSearchParams(withPlanningListFilters(searchParams, { keyword: "", selectedType: "all" }), {
+      preventScrollReset: true,
+      state: location.state,
+    });
+  }, [location.state, searchParams, setSearchParams]);
+
   return (
     <ListPageLayout className="gap-6" aria-busy={listQuery.isFetching || undefined}>
       <PlanningFilterBar
@@ -265,47 +341,65 @@ export default function Planning() {
       {listQuery.isError && !listQuery.data ? (
         <div role="alert" className="my-auto flex flex-col items-center gap-3 text-sm">
           {listQuery.error.message}
-          <Button onClick={() => void listQuery.refetch()}>重试</Button>
+          <Button className="rounded-full" onClick={() => void listQuery.refetch()}>
+            重试
+          </Button>
         </div>
       ) : loading ? (
         <PageLoading message="正在加载企划..." className="flex-1" />
       ) : (
         <>
           {projects.length === 0 ? (
-            <div className="@container">
-              <div className="grid min-w-0 gap-4 @min-[41rem]:grid-cols-[20rem_minmax(0,1fr)]">
-                <CreateProjectCard
-                  returnTo={`${location.pathname}${location.search}`}
-                  locationState={location.state}
-                />
-                <EmptyState
-                  icon={<FolderOpen className="h-5 w-5 text-muted-foreground" />}
-                  title="还没有企划"
-                  description="创建第一个企划后，团队成员就可以围绕项目推进任务流。"
-                  action={
-                    <Button
-                      onClick={() =>
-                        navigate("/dashboard/planning/create", {
-                          state: withPlanningReturnState(
-                            location.state,
-                            `${location.pathname}${location.search}`,
-                          ),
-                        })
-                      }
-                    >
-                      <Plus className="h-4 w-4" />
-                      创建企划
-                    </Button>
-                  }
-                  className="h-full"
-                />
+            hasActiveFilters ? (
+              <EmptyState
+                icon={<Search className="h-5 w-5 text-muted-foreground" />}
+                title="没有匹配的企划"
+                description="可以调整关键词或切换企划类型后再试。"
+                action={
+                  <Button variant="outline" className="rounded-full" onClick={handleResetFilters}>
+                    重置筛选
+                  </Button>
+                }
+                className="my-auto"
+              />
+            ) : (
+              <div className="@container">
+                <div className="grid min-w-0 gap-4 @min-[41rem]:grid-cols-[20rem_minmax(0,1fr)]">
+                  <CreateProjectCard
+                    returnTo={`${location.pathname}${location.search}`}
+                    locationState={location.state}
+                  />
+                  <EmptyState
+                    icon={<FolderOpen className="h-5 w-5 text-muted-foreground" />}
+                    title="还没有企划"
+                    description="创建第一个企划后，团队成员就可以围绕项目推进任务流。"
+                    action={
+                      <Button
+                        className="rounded-full"
+                        onClick={() =>
+                          navigate("/dashboard/planning/create", {
+                            state: withPlanningReturnState(
+                              location.state,
+                              `${location.pathname}${location.search}`,
+                            ),
+                          })
+                        }
+                      >
+                        <Plus className="h-4 w-4" />
+                        创建企划
+                      </Button>
+                    }
+                    className="h-full"
+                  />
+                </div>
               </div>
-            </div>
+            )
           ) : (
             <div
+              key={settledGridKey}
               className={cn(
                 PROJECT_CARD_GRID_CLASS,
-                "transition-opacity duration-150",
+                "motion-stagger-grid transition-opacity duration-150",
                 listQuery.isPlaceholderData && "opacity-70",
               )}
             >
@@ -362,13 +456,13 @@ const CreateProjectCard = memo(function CreateProjectCard({
     <Link
       to="/dashboard/planning/create"
       state={createState}
-      className="group flex aspect-[5/3] min-h-52 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-card/60 p-4 transition-all duration-200 hover:border-foreground/25 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="motion-card-lift group flex aspect-[5/3] min-h-52 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-card/60 p-4 hover:border-foreground/25 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <div className="flex size-11 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground transition-colors duration-200 group-hover:bg-accent-soft group-hover:text-accent-soft-foreground">
+      <div className="flex size-11 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground transition-[color,background-color,transform] duration-300 ease-spring-pop group-hover:bg-accent-soft group-hover:text-accent-soft-foreground motion-safe:group-hover:scale-110">
         <Plus className="size-5" />
       </div>
       <div className="text-center">
-        <p className="text-sm font-medium text-muted-foreground transition-colors duration-200 group-hover:text-foreground">
+        <p className="text-sm font-medium text-muted-foreground transition-colors duration-200 ease-smooth group-hover:text-foreground">
           创建新企划
         </p>
       </div>
@@ -429,7 +523,7 @@ const ProjectCard = memo(function ProjectCard({
   return (
     <article
       aria-label={project.title}
-      className="group/card contain-[layout_style] flex aspect-[5/3] min-h-52 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-[border-color,background-color,box-shadow] duration-200 hover:border-foreground/22 hover:bg-surface-elevated/45 hover:shadow-[0_8px_24px_-8px_rgb(0_0_0/0.08)] dark:shadow-none dark:hover:border-foreground/24 dark:hover:bg-surface-elevated/60"
+      className="motion-card-lift group/card contain-[layout_style] flex aspect-[5/3] min-h-52 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] hover:border-foreground/22 hover:bg-surface-elevated/45 hover:shadow-[0_8px_24px_-8px_rgb(0_0_0/0.08)] dark:shadow-none dark:hover:border-foreground/24 dark:hover:bg-surface-elevated/60"
     >
       <Link
         to={detailTo}
@@ -447,7 +541,7 @@ const ProjectCard = memo(function ProjectCard({
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : "low"}
             className="size-full"
-            imgClassName="transition-[transform,filter] duration-200 ease-out dark:brightness-[0.92] dark:group-hover/card:brightness-100 motion-safe:group-hover/card:scale-[1.03]"
+            imgClassName="transition-[transform,filter] duration-300 ease-smooth dark:brightness-[0.92] dark:group-hover/card:brightness-100 motion-safe:group-hover/card:scale-[1.045]"
             fallback={
               <div className="flex size-full items-center justify-center bg-gradient-to-br from-muted via-muted/80 to-secondary text-2xl font-semibold tracking-tight text-muted-foreground/75">
                 {project.title.slice(0, 2)}
@@ -524,7 +618,7 @@ const ProjectCard = memo(function ProjectCard({
               >
                 <Popover.Popup
                   initialFocus={false}
-                  className="group/owner-panel w-60 max-w-[calc(100vw-2rem)] origin-top-left rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-lg outline-none transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] data-[align=end]:origin-top-right data-[side=top]:origin-bottom-left data-[side=top]:data-[align=end]:origin-bottom-right data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-150 motion-safe:data-starting-style:scale-95 motion-safe:data-ending-style:scale-95 motion-reduce:transition-none"
+                  className="group/owner-panel w-60 max-w-[calc(100vw-2rem)] origin-top-left rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-lg outline-none transition-[opacity,scale] duration-280 ease-lively data-[align=end]:origin-top-right data-[side=top]:origin-bottom-left data-[side=top]:data-[align=end]:origin-bottom-right data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-140 data-ending-style:ease-exit motion-safe:data-starting-style:scale-90 motion-safe:data-ending-style:scale-90 motion-reduce:transition-none"
                 >
                   <div className="space-y-2.5 transition-opacity delay-50 duration-150 group-data-starting-style/owner-panel:opacity-0 group-data-ending-style/owner-panel:opacity-0 group-data-ending-style/owner-panel:delay-0 group-data-ending-style/owner-panel:duration-100 motion-reduce:transition-none">
                     <div>

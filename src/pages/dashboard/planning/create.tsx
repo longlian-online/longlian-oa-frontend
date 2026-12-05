@@ -49,7 +49,7 @@ import type { EditableProjectMetadataTag } from "@/components/ProjectMetadataEdi
 import type { ProjectMetadataTag } from "@/lib/projectMetadata";
 
 const fieldClassName =
-  "border-border/70 bg-muted/20 shadow-none focus-visible:border-foreground/30 focus-visible:bg-background focus-visible:ring-1 focus-visible:ring-foreground/10";
+  "rounded-lg border-border/80 bg-muted/20 shadow-none transition-colors hover:border-foreground/20 focus-visible:border-foreground/30 focus-visible:bg-background focus-visible:ring-1 focus-visible:ring-foreground/10";
 
 interface CreateProjectProps {
   project?: ProjectDetailInfoVO;
@@ -330,14 +330,14 @@ export default function CreateProject({ project }: CreateProjectProps) {
   }
 
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-4">
-      <div className="flex flex-col gap-3 rounded-xl border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card px-5 py-3.5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           {isEditing ? "编辑企划" : "发布新企划"}
         </h1>
         <Button
           size="sm"
-          className="min-w-24"
+          className="min-w-24 rounded-full"
           onClick={handleSubmit}
           disabled={loading || thumbnailBusy}
         >
@@ -346,16 +346,14 @@ export default function CreateProject({ project }: CreateProjectProps) {
         </Button>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[288px_minmax(0,1fr)]">
         <aside>
-          <section className="flex w-full flex-col rounded-xl border bg-card p-4">
+          <section className="flex w-full flex-col rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
             <div className="mb-3 flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-medium text-foreground">
-                  封面
-                  {!isEditing && <span className="text-destructive"> *</span>}
-                </h2>
-              </div>
+              <h2 className="text-sm font-medium text-foreground">
+                封面
+                {!isEditing && <span className="text-destructive"> *</span>}
+              </h2>
             </div>
 
             <FileUpload
@@ -370,11 +368,13 @@ export default function CreateProject({ project }: CreateProjectProps) {
               invalid={showInvalid && coverMissing}
               onChange={(file) => void handleCoverChange(file)}
             />
-            <div className="mt-4 border-t pt-4">
-              <h2 className="text-sm font-medium text-foreground">缩略图</h2>
-              <p className="mt-1 text-xs text-muted-foreground">1:1 · 最大 10MB</p>
+            <div className="mt-4 border-t border-border/70 pt-4">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-sm font-medium text-foreground">缩略图</h2>
+                <span className="text-xs tabular-nums text-muted-foreground">1:1 · 最大 10MB</span>
+              </div>
               <div className="mt-3 flex items-start gap-3">
-                <div className="size-24 shrink-0 overflow-hidden rounded-lg border bg-muted">
+                <div className="relative size-24 shrink-0 overflow-hidden rounded-xl border border-border/80 bg-muted after:pointer-events-none after:absolute after:inset-0 after:ring-1 after:ring-inset after:ring-foreground/8">
                   {thumbnailFile?.previewUrl ? (
                     <RemoteImage
                       src={thumbnailFile.previewUrl}
@@ -383,14 +383,14 @@ export default function CreateProject({ project }: CreateProjectProps) {
                       fallback={<span className="text-xs">1:1</span>}
                     />
                   ) : (
-                    <div className="flex size-full items-center justify-center text-xs text-muted-foreground">
+                    <div className="flex size-full items-center justify-center bg-gradient-to-br from-muted via-muted/80 to-secondary text-xs font-medium text-muted-foreground">
                       1:1
                     </div>
                   )}
                 </div>
                 <div className="min-w-0 flex-1 space-y-2">
                   {(thumbnailBusy || thumbnailFollowsCover) && (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs leading-5 text-muted-foreground">
                       {thumbnailBusy
                         ? "正在处理缩略图"
                         : thumbnailFile
@@ -398,11 +398,12 @@ export default function CreateProject({ project }: CreateProjectProps) {
                           : "上传封面后自动截取，也可自行上传"}
                     </p>
                   )}
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1.5">
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="rounded-full"
                       disabled={!coverFile?.previewUrl || thumbnailBusy}
                       onClick={() => void cropThumbnailFromCover()}
                     >
@@ -412,6 +413,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="rounded-full"
                       disabled={thumbnailBusy}
                       onClick={() => thumbnailInputRef.current?.click()}
                     >
@@ -435,14 +437,14 @@ export default function CreateProject({ project }: CreateProjectProps) {
           </section>
         </aside>
 
-        <main className="rounded-xl border bg-card p-5">
-          <section className="border-b pb-4">
+        <main className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] sm:p-6 dark:shadow-none">
+          <section className="border-b border-border/70 pb-5">
             <div className="mb-4 flex items-center gap-2">
               <Info className="h-4 w-4 text-muted-foreground" />
               <h2 className="text-base font-medium text-foreground">基础信息</h2>
             </div>
 
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-3.5 md:grid-cols-2">
               <div className="space-y-2 md:col-span-2">
                 <label className="text-sm font-medium text-foreground">
                   企划名<span className="text-destructive"> *</span>
@@ -552,7 +554,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
             disabled={loading}
           />
 
-          <section className="pt-4">
+          <section className="py-5">
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground">简介</label>
               <Textarea
@@ -561,7 +563,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                   setFormData({ ...formData, description: e.target.value })
                 }
-                className="min-h-[118px] resize-none rounded-xl border-border/70 bg-muted/20 px-4 py-3 shadow-none focus-visible:border-foreground/30 focus-visible:bg-background focus-visible:ring-1 focus-visible:ring-foreground/10"
+                className="min-h-[124px] resize-none rounded-xl border-border/80 bg-muted/20 px-4 py-3 shadow-none transition-colors hover:border-foreground/20 focus-visible:border-foreground/30 focus-visible:bg-background focus-visible:ring-1 focus-visible:ring-foreground/10"
               />
             </div>
           </section>

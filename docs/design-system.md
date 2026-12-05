@@ -79,3 +79,35 @@
   - **3 列卡片网格**（工作流模板、原子任务、工坊企划）：默认 `12` 条（3×4）。
   - **折叠分组列表**（任务大厅）：默认 `15` 条，且默认展开首个企划分组以直接呈现可接取任务。
 - **真实数据少时的克制原则**：当组织或筛选结果本身条目很少时，依靠贴底底栏与总数收尾稳定视觉重心，不绘制假空白行或无业务意义的填充装饰。
+
+---
+
+## 7. 动效交互规范（轻跃灵动 Lively）
+
+全站统一使用在 [src/index.css](../src/index.css) 定义的动效 Token 与底层原语，业务页面不再零散手写互相冲突的 `duration-100` / `transition-all`：
+
+### 7.1 分层曲线与时长 Token
+
+| Token                                        | 默认值                              | 用途边界                                                              |
+| :------------------------------------------- | :---------------------------------- | :-------------------------------------------------------------------- |
+| `--ease-smooth`                              | `cubic-bezier(0.22, 1, 0.36, 1)`    | 整页路由切换、遮罩渐变与大网格错峰入场（丝滑稳重，无晃动）            |
+| `--ease-lively`                              | `cubic-bezier(0.22, 1.68, 0.36, 1)` | 滑动胶囊、`Tabs` 指示器、Dialog/Popover/Select/Tooltip 弹出与卡片悬停 |
+| `--ease-spring-pop`                          | `cubic-bezier(0.25, 1.9, 0.4, 1)`   | 按钮松手回弹、开关拨动、下拉/折叠箭头翻转、图标悬停与状态徽章点亮     |
+| `--ease-exit`                                | `cubic-bezier(0.4, 0, 0.9, 1)`      | 弹窗、浮层、提示退场（进场轻弹，退场利落）                            |
+| `--duration-micro`                           | `320ms`                             | 按钮松手回弹（按下 `35ms` 压至 `0.92`）、开关滑块、箭头翻转           |
+| `--duration-panel` / `--duration-panel-exit` | `280ms` / `140ms`                   | Dialog、Popover、Select、Tooltip、通知面板、图标选择器与卡片悬停      |
+| `--duration-page`                            | `260ms`                             | 路由页面切换（淡入 + `6px` 微上浮）与卡片网格错峰入场                 |
+| `--duration-indicator`                       | `340ms`                             | 顶栏导航、筛选胶囊、`Tabs` 滑动底块指示器与徽章点亮                   |
+
+### 7.2 原语覆盖与共享模式
+
+- **底层原语统一生效**：在 [src/index.css](../src/index.css) 通过 `[data-slot=...]` 统一赋予 `Button`（`35ms` 极速下压至 `0.92` + `320ms` `--ease-spring-pop` 回弹）、`Dialog`（遮罩平滑渐变 + 内容 `scale(0.9) + 12px` 弹性弹出 / `140ms` 退场）、`Popover` / `Select` / `Tooltip`（含默认对齐触发器的 `Select`，统一 `280ms` 弹性入 / `140ms` 退与下拉箭头翻转）、`Switch` 滑块过渡；[Tabs](../src/components/ui/tabs.tsx) 内置 Base UI 原生 `TabsPrimitive.Indicator` 弹性滑动底块。
+- **共享语义工具类**：
+  - `.motion-page-enter`：页面级与面板内容入场（`260ms` 淡入 + `6px` 上浮，稳重无晃）。
+  - `.motion-floating-popup`：手写 `@base-ui/react` `Popover.Popup` / `PreviewCard.Popup` 统一的 `data-starting-style` / `data-ending-style` 弹性进场（`scale(0.9)` `280ms`）与利落退场（`140ms`）。
+  - `.motion-panel-enter`：条件挂载浮层（通知面板、图标选择器、全局 `$tip` 提示）的锚点弹性展开。
+  - `.motion-card-lift`：展柜与列表卡片统一 `-3px` 弹性轻跃托举，与描边、阴影过渡同步。
+  - `.motion-stagger-grid`：网格前 8 项卡片自动 `24ms` 递增错峰入场，第 9 项起延迟封顶 `192ms`，不使用内联 `style`。
+  - `.motion-badge-pop`：新状态徽章或未读角标弹性点亮（`scale(0.68)` 起跳）。
+- **滑动胶囊指示器**：顶栏主导航、企划类型筛选胶囊、任务大厅阶段范围切换统一使用 [useSlidingPill](../src/hooks/useSlidingPill.ts)，`Tabs` 使用原生 `TabsPrimitive.Indicator`，首帧精准定位、后续切换沿 `--ease-lively` 弹性滑动；在未测得有效尺寸或 `prefers-reduced-motion: reduce` 时自动回退为静态激活底色。
+- **无障碍兜底**：所有位移、缩放、错峰与弹性回弹均包裹在 `@media (prefers-reduced-motion: no-preference)` 内，尊重用户系统偏好，并禁止对静态状态点使用脉冲动画。

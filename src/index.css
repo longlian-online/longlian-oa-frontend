@@ -66,6 +66,17 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  /* impeccable-disable-next-line bounce-easing -- 用户选定轻跃灵动弹性曲线 */
+  --ease-lively: cubic-bezier(0.22, 1.68, 0.36, 1);
+  /* impeccable-disable-next-line bounce-easing -- 小尺寸控件按压松手与箭头翻转弹性曲线 */
+  --ease-spring-pop: cubic-bezier(0.25, 1.9, 0.4, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 0.9, 1);
+  --duration-micro: 320ms;
+  --duration-panel: 280ms;
+  --duration-panel-exit: 140ms;
+  --duration-page: 260ms;
+  --duration-indicator: 340ms;
 }
 
 @layer base {
@@ -119,6 +130,14 @@
   html.dark {
     @apply antialiased;
   }
+  ::selection {
+    background-color: color-mix(in oklab, var(--primary) 16%, transparent);
+    color: var(--foreground);
+  }
+  input,
+  textarea {
+    caret-color: var(--primary);
+  }
 }
 
 /* 占位文字使用独立的中性灰，避免与已填写内容或辅助描述混淆。 */
@@ -132,5 +151,267 @@
   [data-slot="select-trigger"][data-placeholder],
   [data-slot="select-value"][data-placeholder] {
     color: var(--placeholder);
+  }
+}
+
+/* 1B 大浮层表面统一：圆角 2xl + 发丝边框 + 浅色柔阴影（深色零投影） */
+[data-slot="dialog-content"],
+[data-slot="popover-content"] {
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.08);
+}
+
+.dark [data-slot="dialog-content"],
+.dark [data-slot="popover-content"] {
+  box-shadow: none;
+}
+
+/* 紧凑下拉列表：12px 容器 + 8px 选项同心嵌套（8px + 4px p-1 = 12px） */
+[data-slot="select-content"] {
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  --tw-ring-shadow: 0 0 #0000;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+}
+
+.dark [data-slot="select-content"] {
+  box-shadow: none;
+}
+
+[data-slot="select-item"] {
+  border-radius: 0.5rem;
+}
+
+[data-slot="dialog-content"] > [data-slot="dialog-footer"] {
+  border-bottom-left-radius: var(--radius-2xl);
+  border-bottom-right-radius: var(--radius-2xl);
+}
+
+/* 3B 独立操作按钮全局胶囊基线（排除日历格、全宽菜单行、显式矩形圆角及链接按钮） */
+[data-slot="button"]:not(.w-full.justify-start):not(.w-full.justify-between):not(
+    [class*="rounded-xl"]
+  ):not([class*="rounded-2xl"]):not([class*="rounded-none"]):not(.underline-offset-4):not(
+    [data-day]
+  ) {
+  border-radius: 9999px;
+}
+
+[data-slot="button"].px-2\.5:not(.w-full.justify-start):not(.w-full.justify-between):not(
+    [class*="rounded-xl"]
+  ):not([class*="rounded-2xl"]):not([class*="rounded-none"]):not(.underline-offset-4):not(
+    [data-day]
+  ) {
+  padding-inline: 0.875rem;
+}
+
+[data-slot="calendar"] [data-slot="button"],
+.rdp-root [data-slot="button"] {
+  border-radius: var(--cell-radius, var(--radius-md));
+}
+
+@keyframes motion-page-enter {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes motion-panel-enter {
+  from {
+    opacity: 0;
+    scale: 0.9;
+    translate: 0 -6px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes motion-badge-pop {
+  from {
+    opacity: 0;
+    scale: 0.68;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@layer utilities {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot="button"] {
+      transition-property:
+        transform, scale, translate, background-color, border-color, color, opacity, box-shadow;
+      transition-duration: var(--duration-micro);
+      transition-timing-function: var(--ease-spring-pop);
+    }
+
+    [data-slot="button"]:active:not(:disabled):not([aria-disabled="true"]) {
+      scale: 0.92;
+      transition-duration: 35ms;
+      transition-timing-function: ease-out;
+    }
+
+    [data-slot="dialog-overlay"][data-open] {
+      --tw-animation-duration: var(--duration-panel);
+      --tw-ease: var(--ease-smooth);
+    }
+
+    [data-slot="dialog-overlay"][data-closed] {
+      --tw-animation-duration: var(--duration-panel-exit);
+      --tw-ease: var(--ease-exit);
+    }
+
+    [data-slot="dialog-content"][data-open] {
+      --tw-animation-duration: var(--duration-panel);
+      --tw-ease: var(--ease-lively);
+      --tw-enter-scale: 0.9;
+      --tw-enter-translate-y: 12px;
+    }
+
+    [data-slot="dialog-content"][data-closed] {
+      --tw-animation-duration: var(--duration-panel-exit);
+      --tw-ease: var(--ease-exit);
+      --tw-exit-scale: 0.95;
+      --tw-exit-translate-y: 4px;
+    }
+
+    [data-slot="popover-content"][data-open],
+    [data-slot="select-content"][data-open],
+    [data-slot="tooltip-content"][data-open],
+    [data-slot="tooltip-content"][data-state="delayed-open"] {
+      animation: var(--animate-in);
+      --tw-animation-duration: var(--duration-panel);
+      --tw-ease: var(--ease-lively);
+      --tw-enter-scale: 0.92;
+    }
+
+    [data-slot="popover-content"][data-closed],
+    [data-slot="select-content"][data-closed],
+    [data-slot="tooltip-content"][data-closed] {
+      animation: var(--animate-out);
+      --tw-animation-duration: var(--duration-panel-exit);
+      --tw-ease: var(--ease-exit);
+    }
+
+    [data-slot="select-trigger"] svg.lucide-chevron-down {
+      transition: transform var(--duration-micro) var(--ease-spring-pop);
+    }
+
+    [data-slot="select-trigger"][data-popup-open] svg.lucide-chevron-down {
+      transform: rotate(180deg);
+    }
+
+    [data-slot="switch-thumb"] {
+      transition-duration: var(--duration-micro);
+      transition-timing-function: var(--ease-spring-pop);
+    }
+
+    [data-slot="tabs-trigger"] {
+      transition-duration: var(--duration-micro);
+      transition-timing-function: var(--ease-spring-pop);
+    }
+
+    [data-slot="tabs-trigger"]:active:not(:disabled):not([aria-disabled="true"]) {
+      scale: 0.95;
+      transition-duration: 35ms;
+      transition-timing-function: ease-out;
+    }
+
+    [data-slot="tabs-content"] {
+      animation: motion-page-enter var(--duration-panel) var(--ease-smooth) both;
+    }
+
+    .motion-page-enter {
+      animation: motion-page-enter var(--duration-page) var(--ease-smooth) both;
+    }
+
+    .motion-panel-enter {
+      animation: motion-panel-enter var(--duration-panel) var(--ease-lively) both;
+    }
+
+    .motion-badge-pop {
+      animation: motion-badge-pop var(--duration-indicator) var(--ease-spring-pop) both;
+    }
+
+    .motion-floating-popup {
+      transform-origin: var(--transform-origin, top);
+      transition-property: opacity, scale, translate;
+      transition-duration: var(--duration-panel);
+      transition-timing-function: var(--ease-lively);
+    }
+
+    .motion-floating-popup[data-starting-style],
+    .motion-floating-popup[data-ending-style] {
+      opacity: 0;
+      scale: 0.9;
+      translate: 0 -6px;
+    }
+
+    .motion-floating-popup[data-ending-style] {
+      transition-duration: var(--duration-panel-exit);
+      transition-timing-function: var(--ease-exit);
+    }
+
+    .motion-card-lift {
+      transition-property: translate, border-color, background-color, box-shadow;
+      transition-duration: var(--duration-panel);
+      transition-timing-function: var(--ease-lively);
+    }
+
+    .motion-card-lift:hover {
+      translate: 0 -3px;
+    }
+
+    .motion-sliding-pill {
+      transition-property: transform, width, height;
+      transition-duration: var(--duration-indicator);
+      transition-timing-function: var(--ease-lively);
+      will-change: transform, width, height;
+    }
+
+    .motion-sliding-pill[data-pill-instant="true"] {
+      transition: none !important;
+    }
+
+    .motion-stagger-grid > * {
+      animation: motion-page-enter var(--duration-page) var(--ease-smooth) both;
+    }
+
+    .motion-stagger-grid > *:nth-child(1) {
+      animation-delay: 0ms;
+    }
+    .motion-stagger-grid > *:nth-child(2) {
+      animation-delay: 24ms;
+    }
+    .motion-stagger-grid > *:nth-child(3) {
+      animation-delay: 48ms;
+    }
+    .motion-stagger-grid > *:nth-child(4) {
+      animation-delay: 72ms;
+    }
+    .motion-stagger-grid > *:nth-child(5) {
+      animation-delay: 96ms;
+    }
+    .motion-stagger-grid > *:nth-child(6) {
+      animation-delay: 120ms;
+    }
+    .motion-stagger-grid > *:nth-child(7) {
+      animation-delay: 144ms;
+    }
+    .motion-stagger-grid > *:nth-child(8) {
+      animation-delay: 168ms;
+    }
+    .motion-stagger-grid > *:nth-child(n + 9) {
+      animation-delay: 192ms;
+    }
   }
 }

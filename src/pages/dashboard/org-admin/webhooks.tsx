@@ -39,13 +39,19 @@ import {
   type WebhookEndpointStatus,
 } from "@/types/orgWebhook";
 
-const ENDPOINT_STATUS_META: Record<
-  WebhookEndpointStatus,
-  { label: string; variant: "default" | "secondary" | "destructive" }
-> = {
-  ENABLED: { label: "启用", variant: "default" },
-  DISABLED: { label: "停用", variant: "secondary" },
-  CIRCUIT_OPEN: { label: "连续失败熔断", variant: "destructive" },
+const ENDPOINT_STATUS_META: Record<WebhookEndpointStatus, { label: string; badgeClass: string }> = {
+  ENABLED: {
+    label: "启用",
+    badgeClass: "border-status-success/20 bg-status-success-soft text-status-success",
+  },
+  DISABLED: {
+    label: "停用",
+    badgeClass: "border-border bg-muted/70 text-muted-foreground",
+  },
+  CIRCUIT_OPEN: {
+    label: "连续失败熔断",
+    badgeClass: "border-status-danger/25 bg-status-danger-soft text-status-danger",
+  },
 };
 
 function showFailure(error: unknown, fallback: string): void {
@@ -154,9 +160,9 @@ function OrgWebhooksContent(): ReactElement {
   }
 
   return (
-    <ListPageLayout className="gap-4">
+    <ListPageLayout className="gap-5">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold text-foreground">Webhook</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">Webhook</h1>
         <Button
           onClick={() => {
             setEditingEndpoint(null);
@@ -181,16 +187,26 @@ function OrgWebhooksContent(): ReactElement {
           description="创建组织级 Webhook 端点后，系统将在任务、企划或治理事件发生时异步推送通知。"
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>名称</TableHead>
-                <TableHead>投递地址</TableHead>
-                <TableHead>订阅事件</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead>最近投递</TableHead>
-                <TableHead className="text-right">操作</TableHead>
+              <TableRow className="bg-muted/35 hover:bg-muted/35">
+                <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                  名称
+                </TableHead>
+                <TableHead className="text-xs font-medium text-muted-foreground">
+                  投递地址
+                </TableHead>
+                <TableHead className="text-xs font-medium text-muted-foreground">
+                  订阅事件
+                </TableHead>
+                <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
+                <TableHead className="text-xs font-medium text-muted-foreground">
+                  最近投递
+                </TableHead>
+                <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                  操作
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -198,12 +214,14 @@ function OrgWebhooksContent(): ReactElement {
                 const statusMeta = ENDPOINT_STATUS_META[endpoint.status];
                 const isEnabled = endpoint.status === "ENABLED";
                 return (
-                  <TableRow key={endpoint.id}>
-                    <TableCell className="font-medium">{endpoint.name}</TableCell>
-                    <TableCell className="max-w-60 truncate font-mono text-xs text-muted-foreground">
+                  <TableRow key={endpoint.id} className="hover:bg-muted/25">
+                    <TableCell className="py-3.5 pl-5 font-medium text-foreground">
+                      {endpoint.name}
+                    </TableCell>
+                    <TableCell className="max-w-60 truncate py-3.5 font-mono text-xs text-muted-foreground">
                       {endpoint.url}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="py-3.5">
                       <div className="flex max-w-64 flex-wrap gap-1">
                         {endpoint.events.slice(0, 3).map((eventType) => (
                           <Badge key={eventType} variant="outline" className="text-xs">
@@ -211,13 +229,13 @@ function OrgWebhooksContent(): ReactElement {
                           </Badge>
                         ))}
                         {endpoint.events.length > 3 ? (
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-xs tabular-nums">
                             +{endpoint.events.length - 3}
                           </Badge>
                         ) : null}
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="py-3.5">
                       <div className="flex items-center gap-2">
                         <Switch
                           checked={isEnabled}
@@ -225,15 +243,17 @@ function OrgWebhooksContent(): ReactElement {
                           aria-label={`切换 ${endpoint.name} 启用状态`}
                           onCheckedChange={(checked) => void handleToggle(endpoint, checked)}
                         />
-                        <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+                        <Badge variant="outline" className={statusMeta.badgeClass}>
+                          {statusMeta.label}
+                        </Badge>
                       </div>
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="py-3.5 text-xs text-muted-foreground tabular-nums">
                       {endpoint.lastDeliveredAt
                         ? `${endpoint.lastStatusCode ?? "-"} · ${formatDate(endpoint.lastDeliveredAt)}`
                         : "暂无"}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="py-3.5 pr-5 text-right">
                       <div className="flex justify-end gap-1">
                         <Button
                           variant="ghost"
@@ -267,7 +287,7 @@ function OrgWebhooksContent(): ReactElement {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="text-destructive hover:text-destructive"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                           disabled={deleteMutation.isPending}
                           onClick={() => void handleDelete(endpoint)}
                         >

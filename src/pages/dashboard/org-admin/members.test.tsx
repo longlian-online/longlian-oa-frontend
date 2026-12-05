@@ -17,6 +17,7 @@ import OrganizationMembersPage from "./members";
 const api = vi.hoisted(() => ({
   getOrganizationMembers: vi.fn(),
   getMemberClaimedTasks: vi.fn(),
+  getMemberSubmitCounts: vi.fn(),
   getProjectDetail: vi.fn(),
   getItemTaskFlow: vi.fn(),
   getItemTaskInstances: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock("@/api/organizationAdmin", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/organizationAdmin")>()),
   getOrganizationMembers: api.getOrganizationMembers,
   getMemberClaimedTasks: api.getMemberClaimedTasks,
+  getMemberSubmitCounts: api.getMemberSubmitCounts,
 }));
 vi.mock("@/api/planning", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/planning")>()),
@@ -116,6 +118,12 @@ beforeEach(() => {
     submittableCount: 1,
     waitingCount: 1,
     list: claimedTasks,
+  });
+  api.getMemberSubmitCounts.mockResolvedValue({
+    memberId: member.id,
+    userId: member.userId,
+    totalSubmitCount: 10,
+    list: [],
   });
   api.getProjectDetail.mockResolvedValue({ isCreator: false });
   api.getItemTaskFlow.mockResolvedValue({
@@ -241,4 +249,91 @@ test("零任务仍显示可点击入口并打开空列表", async () => {
   await mountAndOpenTasks(0);
   expect(document.querySelector("[role='tabpanel']")?.textContent).toContain("暂无任务");
   expect(document.querySelectorAll("[role='tabpanel'] a")).toHaveLength(0);
+});
+
+test("提交统计弹窗展示有效总计、分项口径说明并区分同名原子任务", async () => {
+  api.getOrganizationMembers.mockResolvedValue({
+    list: [{ ...member, submitCount: 47 }],
+    total: 1,
+  });
+  api.getMemberSubmitCounts.mockResolvedValue({
+    memberId: member.id,
+    userId: member.userId,
+    totalSubmitCount: 47,
+    list: [
+      { baseTaskId: "101", baseTaskName: "审核", submitCount: 5 },
+      { baseTaskId: "205", baseTaskName: "审核", submitCount: 8 },
+      { baseTaskId: "301", baseTaskName: "翻译", submitCount: 10 },
+    ],
+  });
+
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/dashboard/org-admin/members"]}>
+          <OrganizationMembersPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
+
+  const statsButton = await vi.waitFor(() => {
+    const button = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+      (entry) => entry.textContent?.trim() === "统计",
+    );
+    expect(button).toBeDefined();
+    return button!;
+  });
+  await act(async () => statsButton.click());
+
+  const dialog = await vi.waitFor(() => {
+    const node = document.querySelector("[role='dialog']");
+    expect(node?.textContent).toContain("47 次");
+    return node!;
+  });
+
+  expect(dialog.textContent).toContain("总有效提交");
+  expect(dialog.textContent).toContain("已启用分项合计");
+  expect(dialog.textContent).toContain("23 次");
+  expect(dialog.textContent).toContain("差额 24 次来自已停用或已删除的原子任务");
+  expect(dialog.textContent).toContain("#101");
+  expect(dialog.textContent).toContain("#205");
+  expect(dialog.textContent).not.toContain("#301");
+});
+
+test("角色调整弹窗初次渲染显示中文角色名称而非内部枚举", async () => {
+  saveSession({ token: "test-token", userId: "owner", defaultOrgId: "11", role: "ORG_OWNER" });
+  api.getOrganizationMembers.mockResolvedValue({
+    list: [{ ...member, orgRole: "ORG_ADMIN" }],
+    total: 1,
+  });
+
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/dashboard/org-admin/members"]}>
+          <OrganizationMembersPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
+
+  const roleButton = await vi.waitFor(() => {
+    const button = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+      (entry) => entry.textContent?.trim() === "角色",
+    );
+    expect(button).toBeDefined();
+    return button!;
+  });
+  await act(async () => roleButton.click());
+
+  const trigger = await vi.waitFor(() => {
+    const node = document.querySelector<HTMLButtonElement>("#member-role");
+    expect(node).not.toBeNull();
+    return node!;
+  });
+  expect(trigger.querySelector('[data-slot="select-value"]')?.textContent?.trim()).toBe(
+    "组织管理员",
+  );
+  expect(trigger.textContent).not.toContain("ORG_ADMIN");
 });

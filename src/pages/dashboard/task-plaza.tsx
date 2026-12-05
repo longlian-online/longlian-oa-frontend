@@ -1,17 +1,17 @@
 import { Popover } from "@base-ui/react/popover";
 import { PreviewCard } from "@base-ui/react/preview-card";
 import { useMutationState } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState, type ReactElement } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import {
-  ArrowUpDown,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Info,
-  Filter,
-  Sparkles,
-} from "lucide-react";
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ComponentType,
+  type ReactElement,
+} from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { ArrowUpDown, ChevronLeft, ChevronRight, Info, Filter, Sparkles } from "lucide-react";
 
 import { scopedKey } from "@/lib/queryKeys";
 import { readPage, withPage } from "@/lib/pageQuery";
@@ -26,6 +26,7 @@ import { projectThumbnailSrc } from "@/lib/projectThumbnail";
 import { formatSlotLabel } from "@/lib/slotLabel";
 import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
 import { usePageQuery } from "@/hooks/usePageQuery";
+import { useSlidingPill } from "@/hooks/useSlidingPill";
 import { useListQueryState, useListSearchDraft } from "@/hooks/useListQueryState";
 import { useApiQuery, useApiMutation, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
 import { claimTask } from "@/api/workflowInstance";
@@ -57,8 +58,17 @@ import { useProjectTypes } from "@/hooks/useProjectTypes";
 import type { PlazaProjectGroup, PlazaSortBy, PlazaTask } from "@/types/plaza";
 
 const TASK_PAGE_SIZE = 6;
-const typeFilterTriggerClassName =
-  "h-9 w-max max-w-sm shrink-0 rounded-full border-0 bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 dark:bg-transparent [&_[data-slot=select-value]]:line-clamp-none [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate";
+const typeFilterTriggerBaseClassName =
+  "h-8.5 w-max max-w-sm shrink-0 rounded-full px-3 text-xs shadow-none transition-colors focus:ring-0 focus:ring-offset-0 [&_[data-slot=select-value]]:line-clamp-none [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate";
+
+function typeFilterTriggerClassName(active: boolean): string {
+  return cn(
+    typeFilterTriggerBaseClassName,
+    active
+      ? "border border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground dark:bg-accent-soft dark:hover:bg-accent-soft"
+      : "border border-transparent bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground dark:bg-transparent dark:hover:bg-secondary/70",
+  );
+}
 
 const sortOptions = [
   { value: "WAIT", label: "等待最久" },
@@ -67,6 +77,9 @@ const sortOptions = [
 ] as const;
 
 const DAY_MS = 86_400_000;
+const SearchFilterToolbar = FilterToolbar as ComponentType<
+  ComponentProps<typeof FilterToolbar> & { onSearchClear?: () => void }
+>;
 
 interface StageScopeHelpProps {
   label: string;
@@ -87,15 +100,17 @@ function StageScopeHelp({ label, children }: StageScopeHelpProps): ReactElement 
         delay={150}
         closeDelay={100}
         aria-label={`${label}说明`}
-        render={<Button variant="ghost" size="icon-sm" className="text-muted-foreground" />}
+        render={
+          <Button variant="ghost" size="icon-sm" className="rounded-full text-muted-foreground" />
+        }
       >
         <Info aria-hidden="true" />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner side="bottom" sideOffset={6}>
+        <Popover.Positioner side="bottom" sideOffset={6} className="isolate z-50">
           <Popover.Popup
             initialFocus={false}
-            className="max-w-[min(18rem,calc(100vw-2rem))] rounded-lg border bg-popover p-3 text-sm text-popover-foreground outline-none"
+            className="motion-floating-popup max-w-[min(18rem,calc(100vw-2rem))] rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-[0_8px_24px_rgb(0_0_0/0.08)] outline-none dark:shadow-none"
           >
             <Popover.Title className="sr-only">{label}说明</Popover.Title>
             <Popover.Description>{children}</Popover.Description>
@@ -156,6 +171,13 @@ export default function TaskPlaza() {
     if (submittedKeyword === keyword.trim() && pageNum === 1) void listQuery.refetch();
   }
 
+  function handleSearchClear(): void {
+    setKeyword("");
+    if (submittedKeyword) {
+      updateQuery({ keyword: "" });
+    }
+  }
+
   const claimMutation = useApiMutation({
     key: ["claimTask"],
     allowConcurrent: true,
@@ -188,6 +210,12 @@ export default function TaskPlaza() {
     }
   }
 
+  const {
+    containerRef: stageGroupRef,
+    indicatorRef: stageIndicatorRef,
+    ready: stagePillReady,
+  } = useSlidingPill<HTMLDivElement>(stageScope, 2);
+
   return (
     <ListPageLayout>
       {listQuery.isFetching && listQuery.data && (
@@ -196,135 +224,153 @@ export default function TaskPlaza() {
         </p>
       )}
 
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">任务大厅</h1>
-        {!loading && total > 0 && (
-          <p className="mt-1 text-sm tabular-nums text-muted-foreground">
-            共 {total} 个企划有待接取任务
-          </p>
-        )}
-      </div>
 
-      <div role="group" aria-label="任务阶段范围" className="flex gap-2 border-b pb-3">
-        {(["ALL", "CURRENT"] as const).map((scope) => (
-          <div
-            key={scope}
+        <div
+          ref={stageGroupRef}
+          role="group"
+          aria-label="任务阶段范围"
+          className="relative isolate inline-flex items-center gap-1 rounded-full border border-border bg-card/85 p-1 shadow-[0_1px_2px_rgb(0_0_0/0.03)] dark:shadow-none"
+        >
+          <span
+            ref={stageIndicatorRef}
+            aria-hidden="true"
             className={cn(
-              "flex items-center rounded-full pr-0.5 transition-colors",
-              stageScope === scope
-                ? "bg-accent-soft text-accent-soft-foreground"
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+              "motion-sliding-pill pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-accent-soft ring-1 ring-inset ring-accent-soft-border",
+              stagePillReady ? "opacity-100" : "opacity-0",
             )}
-          >
-            <Button
-              aria-pressed={stageScope === scope}
-              variant="ghost"
-              className="rounded-full pr-0 hover:bg-transparent"
-              onClick={() => {
-                if (scope === stageScope) return;
-                updateQuery({ stageScope: scope });
-              }}
+          />
+          {(["ALL", "CURRENT"] as const).map((scope) => (
+            <div
+              key={scope}
+              data-pill-active={stageScope === scope ? "true" : undefined}
+              className={cn(
+                "relative z-10 flex items-center rounded-full pr-0.5 transition-colors duration-200 ease-smooth",
+                stageScope === scope
+                  ? stagePillReady
+                    ? "text-accent-soft-foreground"
+                    : "bg-accent-soft text-accent-soft-foreground ring-1 ring-inset ring-accent-soft-border"
+                  : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+              )}
             >
-              {scope === "ALL" ? "全部阶段" : "当前阶段"}
-            </Button>
-            <StageScopeHelp label={scope === "ALL" ? "全部阶段" : "当前阶段"}>
-              {scope === "ALL"
-                ? "展示所有阶段的待接取任务；后续阶段可提前接取，需等前置阶段完成后才能提交成果。"
-                : "仅展示当前阶段的待接取任务，接取后即可提交成果。"}
-            </StageScopeHelp>
-          </div>
-        ))}
+              <Button
+                aria-pressed={stageScope === scope}
+                variant="ghost"
+                size="sm"
+                className={cn(
+                  "h-7.5 rounded-full pr-0 hover:bg-transparent",
+                  stageScope === scope && "font-medium",
+                )}
+                onClick={() => {
+                  if (scope === stageScope) return;
+                  updateQuery({ stageScope: scope });
+                }}
+              >
+                {scope === "ALL" ? "全部阶段" : "当前阶段"}
+              </Button>
+              <StageScopeHelp label={scope === "ALL" ? "全部阶段" : "当前阶段"}>
+                {scope === "ALL"
+                  ? "展示所有阶段的待接取任务；后续阶段可提前接取，需等前置阶段完成后才能提交成果。"
+                  : "仅展示当前阶段的待接取任务，接取后即可提交成果。"}
+              </StageScopeHelp>
+            </div>
+          ))}
+        </div>
       </div>
 
-      <FilterToolbar
+      <SearchFilterToolbar
         searchValue={keyword}
         searchPlaceholder="搜索任务或企划..."
         onSearchChange={setKeyword}
         onSearchSubmit={handleSearch}
+        onSearchClear={handleSearchClear}
         actions={
-          <>
-            <Select
-              value={sortBy}
-              onValueChange={(value: string | null) => {
-                if (value === "WAIT" || value === "LATEST" || value === "MOST") {
-                  updateQuery({ sortBy: value });
-                }
-              }}
-            >
-              <SelectTrigger
-                aria-label="排序"
-                className="h-9 w-32 shrink-0 rounded-full border-0 bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 sm:w-36 dark:bg-transparent"
-              >
-                <ArrowUpDown className="mr-1.5 h-3.5 w-3.5" />
-                <SelectValue>
-                  {sortOptions.find((option) => option.value === sortBy)?.label ?? "排序"}
-                </SelectValue>
-              </SelectTrigger>
-              <FilterSelectContent>
-                {sortOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </FilterSelectContent>
-            </Select>
-            <Select
-              value={selectedType}
-              onValueChange={(value: string | null) => {
-                if (value) {
-                  updateQuery({ projectType: value });
-                }
-              }}
-            >
-              <SelectTrigger aria-label="企划类型" className={typeFilterTriggerClassName}>
-                <Filter className="mr-1.5 h-3.5 w-3.5 shrink-0" />
-                <SelectValue>
-                  {selectedType === "all"
-                    ? "全部企划类型"
-                    : (projectTypes.find((type) => type.name === selectedType)?.name ??
-                      selectedType)}
-                </SelectValue>
-              </SelectTrigger>
-              <FilterSelectContent>
-                <SelectItem value="all">全部企划类型</SelectItem>
-                {projectTypes.map((type) => (
-                  <SelectItem key={type.id} value={type.name}>
-                    {type.name}
-                  </SelectItem>
-                ))}
-              </FilterSelectContent>
-            </Select>
-            <Select
-              value={selectedTaskType}
-              disabled={
-                taskTypesQuery.isLoading || (taskTypesQuery.isError && !taskTypesQuery.data)
+          <Select
+            value={sortBy}
+            onValueChange={(value: string | null) => {
+              if (value === "WAIT" || value === "LATEST" || value === "MOST") {
+                updateQuery({ sortBy: value });
               }
-              onValueChange={(value: string | null): void => {
-                if (value) {
-                  updateQuery({ taskType: value });
-                }
-              }}
+            }}
+          >
+            <SelectTrigger
+              aria-label="排序"
+              className="h-8.5 w-30 shrink-0 rounded-full border-0 bg-transparent px-2.5 text-xs text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 dark:bg-transparent"
             >
-              <SelectTrigger aria-label="任务类型" className={typeFilterTriggerClassName}>
-                <Filter className="mr-1.5 h-3.5 w-3.5 shrink-0" />
-                <SelectValue>
-                  {selectedTaskType === "all"
-                    ? "全部任务类型"
-                    : (taskTypes.find((type) => type.id === selectedTaskType)?.name ?? "任务类型")}
-                </SelectValue>
-              </SelectTrigger>
-              <FilterSelectContent>
-                <SelectItem value="all">全部任务类型</SelectItem>
-                {taskTypes.map((type) => (
-                  <SelectItem key={type.id} value={type.id}>
-                    {type.name}
-                  </SelectItem>
-                ))}
-              </FilterSelectContent>
-            </Select>
-          </>
+              <ArrowUpDown className="mr-1.5 h-3.5 w-3.5" />
+              <SelectValue>
+                {sortOptions.find((option) => option.value === sortBy)?.label ?? "排序"}
+              </SelectValue>
+            </SelectTrigger>
+            <FilterSelectContent>
+              {sortOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </FilterSelectContent>
+          </Select>
         }
-      />
+      >
+        <Select
+          value={selectedType}
+          onValueChange={(value: string | null) => {
+            if (value) {
+              updateQuery({ projectType: value });
+            }
+          }}
+        >
+          <SelectTrigger
+            aria-label="企划类型"
+            className={typeFilterTriggerClassName(selectedType !== "all")}
+          >
+            <Filter className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+            <SelectValue>
+              {selectedType === "all"
+                ? "全部企划类型"
+                : (projectTypes.find((type) => type.name === selectedType)?.name ?? selectedType)}
+            </SelectValue>
+          </SelectTrigger>
+          <FilterSelectContent>
+            <SelectItem value="all">全部企划类型</SelectItem>
+            {projectTypes.map((type) => (
+              <SelectItem key={type.id} value={type.name}>
+                {type.name}
+              </SelectItem>
+            ))}
+          </FilterSelectContent>
+        </Select>
+        <Select
+          value={selectedTaskType}
+          disabled={taskTypesQuery.isLoading || (taskTypesQuery.isError && !taskTypesQuery.data)}
+          onValueChange={(value: string | null): void => {
+            if (value) {
+              updateQuery({ taskType: value });
+            }
+          }}
+        >
+          <SelectTrigger
+            aria-label="任务类型"
+            className={typeFilterTriggerClassName(selectedTaskType !== "all")}
+          >
+            <Filter className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+            <SelectValue>
+              {selectedTaskType === "all"
+                ? "全部任务类型"
+                : (taskTypes.find((type) => type.id === selectedTaskType)?.name ?? "任务类型")}
+            </SelectValue>
+          </SelectTrigger>
+          <FilterSelectContent>
+            <SelectItem value="all">全部任务类型</SelectItem>
+            {taskTypes.map((type) => (
+              <SelectItem key={type.id} value={type.id}>
+                {type.name}
+              </SelectItem>
+            ))}
+          </FilterSelectContent>
+        </Select>
+      </SearchFilterToolbar>
 
       {taskTypesQuery.isError && (
         <p role="alert" className="text-sm text-muted-foreground">
@@ -338,7 +384,9 @@ export default function TaskPlaza() {
       {listQuery.isError && !listQuery.data ? (
         <div role="alert" className="my-auto flex flex-col items-center gap-3 text-sm">
           {listQuery.error.message}
-          <Button onClick={() => void listQuery.refetch()}>重试</Button>
+          <Button className="rounded-full" onClick={() => void listQuery.refetch()}>
+            重试
+          </Button>
         </div>
       ) : loading ? (
         <PageLoading message="正在加载任务大厅..." className="flex-1" />
@@ -347,20 +395,24 @@ export default function TaskPlaza() {
           icon={<Sparkles className="h-5 w-5 text-muted-foreground" />}
           title="当前没有待接取任务"
           description="此视图下没有匹配的待接取任务，可以切换视图或调整筛选。"
-          action={<Button onClick={() => navigate("/dashboard/planning")}>去广场看看企划</Button>}
+          action={
+            <Button className="rounded-full" onClick={() => navigate("/dashboard/planning")}>
+              去广场看看企划
+            </Button>
+          }
           className="my-auto"
         />
       ) : (
         <>
-          <div className="space-y-6">
-            <div className="hidden items-center gap-4 border-b pb-3 text-xs font-medium text-muted-foreground sm:flex">
-              <div className="grid min-w-0 flex-1 grid-cols-[1rem_minmax(0,1fr)_5rem_2.5rem] items-center gap-2">
+          <div className="space-y-3.5">
+            <div className="hidden items-center gap-4 border border-transparent px-4 pb-1 text-xs font-medium text-muted-foreground sm:flex">
+              <div className="grid min-w-0 flex-1 grid-cols-[1rem_minmax(0,1fr)_6.5rem_4.5rem] items-center gap-3">
                 <span aria-hidden="true" />
                 <span>作品</span>
-                <span>企划类型</span>
-                <span className="text-right">数量</span>
+                <span className="text-center">企划类型</span>
+                <span className="text-center">待接取</span>
               </div>
-              <span className="w-28 shrink-0 text-center">操作</span>
+              <span className="w-20 shrink-0 text-center">操作</span>
             </div>
             {groups.map((group, index) => (
               <ProjectGroupSection
@@ -396,7 +448,7 @@ function ProjectCoverThumbnail({ group }: { group: PlazaProjectGroup }): ReactEl
     <RemoteImage
       src={imageUrl}
       alt={group.title}
-      className="size-10 shrink-0 rounded-xl border border-border/80"
+      className="relative size-10 shrink-0 rounded-xl border border-border/80 after:pointer-events-none after:absolute after:inset-0 after:rounded-xl after:ring-1 after:ring-inset after:ring-foreground/8"
       fallback={
         <span className="flex size-full items-center justify-center bg-gradient-to-br from-muted via-muted/80 to-secondary text-sm font-semibold text-muted-foreground/80">
           {group.title.slice(0, 2)}
@@ -433,7 +485,7 @@ function ProjectCoverThumbnail({ group }: { group: PlazaProjectGroup }): ReactEl
         >
           <PreviewCard.Popup
             data-slot="project-cover-preview"
-            className="overflow-hidden rounded-xl bg-popover ring-1 ring-foreground/10"
+            className="motion-floating-popup overflow-hidden rounded-2xl border border-border bg-popover shadow-[0_10px_28px_rgb(0_0_0/0.08)] dark:shadow-none"
           >
             <RemoteImage
               src={coverUrl}
@@ -474,21 +526,23 @@ function ProjectGroupSection({
   );
 
   return (
-    <section>
-      <div className="flex items-center gap-2 rounded-lg transition-colors hover:bg-muted/50 focus-within:bg-muted/50 sm:gap-4">
+    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-colors hover:border-foreground/15 dark:shadow-none">
+      <div className="flex items-center gap-2 px-3 py-2.5 transition-colors hover:bg-muted/35 focus-within:bg-muted/35 sm:gap-4 sm:px-4">
         <button
           type="button"
-          className="group grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[auto_minmax(0,1fr)_5rem_2.5rem]"
+          className="group grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[auto_minmax(0,1fr)_6.5rem_4.5rem]"
           aria-expanded={expanded}
           aria-controls={expanded ? panelId : undefined}
           aria-label={expanded ? `收起${group.title}` : `展开${group.title}`}
           onClick={() => setExpanded((open) => !open)}
         >
-          {expanded ? (
-            <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
-          ) : (
-            <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
-          )}
+          <ChevronRight
+            aria-hidden="true"
+            className={cn(
+              "size-4 text-muted-foreground motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop",
+              expanded && "rotate-90",
+            )}
+          />
           <span className="flex min-w-0 items-center gap-3">
             <ProjectCoverThumbnail group={group} />
             <span
@@ -498,22 +552,29 @@ function ProjectGroupSection({
               {group.title}
             </span>
           </span>
-          <span className="hidden min-w-0 sm:block">
-            <Badge variant="outline" className="max-w-full font-normal" title={group.typeName}>
+          <span className="hidden min-w-0 justify-center sm:flex">
+            <Badge
+              variant="outline"
+              className="max-w-full rounded-full border-border/80 bg-secondary/60 px-2 text-[11px] font-normal text-muted-foreground"
+              title={group.typeName}
+            >
               <span className="truncate">{group.typeName}</span>
             </Badge>
           </span>
-          <span
-            aria-label={`待接取任务数 ${group.pendingCount}`}
-            className="text-right text-xs text-muted-foreground tabular-nums"
-          >
-            {group.pendingCount}
+          <span className="flex justify-center">
+            <span
+              aria-label={`待接取任务数 ${group.pendingCount}`}
+              className="inline-flex min-w-7 items-center justify-center rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium tabular-nums text-accent-soft-foreground"
+            >
+              {group.pendingCount}
+            </span>
           </span>
         </button>
         <Button
           variant="outline"
           size="sm"
-          className="ml-auto h-7 shrink-0 px-2 text-xs"
+          nativeButton={false}
+          className="ml-auto h-7.5 w-20 shrink-0 rounded-full px-0 text-xs"
           render={
             <Link
               to={`/dashboard/planning/${group.projectId}`}
@@ -527,7 +588,10 @@ function ProjectGroupSection({
 
       {expanded && (
         <>
-          <div id={panelId} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div
+            id={panelId}
+            className="motion-page-enter motion-stagger-grid grid grid-cols-1 gap-3 border-t border-border/70 bg-muted/20 p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3"
+          >
             {visibleTasks.map((task) => (
               <PlazaTaskCard
                 key={task.instanceId}
@@ -541,12 +605,13 @@ function ProjectGroupSection({
           {totalPages > 1 && (
             <nav
               aria-label={`${group.title}任务分页`}
-              className="mt-3 flex items-center justify-center gap-1"
+              className="flex items-center justify-center gap-1 border-t border-border/60 bg-muted/20 py-3"
             >
               <Button
                 type="button"
                 variant="outline"
                 size="icon-sm"
+                className="rounded-full"
                 aria-label="上一页任务"
                 disabled={currentPage === 1}
                 onClick={() => setPage(currentPage - 1)}
@@ -562,7 +627,7 @@ function ProjectGroupSection({
                 <SelectTrigger
                   aria-label="选择任务页码"
                   title="选择页码，快速跳转"
-                  className="min-w-20"
+                  className="min-w-20 rounded-full"
                 >
                   <SelectValue aria-live="polite" aria-atomic="true">
                     {currentPage} / {totalPages}
@@ -586,6 +651,7 @@ function ProjectGroupSection({
                 type="button"
                 variant="outline"
                 size="icon-sm"
+                className="rounded-full"
                 aria-label="下一页任务"
                 disabled={currentPage === totalPages}
                 onClick={() => setPage(currentPage + 1)}
@@ -618,22 +684,32 @@ function PlazaTaskCard({ group, task, claiming, onClaim }: PlazaTaskCardProps) {
   });
 
   return (
-    <div className="rounded-lg border bg-card p-3 transition-colors hover:border-foreground/20">
-      <span
-        className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground"
-        title={slotLabel}
-      >
-        <WorkflowTaskIcon
-          taskName={task.nodeName}
-          iconName={task.baseTaskIcon ?? undefined}
-          className="size-4 shrink-0 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <span className="truncate">{slotLabel}</span>
-      </span>
-      <Badge variant="outline" className="mt-1 text-xs font-normal">
-        {task.isCurrentStage ? "当前阶段" : "后续阶段"}
-      </Badge>
+    <div className="motion-card-lift flex flex-col rounded-xl border border-border/80 bg-card p-3.5 hover:border-foreground/20 hover:shadow-[0_4px_14px_-4px_rgb(0_0_0/0.06)] dark:shadow-none">
+      <div className="flex items-start justify-between gap-2">
+        <span
+          className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground"
+          title={slotLabel}
+        >
+          <WorkflowTaskIcon
+            taskName={task.nodeName}
+            iconName={task.baseTaskIcon ?? undefined}
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <span className="truncate">{slotLabel}</span>
+        </span>
+        <Badge
+          variant="outline"
+          className={cn(
+            "h-5 shrink-0 rounded-full px-2 text-[11px] font-normal",
+            task.isCurrentStage
+              ? "border-status-success/30 bg-status-success-soft text-status-success"
+              : "border-border/80 bg-secondary/50 text-muted-foreground",
+          )}
+        >
+          {task.isCurrentStage ? "当前阶段" : "后续阶段"}
+        </Badge>
+      </div>
 
       <button
         type="button"
@@ -642,16 +718,19 @@ function PlazaTaskCard({ group, task, claiming, onClaim }: PlazaTaskCardProps) {
             state: { ...location.state, listReturnTo: location.pathname + location.search },
           })
         }
-        className="mt-1.5 block w-full truncate text-left text-xs text-muted-foreground transition-colors hover:text-foreground hover:underline"
+        className="mt-2 block w-full cursor-pointer truncate text-left text-xs text-muted-foreground transition-colors hover:text-foreground hover:underline"
         title={task.itemTitle}
       >
         {task.itemTitle}
       </button>
 
-      <div className="mt-2.5 flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">{waitLabel(task.createdAt)}</span>
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-2.5">
+        <span className="text-xs tabular-nums text-muted-foreground">
+          {waitLabel(task.createdAt)}
+        </span>
         <Button
           size="sm"
+          className="h-7 rounded-full px-3 text-xs font-medium"
           disabled={claiming}
           onClick={() => onClaim(task.instanceId, task.isCurrentStage)}
         >

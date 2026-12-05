@@ -87,3 +87,32 @@ test("invalid generic destinations are not rendered", () => {
   render("/dashboard/planning/create", { listReturnTo: "https://evil.example" });
   expect(container.querySelector("a")?.getAttribute("href")).toBe("/dashboard/planning");
 });
+
+test("工坊历史任务子页面包屑保留工坊来源参数", () => {
+  render("/dashboard/workshop/submissions", {
+    workshopReturnTo: "/dashboard/workshop?page=2&type=%E6%BC%AB%E7%94%BB",
+  });
+  expect(container.textContent).toContain("历史任务");
+  expect(container.querySelector("a")?.getAttribute("href")).toBe(
+    "/dashboard/workshop?page=2&type=%E6%BC%AB%E7%94%BB",
+  );
+});
+
+test("从历史任务进入任务详情时面包屑保留历史任务返回路径", () => {
+  render("/dashboard/planning/21/items/42", {
+    listReturnTo: "/dashboard/workshop/submissions?keyword=test&page=2",
+    workshopReturnTo: "/dashboard/workshop?submitPage=2",
+  });
+  const links = [...container.querySelectorAll("a")].map((link) => link.getAttribute("href"));
+  expect(links).toContain("/dashboard/workshop/submissions?keyword=test&page=2");
+  expect(links).toContain("/dashboard/workshop?submitPage=2");
+});
+
+test.each([
+  ["/dashboard/org-admin/invites", "邀请码"],
+  ["/dashboard/org-admin/webhooks", "Webhook"],
+])("组织管理页 %s 面包屑展示 %s", (pathname, expectedLabel) => {
+  render(pathname, {});
+  expect(container.textContent).toContain("组织管理");
+  expect(container.textContent).toContain(expectedLabel);
+});

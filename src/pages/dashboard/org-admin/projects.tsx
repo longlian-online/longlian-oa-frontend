@@ -1,3 +1,4 @@
+import type { ComponentProps, ComponentType } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useListQueryState, useListSearchDraft } from "@/hooks/useListQueryState";
 import { Ban, CheckCircle2, FolderOpen, Loader2 } from "lucide-react";
@@ -31,10 +32,17 @@ import {
 } from "@/queries/organizationAdmin";
 import type { OrganizationProjectStatus, OrganizationProjectVO } from "@/types/organizationAdmin";
 
-function getStatusLabel(status: OrganizationProjectStatus): string {
-  if (status === "已完成") return "已完成";
-  if (status === "已归档") return "已归档";
-  return "进行中";
+const ClearableKeywordSearch: ComponentType<
+  ComponentProps<typeof KeywordSearch> & { onClear?: () => void }
+> = KeywordSearch;
+
+function getStatusBadgeClass(disabled: boolean, status: OrganizationProjectStatus): string {
+  if (disabled) return "border-border bg-muted/70 text-muted-foreground";
+  if (status === "已完成") {
+    return "border-status-success/20 bg-status-success-soft text-status-success";
+  }
+  if (status === "已归档") return "border-border bg-muted/70 text-muted-foreground";
+  return "border-status-info/20 bg-status-info-soft text-status-info";
 }
 
 function OrganizationAdminProjectsContent() {
@@ -64,6 +72,11 @@ function OrganizationAdminProjectsContent() {
     update({ keyword: searchText.trim() });
   }
 
+  function handleClearSearch(): void {
+    setSearchText("");
+    update({ keyword: "" });
+  }
+
   async function handleChangeStatus(project: OrganizationProjectVO): Promise<void> {
     try {
       const disabled = project.resourceStatus === "DISABLED";
@@ -88,23 +101,22 @@ function OrganizationAdminProjectsContent() {
   }
 
   return (
-    <ListPageLayout className="gap-4">
+    <ListPageLayout className="gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-foreground">企划管理</h1>
-        </div>
-        <div className="flex gap-2">
-          <KeywordSearch
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">企划管理</h1>
+        <div className="flex items-center gap-2">
+          <ClearableKeywordSearch
             value={searchText}
             placeholder="搜索企划"
             onChange={setSearchText}
             onSearch={handleSearch}
+            onClear={handleClearSearch}
           />
         </div>
       </div>
 
       {listQuery.isError && !listQuery.data ? (
-        <Button variant="outline" onClick={() => void listQuery.refetch()}>
+        <Button variant="outline" className="w-fit" onClick={() => void listQuery.refetch()}>
           加载失败，重试
         </Button>
       ) : loading ? (
@@ -117,27 +129,36 @@ function OrganizationAdminProjectsContent() {
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border bg-card">
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>企划</TableHead>
-                  <TableHead>类型</TableHead>
-                  <TableHead>创建人</TableHead>
-                  <TableHead>创建时间</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                <TableRow className="bg-muted/35 hover:bg-muted/35">
+                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                    企划
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">类型</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    创建人
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    创建时间
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
+                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                    操作
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {projects.map((project) => {
                   const disabled = project.resourceStatus === "DISABLED";
+                  const status: OrganizationProjectStatus = project.status ?? "进行中";
                   return (
-                    <TableRow key={project.id}>
-                      <TableCell>
+                    <TableRow key={project.id} className="hover:bg-muted/25">
+                      <TableCell className="py-3.5 pl-5">
                         <button
                           type="button"
-                          className="block max-w-full truncate text-left font-medium"
+                          className="block max-w-full cursor-pointer truncate text-left font-medium text-foreground underline-offset-4 hover:underline"
                           onClick={() =>
                             void navigate(`/dashboard/planning/${project.id}`, {
                               state: { listReturnTo: location.pathname + location.search },
@@ -147,21 +168,21 @@ function OrganizationAdminProjectsContent() {
                           {project.title ?? "未命名企划"}
                         </button>
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell className="py-3.5 text-muted-foreground">
                         {project.typeName ?? "未分类"}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell className="py-3.5 text-muted-foreground">
                         {project.creatorNickname ?? "—"}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell className="py-3.5 text-muted-foreground tabular-nums">
                         {formatDate(project.createdAt)}
                       </TableCell>
-                      <TableCell>
-                        <Badge variant={disabled ? "secondary" : "outline"}>
-                          {disabled ? "已禁用" : getStatusLabel(project.status ?? "进行中")}
+                      <TableCell className="py-3.5">
+                        <Badge variant="outline" className={getStatusBadgeClass(disabled, status)}>
+                          {disabled ? "已禁用" : status}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="py-3.5 pr-5 text-right">
                         <Button
                           type="button"
                           variant="ghost"

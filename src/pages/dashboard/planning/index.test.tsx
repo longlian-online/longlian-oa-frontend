@@ -237,3 +237,38 @@ test("负责人信息支持键盘聚焦、Escape 和离焦关闭且不导航", a
   await waitFor((): void => expect(document.querySelector("[role=dialog]")).toBeNull());
   expect(address()).toBe("?page=2");
 });
+
+test("企划搜索支持点击搜索按钮提交并重置页码，支持一键清空且草稿不提前改 URL", async (): Promise<void> => {
+  await mount("/dashboard/planning?page=2");
+  await waitFor((): void => expect(container.textContent).toContain("春季企划"));
+  const initialRequestCount = listRequests().length;
+
+  const searchInput = container.querySelector<HTMLInputElement>('input[aria-label="搜索企划"]');
+  if (!searchInput) throw new Error("缺少搜索输入框");
+
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+      searchInput,
+      "  春季  ",
+    );
+    searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+  // 仅输入草稿不会立即修改 URL 或重复请求。
+  expect(address()).toBe("?page=2");
+  expect(listRequests()).toHaveLength(initialRequestCount);
+
+  await click("搜索");
+  await waitFor((): void => {
+    expect(address()).toBe("?keyword=%E6%98%A5%E5%AD%A3");
+    expect(listRequests().at(-1)?.searchParams.get("keyword")).toBe("春季");
+    expect(listRequests().at(-1)?.searchParams.get("pageNum")).toBe("1");
+  });
+
+  await click("清空搜索");
+  await waitFor((): void => {
+    expect(searchInput.value).toBe("");
+    expect(address()).toBe("");
+    expect(listRequests().at(-1)?.searchParams.has("keyword")).toBe(false);
+  });
+});

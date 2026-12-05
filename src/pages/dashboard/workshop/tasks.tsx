@@ -302,7 +302,7 @@ function BaseTaskManagementContent() {
             onChange={setSearchText}
             onSearch={handleSearch}
           />
-          <Button onClick={openCreate}>
+          <Button className="rounded-full" onClick={openCreate}>
             <Plus data-icon="inline-start" />
             创建任务
           </Button>
@@ -310,9 +310,16 @@ function BaseTaskManagementContent() {
       </div>
 
       {listQuery.isError && !listQuery.data ? (
-        <div role="alert">
-          {listQuery.error.message}
-          <Button onClick={() => void listQuery.refetch()}>重试</Button>
+        <div role="alert" className="flex items-center gap-3 text-sm text-destructive">
+          <span>{listQuery.error.message}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-full"
+            onClick={() => void listQuery.refetch()}
+          >
+            重试
+          </Button>
         </div>
       ) : loading ? (
         <PageLoading message="正在加载任务..." />
@@ -321,20 +328,27 @@ function BaseTaskManagementContent() {
           icon={<Workflow className="size-5 text-muted-foreground" />}
           title="暂无任务"
           description="先创建翻译、审核、嵌字等任务，再去编排工作流。"
-          action={<Button onClick={openCreate}>创建第一个任务</Button>}
+          action={
+            <Button className="rounded-full" onClick={openCreate}>
+              创建第一个任务
+            </Button>
+          }
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="motion-stagger-grid grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {tasks.map((task) => {
               const taskName = task.name ?? "未命名任务";
               const Icon = getWorkflowTaskIcon(taskName, task.icon);
 
               return (
-                <article key={task.id} className="flex flex-col rounded-lg border bg-card p-3.5">
+                <article
+                  key={task.id}
+                  className="motion-card-lift flex flex-col rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] hover:border-foreground/15 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/20"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-3">
-                      <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg text-muted-foreground">
+                      <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted/70 text-foreground">
                         <Icon className="size-4" />
                       </div>
                       <div className="min-w-0">
@@ -350,14 +364,15 @@ function BaseTaskManagementContent() {
                       {task.status === "ENABLED" ? "已启用" : "已禁用"}
                     </Badge>
                   </div>
-                  <div className="mt-3 flex items-center justify-between gap-3 border-t pt-2.5">
-                    <div className="text-xs text-muted-foreground">
+                  <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-border/70 pt-3">
+                    <div className="text-xs tabular-nums text-muted-foreground">
                       已被 {task.refCount} 个模板引用
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <Button
                         variant="ghost"
                         size="sm"
+                        className="h-7 rounded-full px-2.5 text-xs"
                         disabled={mutatingId === task.id}
                         onClick={() => openEdit(task)}
                       >
@@ -367,11 +382,12 @@ function BaseTaskManagementContent() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className={
+                        className={cn(
+                          "h-7 rounded-full px-2.5 text-xs",
                           task.status === "ENABLED"
                             ? "text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            : "text-muted-foreground"
-                        }
+                            : "text-muted-foreground",
+                        )}
                         disabled={mutatingId === task.id}
                         onClick={() => void handleToggleStatus(task)}
                       >
@@ -383,7 +399,7 @@ function BaseTaskManagementContent() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        className="h-7 rounded-full px-2.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
                         aria-label={`删除${taskName}`}
                         title={
                           task.refCount > 0
@@ -485,13 +501,13 @@ function BaseTaskManagementContent() {
                   </span>
                   <ChevronDown
                     className={cn(
-                      "size-4 shrink-0 text-muted-foreground transition-transform",
+                      "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop",
                       iconPickerOpen && "rotate-180",
                     )}
                   />
                 </button>
                 {iconPickerOpen && (
-                  <div className="absolute inset-x-0 z-50 mt-2 rounded-xl border bg-popover p-3 ring-1 ring-foreground/10">
+                  <div className="motion-panel-enter absolute inset-x-0 z-50 mt-2 origin-top rounded-lg border border-border bg-popover p-3 shadow-[0_8px_24px_rgb(0_0_0/0.08)] dark:shadow-none">
                     <div className="relative">
                       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
@@ -573,10 +589,19 @@ function BaseTaskManagementContent() {
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" disabled={saving} onClick={() => setFormOpen(false)}>
+            <Button
+              variant="outline"
+              className="rounded-full"
+              disabled={saving}
+              onClick={() => setFormOpen(false)}
+            >
               取消
             </Button>
-            <Button disabled={saving || !form.name.trim()} onClick={() => void handleSave()}>
+            <Button
+              className="rounded-full"
+              disabled={saving || !form.name.trim()}
+              onClick={() => void handleSave()}
+            >
               {saving && <Loader2 data-icon="inline-start" className="animate-spin" />}
               {editingTask ? "保存修改" : "创建"}
             </Button>

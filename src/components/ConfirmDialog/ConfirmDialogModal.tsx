@@ -27,17 +27,22 @@ export default function ConfirmDialogModal({
 }: ConfirmDialogModalProps): React.JSX.Element {
   return (
     <Dialog open={!!request} onOpenChange={(open) => !open && onResolve(false)}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent showCloseButton={false} className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{request?.title}</DialogTitle>
-          <DialogDescription>{request?.description}</DialogDescription>
+          <DialogTitle className="text-base font-semibold tracking-tight">
+            {request?.title}
+          </DialogTitle>
+          <DialogDescription className="text-[13px] leading-5">
+            {request?.description}
+          </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onResolve(false)}>
+          <Button variant="outline" className="rounded-full" onClick={() => onResolve(false)}>
             {request?.cancelText}
           </Button>
           <Button
             variant={request?.variant === "destructive" ? "destructive" : "default"}
+            className="rounded-full"
             onClick={() => onResolve(true)}
           >
             {request?.confirmText}

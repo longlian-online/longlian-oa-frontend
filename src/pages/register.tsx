@@ -1,11 +1,12 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Eye, EyeOff } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff } from "lucide-react";
 
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -75,6 +76,7 @@ export default function RegisterPage() {
   const [countdown, setCountdown] = useState(0);
   const [mode, setMode] = useState<RegisterMode>("join");
   const [isJoinSubmitted, setIsJoinSubmitted] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   // react-hook-form 只在首次渲染捕获 resolver，校验时通过 ref 判断当前模式。
   const modeRef = useRef(mode);
   modeRef.current = mode;
@@ -87,6 +89,12 @@ export default function RegisterPage() {
   });
   const inviteInfo = queriedInvite ? inviteQuery.data : undefined;
   const isInviteLoading = inviteQuery.isFetching;
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, []);
 
   const defaultInviteCode = searchParams.get("invite") || searchParams.get("inviteCode") || "";
 
@@ -115,8 +123,7 @@ export default function RegisterPage() {
     form.clearErrors("inviteCode");
   };
 
-  const modePanelClassName =
-    "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300 motion-safe:ease-out motion-reduce:animate-none";
+  const modePanelClassName = "motion-page-enter";
 
   const onSubmit = async (data: RegisterFormData) => {
     try {
@@ -155,11 +162,15 @@ export default function RegisterPage() {
       return;
     }
     $tip("验证码已发送", "success");
+    if (timerRef.current) clearInterval(timerRef.current);
     setCountdown(60);
-    const timer = setInterval(() => {
+    timerRef.current = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
-          clearInterval(timer);
+          if (timerRef.current) {
+            clearInterval(timerRef.current);
+            timerRef.current = null;
+          }
           return 0;
         }
         return prev - 1;
@@ -168,51 +179,63 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-[380px]">
-        {/* Logo and Title */}
-        <div className="flex flex-col items-center mb-8">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-5">
+      <div className="fixed right-5 top-5 z-10 rounded-full border border-border bg-card/85 p-1 shadow-[0_1px_3px_rgb(0_0_0/0.04)] backdrop-blur-sm dark:shadow-none">
+        <ThemeToggle className="rounded-full" />
+      </div>
+      <div className="w-full max-w-[420px]">
+        <div className="mb-4 flex flex-col items-center">
           <img
             src="/logo-full.webp"
             alt="白箱"
             width={48}
             height={48}
-            className="mb-4 h-12 w-12 object-contain"
+            className="mb-2.5 h-12 w-12 object-contain"
           />
           {!isJoinSubmitted ? (
-            <h1 className="text-xl font-semibold text-foreground">注册</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">注册</h1>
           ) : null}
         </div>
 
-        {/* Register Card */}
-        <div className="rounded-xl border bg-card p-6">
+        <div className="rounded-2xl border border-border bg-card px-6 py-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
           {isJoinSubmitted ? (
-            <div role="status" className="space-y-3 text-center">
-              <h2 className="text-lg font-semibold text-foreground">申请已提交，等待审核</h2>
-              <p className="text-sm text-muted-foreground">请等待组织管理员审核，通过后再登录。</p>
+            <div role="status" className="space-y-3 py-4 text-center">
+              <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-status-success-soft text-status-success ring-1 ring-border">
+                <CheckCircle2 aria-hidden="true" className="size-6" />
+              </div>
+              <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                申请已提交，等待审核
+              </h2>
+              <p className="text-sm leading-6 text-muted-foreground">
+                请等待组织管理员审核，通过后再登录。
+              </p>
             </div>
           ) : (
             <>
               <Tabs value={mode} onValueChange={handleModeChange}>
-                <TabsList className="mb-6 grid w-full grid-cols-2">
-                  <TabsTrigger value="join">加入组织</TabsTrigger>
-                  <TabsTrigger value="create">创建组织</TabsTrigger>
+                <TabsList className="mb-4 grid h-9 w-full grid-cols-2 rounded-xl">
+                  <TabsTrigger value="join" className="rounded-lg">
+                    加入组织
+                  </TabsTrigger>
+                  <TabsTrigger value="create" className="rounded-lg">
+                    创建组织
+                  </TabsTrigger>
                 </TabsList>
               </Tabs>
               <form
                 key={mode}
                 onSubmit={form.handleSubmit(onSubmit)}
-                className={cn("space-y-4", modePanelClassName)}
+                className={cn("space-y-3", modePanelClassName)}
               >
-                {/* 邀请码 */}
-                <div className="space-y-2">
-                  <Label htmlFor="inviteCode" className="text-xs text-muted-foreground">
+                <div className="space-y-1">
+                  <Label htmlFor="inviteCode" className="text-xs font-medium text-foreground/80">
                     {INVITE_CODE_LABELS[mode]}
                   </Label>
                   <div className="flex gap-2">
                     <Input
                       id="inviteCode"
                       placeholder={`请输入${INVITE_CODE_LABELS[mode]}`}
+                      className="h-9"
                       {...form.register("inviteCode", {
                         onChange: () => setQueriedInvite(""),
                       })}
@@ -221,7 +244,7 @@ export default function RegisterPage() {
                       <Button
                         type="button"
                         variant="outline"
-                        className="shrink-0"
+                        className="h-9 shrink-0 rounded-full px-3.5"
                         onClick={handleQueryInviteInfo}
                         disabled={isInviteLoading}
                       >
@@ -235,30 +258,36 @@ export default function RegisterPage() {
                     </p>
                   )}
                   {mode === "join" && inviteInfo && (
-                    <p className="text-xs text-muted-foreground">将加入：{inviteInfo.orgName}</p>
+                    <p className="rounded-lg border border-accent-soft-border bg-accent-soft/60 px-3 py-1.5 text-xs font-medium text-accent-soft-foreground">
+                      将加入：{inviteInfo.orgName}
+                    </p>
                   )}
                 </div>
 
-                {/* 组织名称 */}
                 {mode === "create" && (
-                  <div className="space-y-2">
-                    <Label htmlFor="orgName" className="text-xs text-muted-foreground">
+                  <div className="space-y-1">
+                    <Label htmlFor="orgName" className="text-xs font-medium text-foreground/80">
                       组织
                     </Label>
                     <Input
                       id="orgName"
                       placeholder="请输入组织名称"
+                      className="h-9"
                       {...form.register("orgName")}
                     />
                   </div>
                 )}
 
-                {/* 昵称 */}
-                <div className="space-y-2">
-                  <Label htmlFor="nickname" className="text-xs text-muted-foreground">
+                <div className="space-y-1">
+                  <Label htmlFor="nickname" className="text-xs font-medium text-foreground/80">
                     昵称
                   </Label>
-                  <Input id="nickname" placeholder="请输入昵称" {...form.register("nickname")} />
+                  <Input
+                    id="nickname"
+                    placeholder="请输入昵称"
+                    className="h-9"
+                    {...form.register("nickname")}
+                  />
                   {form.formState.errors.nickname && (
                     <p className="text-xs text-destructive">
                       {form.formState.errors.nickname.message}
@@ -266,14 +295,15 @@ export default function RegisterPage() {
                   )}
                 </div>
 
-                {/* 用户名 */}
-                <div className="space-y-2">
-                  <Label htmlFor="username" className="text-xs text-muted-foreground">
+                <div className="space-y-1">
+                  <Label htmlFor="username" className="text-xs font-medium text-foreground/80">
                     用户名
                   </Label>
                   <Input
                     id="username"
+                    autoComplete="username"
                     placeholder="4-20位英文字母、数字或下划线"
+                    className="h-9"
                     {...form.register("username")}
                   />
                   {form.formState.errors.username && (
@@ -283,15 +313,16 @@ export default function RegisterPage() {
                   )}
                 </div>
 
-                {/* 邮箱 */}
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-xs text-muted-foreground">
+                <div className="space-y-1">
+                  <Label htmlFor="email" className="text-xs font-medium text-foreground/80">
                     邮箱
                   </Label>
                   <Input
                     id="email"
                     type="email"
+                    autoComplete="email"
                     placeholder="请输入邮箱"
+                    className="h-9"
                     {...form.register("email")}
                   />
                   {form.formState.errors.email && (
@@ -301,16 +332,17 @@ export default function RegisterPage() {
                   )}
                 </div>
 
-                {/* 验证码 */}
-                <div className="space-y-2">
-                  <Label htmlFor="code" className="text-xs text-muted-foreground">
+                <div className="space-y-1">
+                  <Label htmlFor="code" className="text-xs font-medium text-foreground/80">
                     验证码
                   </Label>
                   <div className="flex gap-2">
                     <Input
                       id="code"
+                      autoComplete="one-time-code"
                       placeholder="请输入 6 位大写字母或数字验证码"
                       maxLength={6}
+                      className="h-9 font-medium uppercase tabular-nums tracking-[0.18em] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal"
                       {...form.register("code")}
                       onChange={(event) => {
                         event.target.value = event.target.value.toUpperCase();
@@ -320,7 +352,7 @@ export default function RegisterPage() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="min-w-12.5 shrink-0 tabular-nums"
+                      className="h-9 min-w-16 shrink-0 rounded-full tabular-nums"
                       onClick={handleSendCode}
                       disabled={countdown > 0 || sendCode.isPending}
                     >
@@ -332,25 +364,30 @@ export default function RegisterPage() {
                   )}
                 </div>
 
-                {/* 密码 */}
-                <div className="space-y-2">
-                  <Label htmlFor="password" className="text-xs text-muted-foreground">
+                <div className="space-y-1">
+                  <Label htmlFor="password" className="text-xs font-medium text-foreground/80">
                     密码
                   </Label>
                   <div className="relative">
                     <Input
                       id="password"
                       type={showPassword ? "text" : "password"}
+                      autoComplete="new-password"
                       placeholder="6-20位，含大写、小写和数字"
-                      className="pr-10"
+                      className="h-9 pr-10"
                       {...form.register("password")}
                     />
                     <button
                       type="button"
+                      aria-label={showPassword ? "隐藏密码" : "显示密码"}
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
+                      className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showPassword ? (
+                        <EyeOff aria-hidden="true" className="size-4" />
+                      ) : (
+                        <Eye aria-hidden="true" className="size-4" />
+                      )}
                     </button>
                   </div>
                   {form.formState.errors.password && (
@@ -360,28 +397,32 @@ export default function RegisterPage() {
                   )}
                 </div>
 
-                {/* 确认密码 */}
-                <div className="space-y-2">
-                  <Label htmlFor="confirmPassword" className="text-xs text-muted-foreground">
+                <div className="space-y-1">
+                  <Label
+                    htmlFor="confirmPassword"
+                    className="text-xs font-medium text-foreground/80"
+                  >
                     确认密码
                   </Label>
                   <div className="relative">
                     <Input
                       id="confirmPassword"
                       type={showConfirmPassword ? "text" : "password"}
+                      autoComplete="new-password"
                       placeholder="请再次输入密码"
-                      className="pr-10"
+                      className="h-9 pr-10"
                       {...form.register("confirmPassword")}
                     />
                     <button
                       type="button"
+                      aria-label={showConfirmPassword ? "隐藏确认密码" : "显示确认密码"}
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
+                      className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {showConfirmPassword ? (
-                        <EyeOff className="w-4 h-4" />
+                        <EyeOff aria-hidden="true" className="size-4" />
                       ) : (
-                        <Eye className="w-4 h-4" />
+                        <Eye aria-hidden="true" className="size-4" />
                       )}
                     </button>
                   </div>
@@ -392,16 +433,16 @@ export default function RegisterPage() {
                   )}
                 </div>
 
-                <Button type="submit" className="w-full h-11 mt-2" disabled={isLoading}>
+                <Button type="submit" className="mt-1 h-9 w-full rounded-full" disabled={isLoading}>
                   {isLoading ? "注册中..." : "注册"}
                 </Button>
 
-                <div className="mt-6 border-t pt-4 text-center text-sm text-muted-foreground">
+                <div className="mt-4 border-t border-border pt-3.5 text-center text-sm text-muted-foreground">
                   已有账号？{" "}
                   <button
                     type="button"
                     onClick={() => void navigate("/login")}
-                    className="cursor-pointer text-primary hover:underline"
+                    className="cursor-pointer font-medium text-primary underline-offset-4 hover:underline"
                   >
                     去登录
                   </button>

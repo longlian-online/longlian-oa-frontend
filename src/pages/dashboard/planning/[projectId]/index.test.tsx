@@ -240,6 +240,13 @@ test("附件区域展示文件名、大小、上传人与上传时间", async ()
   expect(attachmentSection().querySelector("h2")?.textContent).toBe("附件");
 });
 
+test("附件缺少上传人时不出现连续双中点", async (): Promise<void> => {
+  attachments = [{ ...ATTACHMENT, uploaderName: "" }];
+  await mount("/dashboard/planning/21");
+  await waitFor(() => expect(attachmentSection().textContent).toContain("设定集.pdf"));
+  expect(attachmentSection().textContent).not.toContain("· ·");
+});
+
 test("非负责人只看到下载", async (): Promise<void> => {
   attachments = [ATTACHMENT];
   await mount("/dashboard/planning/21");

@@ -39,9 +39,9 @@ test("按阶段顺序定位当前并行组，不把后续同名节点当成当�
   ]);
   expect([...view.querySelectorAll("li")].map((node) => node.getAttribute("aria-label"))).toEqual([
     "图源：已完成",
-    "翻译：当前阶段",
-    "校对：当前阶段",
-    "校对：未完成",
+    "翻译 · 1/2：当前阶段",
+    "校对（第 1 步） · 2/2：当前阶段",
+    "校对（第 2 步）：未完成",
   ]);
 });
 
@@ -117,8 +117,8 @@ test("按 taskStatus 区分当前与后续阶段的待接取和已接取样式�
   const items = [...view.querySelectorAll("li")];
   expect(items.map((item) => item.getAttribute("aria-label"))).toEqual([
     "图源：已完成",
-    "翻译：当前进行中",
-    "翻译：当前阶段 · 待接取",
+    "翻译 · 1/2：当前进行中",
+    "翻译 · 2/2：当前阶段 · 待接取",
     "校对：已接取 · 未解锁",
     "嵌字：待接取",
   ]);

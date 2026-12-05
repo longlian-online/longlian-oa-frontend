@@ -737,3 +737,37 @@ test("已完成项目不显示完成", async () => {
   await mount(true, "21");
   expect(findButton("完成")).toBeUndefined();
 });
+
+test("未选中节点时展示任务槽位速览，点击槽位行直接选中并打开详情", async () => {
+  tasks = [
+    task({ id: "slot1", name: "校对", sort: 1, parallelSort: 1, status: "COMPLETED" }),
+    task({
+      id: "slot2",
+      name: "嵌字",
+      sort: 1,
+      parallelSort: 2,
+      status: "PENDING",
+      assigneeId: undefined,
+      assigneeNickname: undefined,
+    }),
+  ];
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await render("item", false);
+  await vi.waitFor(() => {
+    expect(container?.textContent).toContain("任务槽位速览");
+    expect(container?.textContent).toContain("点击流程节点查看任务详情和操作。");
+  });
+
+  const overviewRow = container.querySelector<HTMLButtonElement>(
+    'section[aria-label="任务槽位速览"] button[aria-label="嵌字 · 2/2，待接取，等待成员接取"]',
+  );
+  expect(overviewRow).not.toBeNull();
+  await act(async () => overviewRow?.click());
+
+  await vi.waitFor(() => {
+    expect(container?.querySelector("h2")?.textContent).toBe("第一话 · 嵌字 · 2/2");
+    expect(findButton("接取")).toBeDefined();
+  });
+});

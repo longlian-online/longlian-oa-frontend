@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -6,6 +6,7 @@ import * as z from "zod";
 import { Eye, EyeOff } from "lucide-react";
 
 import { useApiMutation } from "@/hooks/queries/useApiQuery";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +39,13 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [activeTab, setActiveTab] = useState<"password" | "code">("password");
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, []);
 
   const passwordForm = useForm<PasswordFormData>({
     resolver: zodResolver(passwordSchema),
@@ -53,8 +61,7 @@ export default function LoginPage() {
     setActiveTab(value as "password" | "code");
   };
 
-  const tabPanelClassName =
-    "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300 motion-safe:ease-out motion-reduce:animate-none";
+  const tabPanelClassName = "motion-page-enter";
 
   const onPasswordSubmit = async (data: PasswordFormData) => {
     try {
@@ -93,11 +100,15 @@ export default function LoginPage() {
       return;
     }
     $tip("验证码已发送", "success");
+    if (timerRef.current) clearInterval(timerRef.current);
     setCountdown(60);
-    const timer = setInterval(() => {
+    timerRef.current = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
-          clearInterval(timer);
+          if (timerRef.current) {
+            clearInterval(timerRef.current);
+            timerRef.current = null;
+          }
           return 0;
         }
         return prev - 1;
@@ -106,10 +117,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-[380px]">
-        {/* Logo and Title */}
-        <div className="flex flex-col items-center mb-8">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="fixed right-5 top-5 z-10 rounded-full border border-border bg-card/85 p-1 shadow-[0_1px_3px_rgb(0_0_0/0.04)] backdrop-blur-sm dark:shadow-none">
+        <ThemeToggle className="rounded-full" />
+      </div>
+      <div className="w-full max-w-[420px]">
+        <div className="mb-7 flex flex-col items-center">
           <img
             src="/logo-full.webp"
             alt="白箱"
@@ -117,30 +130,34 @@ export default function LoginPage() {
             height={48}
             className="mb-4 h-12 w-12 object-contain"
           />
-          <h1 className="text-xl font-semibold text-foreground">欢迎回来</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">欢迎回来</h1>
         </div>
 
-        {/* Login Card */}
-        <div className="rounded-xl border bg-card p-6">
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
           <Tabs value={activeTab} onValueChange={handleTabChange}>
-            <TabsList className="grid w-full grid-cols-2 mb-6">
-              <TabsTrigger value="password">密码</TabsTrigger>
-              <TabsTrigger value="code">邮箱</TabsTrigger>
+            <TabsList className="mb-6 grid h-9 w-full grid-cols-2 rounded-xl">
+              <TabsTrigger value="password" className="rounded-lg">
+                密码
+              </TabsTrigger>
+              <TabsTrigger value="code" className="rounded-lg">
+                邮箱
+              </TabsTrigger>
             </TabsList>
 
-            {/* Password Login */}
             <TabsContent
               value="password"
               className={activeTab === "password" ? tabPanelClassName : undefined}
             >
               <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="username" className="text-xs text-muted-foreground">
+                <div className="space-y-1.5">
+                  <Label htmlFor="username" className="text-xs font-medium text-foreground/80">
                     用户名
                   </Label>
                   <Input
                     id="username"
+                    autoComplete="username"
                     placeholder="请输入用户名"
+                    className="h-10"
                     {...passwordForm.register("username")}
                   />
                   {passwordForm.formState.errors.username && (
@@ -150,24 +167,39 @@ export default function LoginPage() {
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="password" className="text-xs text-muted-foreground">
-                    密码
-                  </Label>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="password" className="text-xs font-medium text-foreground/80">
+                      密码
+                    </Label>
+                    <button
+                      type="button"
+                      onClick={() => void navigate("/forgot-password")}
+                      className="cursor-pointer text-xs text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      忘记密码？
+                    </button>
+                  </div>
                   <div className="relative">
                     <Input
                       id="password"
                       type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
                       placeholder="请输入密码"
-                      className="pr-10"
+                      className="h-10 pr-10"
                       {...passwordForm.register("password")}
                     />
                     <button
                       type="button"
+                      aria-label={showPassword ? "隐藏密码" : "显示密码"}
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
+                      className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showPassword ? (
+                        <EyeOff aria-hidden="true" className="size-4" />
+                      ) : (
+                        <Eye aria-hidden="true" className="size-4" />
+                      )}
                     </button>
                   </div>
                   {passwordForm.formState.errors.password && (
@@ -177,33 +209,31 @@ export default function LoginPage() {
                   )}
                 </div>
 
-                <Button type="submit" className="w-full h-11 mt-2" disabled={isLoading}>
+                <Button
+                  type="submit"
+                  className="mt-2 h-10 w-full rounded-full"
+                  disabled={isLoading}
+                >
                   {isLoading ? "登录中..." : "登录"}
                 </Button>
-                <button
-                  type="button"
-                  onClick={() => void navigate("/forgot-password")}
-                  className="block w-full cursor-pointer text-center text-xs text-muted-foreground hover:text-primary"
-                >
-                  忘记密码？
-                </button>
               </form>
             </TabsContent>
 
-            {/* Code Login */}
             <TabsContent
               value="code"
               className={activeTab === "code" ? tabPanelClassName : undefined}
             >
               <form onSubmit={codeForm.handleSubmit(onCodeSubmit)} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-xs text-muted-foreground">
+                <div className="space-y-1.5">
+                  <Label htmlFor="email" className="text-xs font-medium text-foreground/80">
                     邮箱
                   </Label>
                   <Input
                     id="email"
                     type="email"
+                    autoComplete="email"
                     placeholder="请输入邮箱"
+                    className="h-10"
                     {...codeForm.register("email")}
                   />
                   {codeForm.formState.errors.email && (
@@ -213,15 +243,17 @@ export default function LoginPage() {
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="code" className="text-xs text-muted-foreground">
+                <div className="space-y-1.5">
+                  <Label htmlFor="code" className="text-xs font-medium text-foreground/80">
                     验证码
                   </Label>
                   <div className="flex gap-2">
                     <Input
                       id="code"
+                      autoComplete="one-time-code"
                       placeholder="请输入 6 位大写字母或数字验证码"
                       maxLength={6}
+                      className="h-10 font-medium uppercase tabular-nums tracking-[0.18em] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal"
                       {...codeForm.register("code")}
                       onChange={(event) => {
                         event.target.value = event.target.value.toUpperCase();
@@ -231,7 +263,7 @@ export default function LoginPage() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="min-w-12.5 shrink-0 tabular-nums"
+                      className="h-10 min-w-16 shrink-0 rounded-full tabular-nums"
                       onClick={handleSendCode}
                       disabled={countdown > 0 || sendCode.isPending}
                     >
@@ -245,19 +277,23 @@ export default function LoginPage() {
                   )}
                 </div>
 
-                <Button type="submit" className="w-full h-11 mt-2" disabled={isLoading}>
+                <Button
+                  type="submit"
+                  className="mt-2 h-10 w-full rounded-full"
+                  disabled={isLoading}
+                >
                   {isLoading ? "登录中..." : "登录"}
                 </Button>
               </form>
             </TabsContent>
           </Tabs>
 
-          <div className="text-center text-sm text-muted-foreground mt-6 pt-4 border-t">
+          <div className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">
             还没有账号？{" "}
             <button
               type="button"
               onClick={() => void navigate("/register")}
-              className="cursor-pointer text-primary hover:underline"
+              className="cursor-pointer font-medium text-primary underline-offset-4 hover:underline"
             >
               去注册
             </button>
@@ -265,7 +301,7 @@ export default function LoginPage() {
         </div>
         <Link
           to="/docs/"
-          className="mt-6 block rounded-md text-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mt-5 block rounded-md text-center text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           使用帮助
         </Link>

@@ -1,0 +1,258 @@
+// @vitest-environment happy-dom
+import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
+
+import { createQueryClient } from "@/lib/queryClient";
+import { clearSession, saveSession } from "@/lib/session";
+import WorkshopPage from "./index";
+
+let root: Root;
+let container: HTMLDivElement;
+let client: QueryClient;
+let seenRequests: { path: string; search: string }[];
+
+function json(data: unknown): Response {
+  return new Response(JSON.stringify({ code: 0, data }), {
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+let failMyTasks = false;
+let omitProjectName = false;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  saveSession({ token: "token", userId: "1", defaultOrgId: "11" });
+  client = createQueryClient();
+  seenRequests = [];
+  failMyTasks = false;
+  omitProjectName = false;
+  vi.stubGlobal("fetch", async (input: string, init?: RequestInit): Promise<Response> => {
+    const url = new URL(input, "http://localhost");
+    seenRequests.push({ path: url.pathname, search: url.search });
+    if (url.pathname === "/app/projects/types") {
+      return json([{ id: "1", name: "漫画" }]);
+    }
+    if (url.pathname === "/app/task/instance/mine") {
+      if (failMyTasks) {
+        return new Response(JSON.stringify({ code: 2, msg: "待办获取失败" }), {
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      const bucket = url.searchParams.get("bucket");
+      if (bucket === "SUBMITTABLE") {
+        return json({
+          list: [
+            {
+              instanceId: "inst-1",
+              projectId: "proj-1",
+              projectName: omitProjectName ? "" : "星海漫游",
+              itemId: "item-1",
+              itemTitle: "第一话",
+              nodeName: "翻译",
+              slotIndex: 2,
+              slotTotal: 3,
+              serialStep: null,
+              claimedAt: "2026-11-05 12:00:00",
+            },
+          ],
+          total: 1,
+          pageNum: 1,
+          pageSize: 6,
+          hasNext: false,
+        });
+      }
+      return json({
+        list: [
+          {
+            instanceId: "inst-2",
+            projectId: "proj-1",
+            projectName: "星海漫游",
+            itemId: "item-2",
+            itemTitle: "第二话",
+            nodeName: "嵌字",
+            slotIndex: 1,
+            slotTotal: 1,
+            serialStep: null,
+            waitingStageName: "校对",
+            waitingSlotIndex: 1,
+            waitingSlotTotal: 1,
+            waitingSerialStep: 2,
+            claimedAt: "2026-11-06 09:00:00",
+          },
+        ],
+        total: 1,
+        pageNum: 1,
+        pageSize: 6,
+        hasNext: false,
+      });
+    }
+    if (url.pathname === "/app/workshop/list") {
+      const body =
+        typeof init?.body === "string" ? (JSON.parse(init.body) as { keyword?: string }) : {};
+      const keyword = body.keyword ?? "";
+      if (keyword === "无结果") {
+        return json({ list: [], total: 0, pageNum: 1, pageSize: 12, hasNext: false });
+      }
+      return json({
+        list: [
+          {
+            id: "proj-1",
+            title: keyword ? `命中：${keyword}` : "星海漫游",
+            lastSubmitterAt: "2026-11-05T10:00:00Z",
+          },
+        ],
+        total: 1,
+        pageNum: 1,
+        pageSize: 12,
+        hasNext: false,
+      });
+    }
+    return json(null);
+  });
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  client.clear();
+  clearSession();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+async function mount(initialUrl = "/dashboard/workshop") {
+  const router = createMemoryRouter(
+    [
+      { path: "/dashboard/workshop", element: <WorkshopPage /> },
+      { path: "/dashboard/planning", element: <div>企划列表</div> },
+    ],
+    { initialEntries: [initialUrl] },
+  );
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+  });
+  await vi.waitFor(() => {
+    expect(container.textContent).toContain("第一话 · 翻译 · 2/3");
+    expect(container.textContent).toContain("第二话 · 嵌字");
+  });
+  return router;
+}
+
+function setInput(input: HTMLInputElement, value: string): void {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+test("双栏待办以「项目 · 槽位」展示，且仅等待前置文案使用浅暖色圆角色块并同步可访问名称", async () => {
+  await mount();
+  const submitItem = container.querySelector<HTMLButtonElement>(
+    'button[aria-label*="第一话 · 翻译 · 2/3"]',
+  );
+  expect(submitItem).not.toBeNull();
+  expect(submitItem?.querySelector(".bg-status-warning-soft")).toBeNull();
+
+  const waitingItem = container.querySelector<HTMLButtonElement>(
+    'button[aria-label="第二话 · 嵌字，等校对（第 2 步），星海漫游，看进度"]',
+  );
+  expect(waitingItem).not.toBeNull();
+  const pill = waitingItem?.querySelector(".bg-status-warning-soft");
+  expect(pill?.textContent?.trim()).toBe("等校对（第 2 步）");
+  expect(pill?.className).toContain("rounded-full");
+});
+
+test("工坊支持点击搜索与清空搜索", async () => {
+  const router = await mount("/dashboard/workshop?page=2");
+  const input = container.querySelector<HTMLInputElement>('input[aria-label="搜索企划"]');
+  if (!input) throw new Error("缺少搜索框");
+
+  act(() => setInput(input, " 星海 "));
+  const searchBtn = [...container.querySelectorAll("button")].find(
+    (btn) => btn.textContent?.trim() === "搜索",
+  );
+  if (!searchBtn) throw new Error("缺少搜索按钮");
+  await act(async () => searchBtn.click());
+
+  await vi.waitFor(() => {
+    expect(router.state.location.search).toBe("?keyword=%E6%98%9F%E6%B5%B7");
+    expect(container.textContent).toContain("命中：星海");
+  });
+
+  const clearBtn = container.querySelector<HTMLButtonElement>('button[aria-label="清空搜索"]');
+  if (!clearBtn) throw new Error("缺少清空搜索按钮");
+  await act(async () => clearBtn.click());
+
+  await vi.waitFor(() => {
+    expect(router.state.location.search).toBe("");
+    expect(input.value).toBe("");
+    expect(container.textContent).toContain("星海漫游");
+  });
+});
+
+test("筛选无结果时提供重置筛选按钮并恢复列表", async () => {
+  const router = await mount("/dashboard/workshop?keyword=%E6%97%A0%E7%BB%93%E6%9E%9C");
+  await vi.waitFor(() => {
+    expect(container.textContent).toContain("没有符合筛选的企划");
+  });
+  const resetBtn = [...container.querySelectorAll("button")].find(
+    (btn) => btn.textContent?.trim() === "重置筛选",
+  );
+  if (!resetBtn) throw new Error("缺少重置筛选按钮");
+  await act(async () => resetBtn.click());
+
+  await vi.waitFor(() => {
+    expect(router.state.location.search).toBe("");
+    expect(container.textContent).toContain("星海漫游");
+  });
+});
+
+test("待办加载失败时显示失败提示并支持重新加载恢复", async () => {
+  failMyTasks = true;
+  const router = createMemoryRouter([{ path: "/dashboard/workshop", element: <WorkshopPage /> }], {
+    initialEntries: ["/dashboard/workshop"],
+  });
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+  });
+  await vi.waitFor(() => {
+    expect(container.textContent).toContain("待办加载失败");
+  });
+
+  failMyTasks = false;
+  const retryBtns = [...container.querySelectorAll("button")].filter(
+    (btn) => btn.textContent?.trim() === "重新加载",
+  );
+  expect(retryBtns.length).toBeGreaterThan(0);
+  await act(async () => {
+    retryBtns.forEach((btn) => btn.click());
+  });
+  await vi.waitFor(() => {
+    expect(container.textContent).toContain("第一话 · 翻译 · 2/3");
+    expect(container.textContent).toContain("第二话 · 嵌字");
+  });
+});
+
+test("待办缺少企划名时不渲染孤立中点且可访问名称不含空段", async () => {
+  omitProjectName = true;
+  await mount();
+  const submitItem = container.querySelector<HTMLButtonElement>(
+    'button[aria-label="第一话 · 翻译 · 2/3，去提交"]',
+  );
+  expect(submitItem).not.toBeNull();
+  const metaRow = submitItem?.querySelector("span.col-span-2");
+  expect(metaRow?.textContent?.trim()).toBe("11-05");
+});

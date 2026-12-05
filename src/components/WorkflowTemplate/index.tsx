@@ -93,7 +93,10 @@ function WorkflowParallelBadge({ count }: { count: number }) {
   }
 
   return (
-    <span className="absolute -right-1.5 -bottom-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none tabular-nums text-primary-foreground ring-2 ring-card">
+    <span
+      title={`并行 ${count} 个任务`}
+      className="absolute -right-1.5 -bottom-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none tabular-nums text-primary-foreground ring-2 ring-card"
+    >
       +{count - 1}
     </span>
   );
@@ -170,11 +173,12 @@ export function WorkflowTemplateCard({
   disabling = false,
 }: WorkflowTemplateCardProps) {
   const taskCount = template.taskCount || template.nodes.length;
+  const stageCount = getStages(template.nodes).length;
   const isDisabled = status === "DISABLED";
   const handleStatusChange = onStatusChange ?? onDisable;
 
   return (
-    <article className="flex min-h-[188px] min-w-0 flex-col rounded-2xl border border-border bg-card px-5 py-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow] duration-200 hover:border-foreground/15 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/20">
+    <article className="motion-card-lift flex min-h-[188px] min-w-0 flex-col rounded-2xl border border-border bg-card px-5 py-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] hover:border-foreground/15 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/20">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate text-[15px] font-semibold leading-6 text-foreground">
@@ -198,8 +202,10 @@ export function WorkflowTemplateCard({
         <WorkflowDiagram nodes={template.nodes} />
       </div>
 
-      <div className="flex items-center justify-between text-xs leading-[18px]">
-        <div className="tabular-nums text-muted-foreground">任务数：{taskCount}</div>
+      <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-xs leading-[18px]">
+        <div className="tabular-nums text-muted-foreground">
+          {stageCount > 0 ? `${stageCount} 阶段 · ` : ""}任务数：{taskCount}
+        </div>
         <div className="flex items-center gap-1">
           {handleStatusChange && (
             <Button
@@ -243,14 +249,14 @@ export function CreateWorkflowTemplateCard({ onClick }: CreateWorkflowTemplateCa
       type="button"
       onClick={onClick}
       className={cn(
-        "group flex min-h-[188px] min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 text-center transition-colors duration-200",
+        "motion-card-lift group flex min-h-[188px] min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 text-center",
         "hover:border-foreground/25 hover:bg-card",
       )}
     >
-      <div className="flex size-11 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground transition-colors duration-200 group-hover:bg-accent-soft group-hover:text-accent-soft-foreground">
+      <div className="flex size-11 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground transition-[color,background-color,transform] duration-300 ease-spring-pop group-hover:bg-accent-soft group-hover:text-accent-soft-foreground motion-safe:group-hover:scale-110">
         <Plus className="size-5" />
       </div>
-      <div className="mt-3 text-sm font-medium leading-5 text-muted-foreground transition-colors duration-200 group-hover:text-foreground">
+      <div className="mt-3 text-sm font-medium leading-5 text-muted-foreground transition-colors duration-200 ease-smooth group-hover:text-foreground">
         创建新流程
       </div>
     </button>

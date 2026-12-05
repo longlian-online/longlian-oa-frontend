@@ -49,15 +49,24 @@ function getStageSegments(nodes: ProjectItemNodeVO[]): Array<"done" | "active" |
   });
 }
 
-function projectListEmpty(status: ProjectItemListFilter | ""): {
+function projectListEmpty(
+  status: ProjectItemListFilter | "",
+  hasItems?: boolean,
+  progressPercent?: number,
+): {
   title: string;
   description: string;
 } {
   if (status === "COMPLETED") {
-    return {
-      title: "已完成没有项目",
-      description: "标记完成的项目会出现在这里。还在做的在「进行中」。",
-    };
+    return hasItems
+      ? {
+          title: "已完成暂无项目",
+          description: "当前企划还没有标记完成的项目，可切换查看「进行中」或「全部」。",
+        }
+      : {
+          title: "已完成没有项目",
+          description: "标记完成的项目会出现在这里，还在推进的在「进行中」。",
+        };
   }
   if (status === "") {
     return {
@@ -65,9 +74,24 @@ function projectListEmpty(status: ProjectItemListFilter | ""): {
       description: "创建项目后，成员就可以围绕流程节点推进任务。",
     };
   }
+  if (hasItems === true) {
+    return {
+      title: "进行中暂无项目",
+      description:
+        progressPercent === 100
+          ? "当前企划的项目已全部推进完成，可切换查看「已完成」或「全部」。"
+          : "当前企划已有其他状态的项目，可切换查看「已完成」或「全部」。",
+    };
+  }
+  if (hasItems === false) {
+    return {
+      title: "进行中没有项目",
+      description: "当前企划还没有创建项目，创建项目后成员即可围绕流程节点推进任务。",
+    };
+  }
   return {
     title: "进行中没有项目",
-    description: "这里只列出还没标记完成的项目。做完的在「已完成」。",
+    description: "这里只列出还没标记完成的项目，可切换查看「已完成」或「全部」。",
   };
 }
 
@@ -75,6 +99,8 @@ interface ProjectItemSectionProps {
   projectId: string;
   isCreator?: boolean;
   showCreateAction?: boolean;
+  hasItems?: boolean;
+  progressPercent?: number;
   renderHeader?: (onCreate: () => void) => ReactNode;
 }
 
@@ -82,6 +108,8 @@ export default function ProjectItemSection({
   projectId,
   isCreator = false,
   showCreateAction = true,
+  hasItems,
+  progressPercent,
   renderHeader,
 }: ProjectItemSectionProps) {
   const navigate = useNavigate();
@@ -179,7 +207,7 @@ export default function ProjectItemSection({
       <section
         id="project-workspace"
         aria-labelledby="project-workspace-title"
-        className="scroll-mt-6 rounded-xl border border-border bg-card p-4"
+        className="scroll-mt-6 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
@@ -208,12 +236,17 @@ export default function ProjectItemSection({
           </div>
           <div className="flex items-center gap-2">
             {isCreator && (
-              <Button size="sm" variant="outline" onClick={() => setOrderDialogOpen(true)}>
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                onClick={() => setOrderDialogOpen(true)}
+              >
                 调整顺序
               </Button>
             )}
             {isCreator && showCreateAction && !renderHeader && (
-              <Button size="sm" onClick={openCreate}>
+              <Button size="sm" className="rounded-full" onClick={openCreate}>
                 <Plus className="h-4 w-4" />
                 创建项目
               </Button>
@@ -227,37 +260,74 @@ export default function ProjectItemSection({
             正在加载项目...
           </div>
         ) : itemsQuery.isError && !itemsQuery.data ? (
-          <div className="border-t border-border py-6 text-center">
+          <div
+            role="alert"
+            className="flex flex-col items-center gap-3 border-t border-border/70 py-8 text-center text-sm text-muted-foreground"
+          >
             <p>项目加载失败</p>
-            <Button onClick={() => void itemsQuery.refetch()}>重新加载</Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => void itemsQuery.refetch()}
+            >
+              重新加载
+            </Button>
           </div>
         ) : items.length === 0 ? (
           <EmptyState
             icon={<Workflow className="h-5 w-5 text-muted-foreground" />}
-            {...projectListEmpty(status)}
-            className="min-h-40 rounded-none border-0 border-t border-border bg-transparent px-0 py-8"
+            {...projectListEmpty(status, hasItems, progressPercent)}
+            className="min-h-44 rounded-none border-0 border-t border-border/70 bg-transparent px-0 py-8"
             action={
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {status === "COMPLETED" ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => updateQuery({ status: "IN_PROGRESS" })}
-                  >
-                    查看进行中
-                  </Button>
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="rounded-full"
+                      onClick={() => updateQuery({ status: "IN_PROGRESS" })}
+                    >
+                      查看进行中
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="rounded-full"
+                      onClick={() => updateQuery({ status: "ALL" })}
+                    >
+                      查看全部
+                    </Button>
+                  </>
                 ) : null}
-                {status === "IN_PROGRESS" ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => updateQuery({ status: "COMPLETED" })}
-                  >
-                    查看已完成
-                  </Button>
+                {status === "IN_PROGRESS" && hasItems !== false ? (
+                  <>
+                    <Button
+                      size="sm"
+                      variant={hasItems === true ? "default" : "outline"}
+                      className="rounded-full"
+                      onClick={() => updateQuery({ status: "COMPLETED" })}
+                    >
+                      查看已完成
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="rounded-full"
+                      onClick={() => updateQuery({ status: "ALL" })}
+                    >
+                      查看全部
+                    </Button>
+                  </>
                 ) : null}
                 {isCreator && status !== "COMPLETED" ? (
-                  <Button size="sm" onClick={openCreate}>
+                  <Button
+                    size="sm"
+                    variant={status === "IN_PROGRESS" && hasItems === true ? "outline" : "default"}
+                    className="rounded-full"
+                    onClick={openCreate}
+                  >
                     <Plus className="h-4 w-4" />
                     创建项目
                   </Button>
@@ -266,7 +336,7 @@ export default function ProjectItemSection({
             }
           />
         ) : (
-          <div className="flex flex-col gap-2 border-t border-border pt-3">
+          <div className="flex flex-col gap-2 border-t border-border/70 pt-3">
             {items.map((item) => {
               const totalNodes = item.nodes.length;
               const completedNodes = item.nodes.filter((node) => node.state === "COMPLETED").length;
@@ -275,7 +345,7 @@ export default function ProjectItemSection({
               return (
                 <article
                   key={item.id}
-                  className="group grid gap-x-4 gap-y-2 rounded-xl bg-secondary/45 px-3.5 py-2.5 transition-colors hover:bg-secondary/85 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center lg:grid-cols-[minmax(10rem,1.2fr)_minmax(0,2.6fr)_8.5rem_auto]"
+                  className="group grid gap-x-4 gap-y-2 rounded-xl border border-border/60 bg-secondary/35 px-3.5 py-2.5 transition-[border-color,background-color] hover:border-foreground/15 hover:bg-secondary/75 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center lg:grid-cols-[minmax(10rem,1.2fr)_minmax(0,2.6fr)_8.5rem_auto]"
                 >
                   <h3
                     className="min-w-0 truncate text-sm font-medium text-foreground"
@@ -344,7 +414,7 @@ export default function ProjectItemSection({
                         size="icon-sm"
                         aria-label={`删除项目：${item.title}`}
                         title="删除项目"
-                        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        className="rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         disabled={deleting}
                         onClick={() => void handleDeleteItem(item)}
                       >
@@ -393,11 +463,16 @@ export default function ProjectItemSection({
               onChange={(event) => setReason(event.target.value)}
             />
             <DialogFooter>
-              <Button variant="outline" onClick={() => setReasonItem(null)}>
+              <Button
+                variant="outline"
+                className="rounded-full"
+                onClick={() => setReasonItem(null)}
+              >
                 取消
               </Button>
               <Button
                 variant="destructive"
+                className="rounded-full"
                 disabled={!reason.trim() || requestMutation.isPending}
                 onClick={() => void handleSubmitItemDeletion()}
               >

@@ -34,13 +34,14 @@ export default function ProjectCustomFieldsEditor({
   const missing = new Set(missingRequiredFieldNames(fields));
 
   return (
-    <section className="flex min-w-0 flex-col gap-3 border-t pt-4">
+    <section className="flex min-w-0 flex-col gap-3 border-t border-border/70 pt-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="min-w-0 text-base font-medium text-foreground">自定义字段</h2>
         <Button
           type="button"
           variant="outline"
           size="sm"
+          className="rounded-full"
           disabled={disabled}
           onClick={() => onChange([...fields, { id: crypto.randomUUID(), name: "", value: "" }])}
         >
@@ -49,7 +50,7 @@ export default function ProjectCustomFieldsEditor({
         </Button>
       </div>
       {fields.length === 0 ? (
-        <div className="rounded-lg border border-dashed px-3 py-4 text-sm text-muted-foreground">
+        <div className="rounded-xl border border-dashed border-border/80 bg-muted/15 px-3.5 py-4 text-sm text-muted-foreground">
           还没有自定义字段。
         </div>
       ) : (
@@ -126,7 +127,7 @@ function FieldRow({
   }
 
   return (
-    <li className="grid min-w-0 grid-cols-1 gap-2 border-0 border-b bg-transparent px-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] sm:items-center">
+    <li className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-border/75 bg-muted/15 p-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] sm:items-center">
       <div ref={presetFieldRef} className="relative min-w-0">
         <Input
           value={field.name}
@@ -152,7 +153,7 @@ function FieldRow({
             aria-controls={`${inputId}-presets`}
             title={presetsStatus === "loading" ? "正在加载预置表单字段" : "选择预置表单字段"}
             disabled={disabled}
-            className="absolute top-1/2 right-1 -translate-y-1/2"
+            className="absolute top-1/2 right-1 -translate-y-1/2 rounded-full"
             onClick={() => setPresetMenuOpen((open) => !open)}
           >
             <ChevronDown />
@@ -163,7 +164,7 @@ function FieldRow({
             id={`${inputId}-presets`}
             role="listbox"
             aria-label="组织预置表单字段"
-            className="absolute top-full right-0 left-0 z-50 mt-1 max-h-60 overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground ring-1 ring-foreground/10"
+            className="absolute top-full right-0 left-0 z-50 mt-1 max-h-60 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-[0_8px_24px_rgb(0_0_0/0.08)] dark:shadow-none"
           >
             {visiblePresets.length === 0 ? (
               <div className="px-2 py-1.5 text-sm text-muted-foreground">{emptyPresetMessage}</div>
@@ -200,6 +201,7 @@ function FieldRow({
           type="button"
           variant="ghost"
           size="icon-sm"
+          className="rounded-full"
           disabled={disabled}
           aria-label={`删除字段 ${index + 1}`}
           onClick={onRemove}

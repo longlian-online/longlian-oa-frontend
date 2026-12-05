@@ -7,6 +7,7 @@ import type { ProjectMetadataTag as ProjectMetadataTagData } from "@/lib/project
 
 interface ProjectCardTagsProps {
   tags: readonly ProjectMetadataTagData[];
+  maxTags?: number;
 }
 
 type MeasureTask = () => (() => void) | null;
@@ -43,15 +44,17 @@ function cancelMeasure(task: MeasureTask): void {
   }
 }
 
-const TAG_ROW_CLASS = "flex flex-wrap content-start items-start gap-1.5 [&>*]:h-6";
-const OVERFLOW_CLASS = "text-[11px] tabular-nums";
+const TAG_ROW_CLASS = "flex flex-nowrap items-center gap-1.5 [&>*]:h-5.5";
+const OVERFLOW_CLASS =
+  "shrink-0 border-border/80 px-1.5 text-[11px] tabular-nums text-muted-foreground";
 
-const ProjectCardTags = memo(function ProjectCardTags({ tags }: ProjectCardTagsProps) {
+const ProjectCardTags = memo(function ProjectCardTags({ tags, maxTags = 2 }: ProjectCardTagsProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const measurementRef = useRef<HTMLDivElement>(null);
   const counterRef = useRef<HTMLSpanElement>(null);
-  const [visibleCount, setVisibleCount] = useState(tags.length);
-  const clampedVisibleCount = Math.min(visibleCount, tags.length);
+  const limit = Math.max(0, Math.min(tags.length, maxTags));
+  const [visibleCount, setVisibleCount] = useState(limit);
+  const clampedVisibleCount = Math.min(visibleCount, limit);
   const hiddenCount = tags.length - clampedVisibleCount;
 
   useEffect((): (() => void) | undefined => {
@@ -66,27 +69,28 @@ const ProjectCardTags = memo(function ProjectCardTags({ tags }: ProjectCardTagsP
       const bounds = container.getBoundingClientRect();
       if (bounds.width <= 0 || bounds.height <= 0) return null;
       const tagBounds = Array.from(measurement.children)
-        .slice(0, tags.length)
+        .slice(0, limit)
         .map((element) => element.getBoundingClientRect());
       const counterBounds = counter.getBoundingClientRect();
-      const { columnGap, rowGap } = getComputedStyle(measurement);
+      const { columnGap } = getComputedStyle(measurement);
       const horizontalGap = parseFloat(columnGap) || 0;
-      const verticalGap = parseFloat(rowGap) || 0;
 
-      let count = tagBounds.findIndex((tag) => tag.bottom > bounds.bottom + 0.5);
+      let count = tagBounds.findIndex((tag) => tag.right > bounds.right + 0.5);
+      const needsCounter = count !== -1 || tags.length > limit;
       if (count === -1) {
-        return () =>
-          setVisibleCount((current) => (current === tags.length ? current : tags.length));
+        count = limit;
+      }
+
+      if (!needsCounter) {
+        return () => setVisibleCount((current) => (current === limit ? current : limit));
       }
 
       for (; count >= 0; count--) {
         const last = tagBounds[count - 1];
         if (!last) break;
-        const fitsOnLastRow =
+        const fitsOnSingleRow =
           last.right + horizontalGap + counterBounds.width <= bounds.right + 0.5;
-        const fitsOnNextRow =
-          last.bottom + verticalGap + counterBounds.height <= bounds.bottom + 0.5;
-        if (fitsOnLastRow || fitsOnNextRow) break;
+        if (fitsOnSingleRow) break;
       }
 
       const nextCount = count;
@@ -102,14 +106,14 @@ const ProjectCardTags = memo(function ProjectCardTags({ tags }: ProjectCardTagsP
       observer.disconnect();
       cancelMeasure(readLayout);
     };
-  }, [tags]);
+  }, [limit, tags]);
 
   if (tags.length === 0) {
-    return <div className="relative mt-3 min-h-6 flex-1 overflow-hidden" />;
+    return <div className="relative mt-2.5 h-6 shrink-0 overflow-hidden" />;
   }
 
   return (
-    <div ref={containerRef} className="relative mt-3 min-h-6 flex-1 overflow-hidden">
+    <div ref={containerRef} className="relative mt-2.5 h-6 shrink-0 overflow-hidden">
       <div className={TAG_ROW_CLASS}>
         {tags.slice(0, clampedVisibleCount).map((tag, index) => (
           <ProjectMetadataTag key={index} tag={tag} compact />
@@ -130,7 +134,7 @@ const ProjectCardTags = memo(function ProjectCardTags({ tags }: ProjectCardTagsP
         aria-hidden="true"
         className={cn("pointer-events-none invisible absolute inset-x-0 top-0", TAG_ROW_CLASS)}
       >
-        {tags.map((tag, index) => (
+        {tags.slice(0, limit).map((tag, index) => (
           <ProjectMetadataTag key={index} tag={tag} compact />
         ))}
         <Badge ref={counterRef} variant="outline" className={OVERFLOW_CLASS}>

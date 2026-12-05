@@ -61,10 +61,14 @@ export default function AssignTaskDialog({ taskTitle, onClose, onConfirm }: Assi
           </p>
         )}
         <DialogFooter>
-          <Button variant="ghost" disabled={submitting} onClick={close}>
+          <Button variant="ghost" className="rounded-full" disabled={submitting} onClick={close}>
             取消
           </Button>
-          <Button disabled={!selectedId || submitting} onClick={() => void confirm()}>
+          <Button
+            className="rounded-full"
+            disabled={!selectedId || submitting}
+            onClick={() => void confirm()}
+          >
             确认分配
           </Button>
         </DialogFooter>

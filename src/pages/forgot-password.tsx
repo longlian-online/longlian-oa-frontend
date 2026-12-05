@@ -3,10 +3,12 @@ import { useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { Eye, EyeOff } from "lucide-react";
 
 import { useApiMutation } from "@/hooks/queries/useApiQuery";
 import { resetPassword, sendVerificationCode } from "@/api/auth";
-import { NEW_PASSWORD_HINT, newPasswordSchema } from "@/lib/password";
+import { newPasswordSchema } from "@/lib/password";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +35,8 @@ export default function ForgotPasswordPage() {
   const reset = useApiMutation({ scope: "public", mutationFn: resetPassword });
   const isResetting = reset.isPending;
   const [hasSent, setHasSent] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const form = useForm<ForgotPasswordFormData>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -75,9 +79,12 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-[380px]">
-        <div className="mb-8 flex flex-col items-center">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="fixed right-5 top-5 z-10 rounded-full border border-border bg-card/85 p-1 shadow-[0_1px_3px_rgb(0_0_0/0.04)] backdrop-blur-sm dark:shadow-none">
+        <ThemeToggle className="rounded-full" />
+      </div>
+      <div className="w-full max-w-[420px]">
+        <div className="mb-7 flex flex-col items-center">
           <img
             src="/logo-full.webp"
             alt="白箱"
@@ -85,79 +92,117 @@ export default function ForgotPasswordPage() {
             height={48}
             className="mb-4 h-12 w-12 object-contain"
           />
-          <h1 className="text-xl font-semibold text-foreground">找回密码</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">找回密码</h1>
         </div>
 
-        <div className="rounded-xl border bg-card p-6">
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-xs text-muted-foreground">
+            <div className="space-y-1.5">
+              <Label htmlFor="email" className="text-xs font-medium text-foreground/80">
                 邮箱
               </Label>
-              <Input id="email" type="email" placeholder="请输入邮箱" {...form.register("email")} />
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                placeholder="请输入邮箱"
+                className="h-10"
+                {...form.register("email")}
+              />
               {form.formState.errors.email && (
                 <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>
               )}
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="code" className="text-xs text-muted-foreground">
-                  验证码
-                </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="code" className="text-xs font-medium text-foreground/80">
+                验证码
+              </Label>
+              <div className="flex gap-2">
+                <Input
+                  id="code"
+                  autoComplete="one-time-code"
+                  placeholder="请输入 6 位大写字母或数字验证码"
+                  maxLength={6}
+                  className="h-10 font-medium uppercase tabular-nums tracking-[0.18em] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal"
+                  {...form.register("code")}
+                  onChange={(event) => {
+                    event.target.value = event.target.value.toUpperCase();
+                    void form.register("code").onChange(event);
+                  }}
+                />
                 <Button
                   type="button"
-                  variant="link"
-                  size="sm"
-                  className="h-auto px-0 text-xs"
+                  variant="outline"
+                  className="h-10 shrink-0 rounded-full px-3.5 tabular-nums"
                   disabled={isSending}
                   onClick={() => void handleSendCode()}
                 >
                   {isSending ? "发送中..." : hasSent ? "重新发送" : "发送验证码"}
                 </Button>
               </div>
-              <Input
-                id="code"
-                placeholder="请输入 6 位大写字母或数字验证码"
-                maxLength={6}
-                {...form.register("code")}
-                onChange={(event) => {
-                  event.target.value = event.target.value.toUpperCase();
-                  void form.register("code").onChange(event);
-                }}
-              />
               {form.formState.errors.code && (
                 <p className="text-xs text-destructive">{form.formState.errors.code.message}</p>
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password" className="text-xs text-muted-foreground">
+            <div className="space-y-1.5">
+              <Label htmlFor="password" className="text-xs font-medium text-foreground/80">
                 新密码
               </Label>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="new-password"
-                placeholder={NEW_PASSWORD_HINT}
-                {...form.register("password")}
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  placeholder="6-20位，含大写、小写和数字"
+                  className="h-10 pr-10"
+                  {...form.register("password")}
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "隐藏新密码" : "显示新密码"}
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {showPassword ? (
+                    <EyeOff aria-hidden="true" className="size-4" />
+                  ) : (
+                    <Eye aria-hidden="true" className="size-4" />
+                  )}
+                </button>
+              </div>
               {form.formState.errors.password && (
                 <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="confirm-password" className="text-xs text-muted-foreground">
+            <div className="space-y-1.5">
+              <Label htmlFor="confirm-password" className="text-xs font-medium text-foreground/80">
                 确认新密码
               </Label>
-              <Input
-                id="confirm-password"
-                type="password"
-                autoComplete="new-password"
-                placeholder="再次输入新密码"
-                {...form.register("confirmPassword")}
-              />
+              <div className="relative">
+                <Input
+                  id="confirm-password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  placeholder="再次输入新密码"
+                  className="h-10 pr-10"
+                  {...form.register("confirmPassword")}
+                />
+                <button
+                  type="button"
+                  aria-label={showConfirmPassword ? "隐藏确认新密码" : "显示确认新密码"}
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff aria-hidden="true" className="size-4" />
+                  ) : (
+                    <Eye aria-hidden="true" className="size-4" />
+                  )}
+                </button>
+              </div>
               {form.formState.errors.confirmPassword && (
                 <p className="text-xs text-destructive">
                   {form.formState.errors.confirmPassword.message}
@@ -165,16 +210,16 @@ export default function ForgotPasswordPage() {
               )}
             </div>
 
-            <Button type="submit" className="h-11 w-full" disabled={isResetting}>
+            <Button type="submit" className="mt-2 h-10 w-full rounded-full" disabled={isResetting}>
               {isResetting ? "重置中..." : "确认重置密码"}
             </Button>
           </form>
 
-          <div className="mt-6 border-t pt-4 text-center text-sm text-muted-foreground">
+          <div className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">
             <button
               type="button"
               onClick={() => void navigate("/login")}
-              className="cursor-pointer text-primary hover:underline"
+              className="cursor-pointer font-medium text-primary underline-offset-4 hover:underline"
             >
               返回登录
             </button>

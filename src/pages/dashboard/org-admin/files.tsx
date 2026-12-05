@@ -49,6 +49,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import FilterSelectContent from "@/components/FilterSelectContent";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -193,7 +194,7 @@ function FileActionMenu({
       ref={panelRef}
       role="menu"
       aria-label="文件操作"
-      className="fixed z-50 min-w-44 rounded-lg border bg-popover p-1 text-sm text-popover-foreground ring-1 ring-foreground/10 [&_svg]:size-4"
+      className="fixed z-50 min-w-44 rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground shadow-[0_8px_24px_rgb(0_0_0/0.08)] dark:shadow-none [&_svg]:size-4"
       style={{ left: pos.x, top: pos.y }}
       onContextMenu={(event) => event.preventDefault()}
     >
@@ -219,7 +220,7 @@ function MenuAction({
       type="button"
       role="menuitem"
       disabled={disabled}
-      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+      className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none"
       onClick={onClick}
     >
       <Icon />
@@ -635,10 +636,10 @@ function OrganizationFilesContent(): ReactElement {
           : "这个组织还没有企划类型";
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <h1 className="text-xl font-semibold text-foreground">文件</h1>
-      <section className="border-border bg-card flex h-[calc(100svh-13.5rem)] min-h-96 flex-col overflow-hidden rounded-xl border">
-        <div className="border-border flex flex-wrap items-center gap-1 border-b px-2 py-2">
+    <div className="flex min-w-0 flex-col gap-5">
+      <h1 className="text-xl font-semibold tracking-tight text-foreground">文件</h1>
+      <section className="flex h-[calc(100svh-13.5rem)] min-h-96 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/25 px-3 py-2.5">
           <Button
             type="button"
             variant="ghost"
@@ -651,21 +652,21 @@ function OrganizationFilesContent(): ReactElement {
           </Button>
           <nav
             aria-label="当前位置"
-            className="bg-background flex min-w-0 flex-1 items-center gap-1 rounded-md border px-2 py-1 text-sm"
+            className="flex min-w-0 flex-1 items-center gap-1 rounded-lg border border-border/80 bg-background/80 px-2.5 py-1 text-sm"
           >
             <button
               type="button"
-              className="shrink-0 rounded px-1 hover:bg-secondary"
+              className="shrink-0 rounded-md px-1.5 py-0.5 text-foreground transition-colors hover:bg-secondary motion-reduce:transition-none"
               onClick={() => go({ view: "item" })}
             >
               本组织
             </button>
             {location.typeId && (
               <>
-                <span className="text-muted-foreground">/</span>
+                <span className="text-muted-foreground/60">/</span>
                 <button
                   type="button"
-                  className="max-w-48 truncate rounded px-1 hover:bg-secondary"
+                  className="max-w-48 truncate rounded-md px-1.5 py-0.5 text-foreground transition-colors hover:bg-secondary motion-reduce:transition-none"
                   onClick={() => go({ view: "item", typeId: location.typeId })}
                 >
                   {listQuery.data?.typeName || "类型"}
@@ -674,10 +675,10 @@ function OrganizationFilesContent(): ReactElement {
             )}
             {location.projectId && (
               <>
-                <span className="text-muted-foreground">/</span>
+                <span className="text-muted-foreground/60">/</span>
                 <button
                   type="button"
-                  className="max-w-48 truncate rounded px-1 hover:bg-secondary"
+                  className="max-w-48 truncate rounded-md px-1.5 py-0.5 text-foreground transition-colors hover:bg-secondary motion-reduce:transition-none"
                   onClick={() =>
                     go({
                       view: location.view,
@@ -692,16 +693,16 @@ function OrganizationFilesContent(): ReactElement {
             )}
             {(location.itemId || location.taskId) && (
               <>
-                <span className="text-muted-foreground">/</span>
-                <span className="max-w-48 truncate px-1 text-foreground">
+                <span className="text-muted-foreground/60">/</span>
+                <span className="max-w-48 truncate px-1.5 py-0.5 font-medium text-foreground">
                   {location.taskId ? taskTitle : itemTitle}
                 </span>
               </>
             )}
           </nav>
           {location.projectId && (
-            <>
-              <span className="text-muted-foreground shrink-0 text-sm">视图：</span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span className="shrink-0 text-sm text-muted-foreground">视图：</span>
               <Select
                 value={location.view}
                 onValueChange={(value) => {
@@ -711,7 +712,7 @@ function OrganizationFilesContent(): ReactElement {
                   }
                 }}
               >
-                <SelectTrigger aria-label="视图" className="w-24">
+                <SelectTrigger aria-label="视图" className="w-24 bg-card">
                   <SelectValue>{LEAF_LABEL[location.view]}</SelectValue>
                 </SelectTrigger>
                 <FilterSelectContent>
@@ -722,9 +723,9 @@ function OrganizationFilesContent(): ReactElement {
                   ))}
                 </FilterSelectContent>
               </Select>
-            </>
+            </div>
           )}
-          <span className="inline-flex items-center gap-1.5 text-sm">
+          <span className="inline-flex items-center gap-1.5 px-1 text-sm text-foreground">
             <span id={multiSelectId}>多选</span>
             <Switch
               size="sm"
@@ -733,26 +734,28 @@ function OrganizationFilesContent(): ReactElement {
               aria-labelledby={multiSelectId}
             />
           </span>
-          <Button
-            type="button"
-            variant={view === "icons" ? "secondary" : "ghost"}
-            size="icon-sm"
-            aria-label="大图标"
-            aria-pressed={view === "icons"}
-            onClick={() => setView("icons")}
-          >
-            <LayoutGrid />
-          </Button>
-          <Button
-            type="button"
-            variant={view === "details" ? "secondary" : "ghost"}
-            size="icon-sm"
-            aria-label="详细信息"
-            aria-pressed={view === "details"}
-            onClick={() => setView("details")}
-          >
-            <List />
-          </Button>
+          <div className="flex items-center gap-0.5 rounded-full border border-border/80 bg-background/70 p-0.5">
+            <Button
+              type="button"
+              variant={view === "icons" ? "secondary" : "ghost"}
+              size="icon-sm"
+              aria-label="大图标"
+              aria-pressed={view === "icons"}
+              onClick={() => setView("icons")}
+            >
+              <LayoutGrid />
+            </Button>
+            <Button
+              type="button"
+              variant={view === "details" ? "secondary" : "ghost"}
+              size="icon-sm"
+              aria-label="详细信息"
+              aria-pressed={view === "details"}
+              onClick={() => setView("details")}
+            >
+              <List />
+            </Button>
+          </div>
         </div>
         <div
           className="min-h-0 flex-1 overflow-auto outline-none select-none"
@@ -796,7 +799,7 @@ function OrganizationFilesContent(): ReactElement {
               }
             />
           ) : view === "icons" ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2 p-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5 p-4">
               {entries.map((entry) => (
                 <IconEntry
                   key={entry.id}
@@ -828,15 +831,24 @@ function OrganizationFilesContent(): ReactElement {
             />
           </div>
         )}
-        <div className="border-border text-muted-foreground flex items-center justify-between border-t px-3 py-1.5 text-xs">
-          <span>
-            {downloading && downloadProgress
-              ? `正在下载 ${downloadProgress.done}/${downloadProgress.total}`
-              : discardMutation.isPending
-                ? "正在删除远程文件"
-                : `共 ${total} 项`}
-          </span>
-          <span className="truncate">
+        <div className="flex items-center justify-between gap-4 border-t border-border bg-muted/20 px-4 py-2 text-xs text-muted-foreground">
+          <div className="flex items-center gap-3 tabular-nums">
+            <span>
+              {downloading && downloadProgress
+                ? `正在下载 ${downloadProgress.done}/${downloadProgress.total}`
+                : discardMutation.isPending
+                  ? "正在删除远程文件"
+                  : `共 ${total} 项`}
+            </span>
+            {downloading && downloadProgress && downloadProgress.total > 0 ? (
+              <Progress
+                value={Math.round((downloadProgress.done / downloadProgress.total) * 100)}
+                aria-label="下载进度"
+                className="w-28"
+              />
+            ) : null}
+          </div>
+          <span className="truncate tabular-nums">
             {selectedEntries.length > 1
               ? `已选 ${selectedEntries.length} 项`
               : selected?.kind === "FILE"
@@ -918,7 +930,7 @@ function OrganizationFilesContent(): ReactElement {
       <div
         ref={marqueeRef}
         hidden
-        className="pointer-events-none fixed z-50 border border-foreground/40 bg-foreground/10"
+        className="pointer-events-none fixed z-50 rounded-sm border border-primary/40 bg-accent-soft/70"
       />
     </div>
   );
@@ -950,30 +962,46 @@ function IconEntry({
       aria-selected={selected}
       title={entry.name}
       className={cn(
-        "flex min-w-0 flex-col items-center gap-2 rounded-lg px-2 py-2 text-center",
+        "group flex min-w-0 flex-col items-center gap-2 rounded-xl px-2.5 py-3 text-center transition-colors motion-reduce:transition-none",
         selected
-          ? "bg-foreground/15 text-foreground ring-1 ring-foreground/30 ring-inset"
-          : "hover:bg-foreground/10",
+          ? "bg-accent-soft text-accent-soft-foreground ring-1 ring-accent-soft-border ring-inset"
+          : "hover:bg-muted/50",
         entry.availability === "unavailable" && "opacity-60",
       )}
       onClick={onSelect}
       onDoubleClick={onOpen}
       onContextMenu={onContextMenu}
     >
-      <Icon
+      <span
         className={cn(
-          "size-8",
-          entry.kind === "FOLDER" ? "text-foreground" : "text-muted-foreground",
+          "flex size-12 items-center justify-center rounded-xl border transition-colors motion-reduce:transition-none",
+          selected
+            ? "border-accent-soft-border bg-card/85"
+            : "border-border/70 bg-muted/45 group-hover:bg-card",
         )}
-      />
-      <span className="line-clamp-2 w-full break-all text-xs">{entry.name}</span>
+      >
+        <Icon
+          aria-hidden="true"
+          className={cn(
+            "size-6",
+            selected
+              ? "text-accent-soft-foreground"
+              : entry.kind === "FOLDER"
+                ? "text-foreground"
+                : "text-muted-foreground",
+          )}
+        />
+      </span>
+      <span className="line-clamp-2 w-full text-xs leading-4 font-medium break-all">
+        {entry.name}
+      </span>
       {entry.subtitle && (
         <span className="line-clamp-1 w-full text-[11px] text-muted-foreground">
           {entry.subtitle}
         </span>
       )}
       {entry.kind === "FILE" && (
-        <span className="line-clamp-1 w-full text-[11px] text-muted-foreground">
+        <span className="line-clamp-1 w-full text-[11px] text-muted-foreground tabular-nums">
           {[entry.taskName, versionText(entry.versionNo)].filter(Boolean).join(" · ")}
         </span>
       )}
@@ -996,14 +1024,14 @@ function DetailsTable({
 }): ReactElement {
   return (
     <table className="w-full min-w-[40rem] border-separate border-spacing-0 text-sm">
-      <thead className="text-muted-foreground sticky top-0 bg-card text-left text-xs">
+      <thead className="sticky top-0 z-10 bg-muted text-left text-xs text-muted-foreground">
         <tr>
-          <th className="border-border border-b px-3 py-2 font-medium">名称</th>
-          <th className="border-border border-b px-3 py-2 font-medium">任务</th>
-          <th className="border-border border-b px-3 py-2 font-medium">版本</th>
-          <th className="border-border border-b px-3 py-2 font-medium">提交人</th>
-          <th className="border-border border-b px-3 py-2 font-medium">提交时间</th>
-          <th className="border-border border-b px-3 py-2 font-medium">大小</th>
+          <th className="border-b border-border px-4 py-2.5 font-medium">名称</th>
+          <th className="border-b border-border px-3 py-2.5 font-medium">任务</th>
+          <th className="border-b border-border px-3 py-2.5 font-medium">版本</th>
+          <th className="border-b border-border px-3 py-2.5 font-medium">提交人</th>
+          <th className="border-b border-border px-3 py-2.5 font-medium">提交时间</th>
+          <th className="border-b border-border px-4 py-2.5 text-right font-medium">大小</th>
         </tr>
       </thead>
       <tbody>
@@ -1017,36 +1045,53 @@ function DetailsTable({
               data-entry-id={entry.id}
               aria-selected={selected}
               className={cn(
-                "cursor-default",
-                selected ? "bg-foreground/15" : "hover:bg-foreground/10",
+                "group cursor-default transition-colors motion-reduce:transition-none",
+                selected ? "bg-accent-soft text-accent-soft-foreground" : "hover:bg-muted/35",
+                entry.availability === "unavailable" && "opacity-60",
               )}
               onClick={(event) => onSelect(entry.id, event)}
               onDoubleClick={() => onOpen(entry)}
               onContextMenu={(event) => onContextMenu(entry, event)}
             >
-              <td className="max-w-64 px-3 py-2">
-                <span className="flex min-w-0 items-center gap-2">
-                  <Icon className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="truncate" title={entry.name}>
+              <td className="max-w-64 border-b border-border/60 px-4 py-2.5 group-last:border-b-0">
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <Icon
+                    aria-hidden="true"
+                    className={cn(
+                      "size-4 shrink-0",
+                      selected
+                        ? "text-accent-soft-foreground"
+                        : entry.kind === "FOLDER"
+                          ? "text-foreground"
+                          : "text-muted-foreground",
+                    )}
+                  />
+                  <span className="truncate font-medium" title={entry.name}>
                     {entry.name}
                   </span>
                 </span>
               </td>
-              <td className="text-muted-foreground max-w-40 truncate px-3 py-2">
+              <td className="max-w-40 truncate border-b border-border/60 px-3 py-2.5 text-muted-foreground group-last:border-b-0">
                 {entry.kind === "FILE"
                   ? [entry.subtitle, entry.taskName].filter(Boolean).join(" · ")
                   : (entry.subtitle ?? "文件夹")}
               </td>
-              <td className="text-muted-foreground px-3 py-2 whitespace-nowrap">
-                {entry.kind === "FILE" ? versionText(entry.versionNo) : "—"}
+              <td className="border-b border-border/60 px-3 py-2.5 whitespace-nowrap text-muted-foreground tabular-nums group-last:border-b-0">
+                {entry.kind === "FILE" && entry.versionNo != null ? (
+                  <span className="inline-flex items-center rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-foreground tabular-nums">
+                    {versionText(entry.versionNo)}
+                  </span>
+                ) : (
+                  "—"
+                )}
               </td>
-              <td className="text-muted-foreground px-3 py-2">
+              <td className="border-b border-border/60 px-3 py-2.5 text-muted-foreground group-last:border-b-0">
                 {entry.kind === "FILE" ? submitterLabel(entry.submitterName) : "—"}
               </td>
-              <td className="text-muted-foreground px-3 py-2 whitespace-nowrap">
+              <td className="border-b border-border/60 px-3 py-2.5 whitespace-nowrap text-muted-foreground tabular-nums group-last:border-b-0">
                 {entry.kind === "FILE" ? formatDate(entry.submittedAt) : "—"}
               </td>
-              <td className="text-muted-foreground px-3 py-2 whitespace-nowrap">
+              <td className="border-b border-border/60 px-4 py-2.5 text-right whitespace-nowrap text-muted-foreground tabular-nums group-last:border-b-0">
                 {entry.kind === "FILE" && entry.fileSize != null
                   ? formatBytes(entry.fileSize)
                   : "—"}

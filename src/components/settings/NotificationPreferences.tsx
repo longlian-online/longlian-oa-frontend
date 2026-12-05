@@ -76,16 +76,21 @@ export default function NotificationPreferences(): ReactElement {
             }
           />
         </div>
-        <div className={cn("ml-3 flex flex-col gap-3 border-l pl-3", !globalOn && "opacity-60")}>
+        <div
+          className={cn(
+            "ml-2.5 flex flex-col gap-3 border-l border-border/80 pl-3.5",
+            !globalOn && "opacity-60",
+          )}
+        >
           {kinds.map((item) => (
-            <div key={item.kind} className="flex items-center justify-between gap-3">
+            <div key={item.kind} className="flex items-center justify-between gap-3 py-0.5">
               <span className="flex min-w-0 items-center gap-1.5">
-                <span id={`${item.kind}-label`} className="text-sm">
+                <span id={`${item.kind}-label`} className="text-sm text-foreground">
                   {item.label}
                 </span>
                 <NotificationHint label={item.label} text={item.hint} />
                 {!globalOn ? (
-                  <span className="rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">
                     总闸已关
                   </span>
                 ) : null}

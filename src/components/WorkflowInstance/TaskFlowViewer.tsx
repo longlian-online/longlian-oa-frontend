@@ -83,12 +83,12 @@ function StageTimeline({ groups, currentStageSort }: StageTimelineProps) {
           return (
             <li
               key={group.sort}
-              className="relative flex w-auto min-w-28 shrink-0 flex-col items-center text-center"
+              className="relative flex w-auto min-w-32 shrink-0 flex-col items-center text-center"
             >
               {index > 0 && (
                 <span
                   className={cn(
-                    "absolute right-1/2 top-3 h-px w-full",
+                    "absolute right-1/2 top-3 h-[1.5px] w-full",
                     previousCompleted ? "bg-foreground" : "bg-border",
                   )}
                   aria-hidden="true"
@@ -96,11 +96,11 @@ function StageTimeline({ groups, currentStageSort }: StageTimelineProps) {
               )}
               <span
                 className={cn(
-                  "relative z-10 flex size-6 items-center justify-center rounded-full text-xs font-semibold",
+                  "relative z-10 flex size-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
                   isCompleted
                     ? "bg-foreground text-background"
                     : isCurrent
-                      ? "border-2 border-foreground bg-background text-foreground"
+                      ? "border-2 border-foreground bg-card text-foreground ring-4 ring-foreground/10"
                       : "bg-muted text-muted-foreground",
                 )}
               >
@@ -108,16 +108,22 @@ function StageTimeline({ groups, currentStageSort }: StageTimelineProps) {
               </span>
               <span
                 className={cn(
-                  "mt-2 line-clamp-2 max-w-full px-2 text-xs font-medium",
+                  "mt-2 line-clamp-2 max-w-28 px-2 text-xs font-medium",
                   isCurrent || isCompleted ? "text-foreground" : "text-muted-foreground",
                 )}
                 title={stageName}
               >
                 {stageName}
               </span>
-              <span className="mt-0.5 text-[11px] text-muted-foreground">
-                {completed}/{group.nodes.length}
-                {group.nodes.length > 1 ? " · 并行" : ""}
+              <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] tabular-nums text-muted-foreground">
+                <span>
+                  {completed}/{group.nodes.length}
+                </span>
+                {group.nodes.length > 1 && (
+                  <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground">
+                    并行
+                  </span>
+                )}
               </span>
             </li>
           );
@@ -144,6 +150,19 @@ type TaskFlowNode = Node<
   "task"
 >;
 
+type StageFrameNode = Node<
+  {
+    sort: number;
+    completedCount: number;
+    totalCount: number;
+    isCurrent: boolean;
+    isCompleted: boolean;
+  },
+  "stageFrame"
+>;
+
+type TaskFlowCanvasNode = TaskFlowNode | StageFrameNode;
+
 function TaskCanvasNode({ data }: NodeProps<TaskFlowNode>) {
   return (
     <div className="nodrag nopan pointer-events-auto">
@@ -164,35 +183,158 @@ function TaskCanvasNode({ data }: NodeProps<TaskFlowNode>) {
   );
 }
 
-const NODE_TYPES = { task: TaskCanvasNode };
-const STAGE_GAP = 316;
-const NODE_GAP = 12;
-const INITIAL_NODE_HEIGHT = 196;
+function StageFrameCanvasNode({ data }: NodeProps<StageFrameNode>) {
+  const isParallel = data.totalCount > 1;
+  return (
+    <div
+      className={cn(
+        "pointer-events-none size-full select-none rounded-2xl px-3 pt-2.5",
+        isParallel
+          ? cn(
+              "border border-dashed",
+              data.isCurrent
+                ? "border-foreground/30 bg-muted/40"
+                : "border-foreground/18 bg-muted/25",
+            )
+          : "border border-transparent",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className={cn(
+              "tabular-nums",
+              data.isCurrent || data.isCompleted ? "text-foreground" : "text-muted-foreground",
+            )}
+          >
+            阶段 {data.sort}
+          </span>
+          {isParallel && (
+            <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] leading-none tabular-nums text-muted-foreground">
+              {data.totalCount} 槽并行
+            </span>
+          )}
+        </span>
+        <span className="tabular-nums">
+          {data.completedCount}/{data.totalCount}
+        </span>
+      </div>
+    </div>
+  );
+}
 
-function centerStages(nodes: TaskFlowNode[]): TaskFlowNode[] {
+const NODE_TYPES = { task: TaskCanvasNode, stageFrame: StageFrameCanvasNode };
+const STAGE_GAP = 328;
+const NODE_GAP = 14;
+const CARD_WIDTH = 240;
+const FRAME_PADDING_X = 14;
+const FRAME_HEADER_HEIGHT = 36;
+const FRAME_PADDING_BOTTOM = 14;
+const INITIAL_NODE_HEIGHT = 204;
+
+function isTaskFlowNode(node: TaskFlowCanvasNode): node is TaskFlowNode {
+  return node.type === "task";
+}
+
+function isStageFrameNode(node: TaskFlowCanvasNode): node is StageFrameNode {
+  return node.type === "stageFrame";
+}
+
+function layoutStages(
+  nodes: TaskFlowCanvasNode[],
+  currentStageSort?: number,
+): TaskFlowCanvasNode[] {
+  const existingFrames = new Map(nodes.filter(isStageFrameNode).map((node) => [node.id, node]));
+  const taskNodes = nodes.filter(isTaskFlowNode);
   const stages = new Map<number, TaskFlowNode[]>();
-  nodes.forEach((node) => {
+  taskNodes.forEach((node) => {
     const stage = stages.get(node.data.node.sort) ?? [];
     stage.push(node);
     stages.set(node.data.node.sort, stage);
   });
-  const heights = Array.from(
-    stages.values(),
-    (stage) =>
+  const stageEntries = Array.from(stages.entries());
+  const heights = stageEntries.map(
+    ([, stage]) =>
       stage.reduce((height, node) => height + (node.measured?.height ?? INITIAL_NODE_HEIGHT), 0) +
       (stage.length - 1) * NODE_GAP,
   );
   const maxHeight = Math.max(0, ...heights);
-  return Array.from(stages.values()).flatMap((stage, stageIndex) => {
-    let y = (maxHeight - heights[stageIndex]) / 2;
-    return stage.map((node) => {
-      const position = { x: stageIndex * STAGE_GAP, y };
+
+  const frames: StageFrameNode[] = [];
+  const positionedTasks: TaskFlowNode[] = [];
+
+  stageEntries.forEach(([sort, stage], stageIndex) => {
+    const contentHeight = heights[stageIndex];
+    const startY = (maxHeight - contentHeight) / 2;
+    const x = stageIndex * STAGE_GAP;
+    const completedCount = stage.filter((item) => item.data.node.taskStatus === "COMPLETED").length;
+    const frameId = `stage-frame-${sort}`;
+    const prevFrame = existingFrames.get(frameId);
+    const frameWidth = CARD_WIDTH + FRAME_PADDING_X * 2;
+    const frameHeight = contentHeight + FRAME_HEADER_HEIGHT + FRAME_PADDING_BOTTOM;
+    const frameX = x - FRAME_PADDING_X;
+    const frameY = startY - FRAME_HEADER_HEIGHT;
+    const isCurrent = sort === currentStageSort;
+    const isCompleted = completedCount === stage.length;
+
+    const unchanged =
+      prevFrame &&
+      prevFrame.position.x === frameX &&
+      prevFrame.position.y === frameY &&
+      prevFrame.width === frameWidth &&
+      prevFrame.height === frameHeight &&
+      prevFrame.data.completedCount === completedCount &&
+      prevFrame.data.totalCount === stage.length &&
+      prevFrame.data.isCurrent === isCurrent &&
+      prevFrame.data.isCompleted === isCompleted;
+
+    frames.push(
+      unchanged
+        ? prevFrame
+        : {
+            id: frameId,
+            type: "stageFrame",
+            position: { x: frameX, y: frameY },
+            width: frameWidth,
+            height: frameHeight,
+            initialWidth: frameWidth,
+            initialHeight: frameHeight,
+            measured:
+              prevFrame?.measured &&
+              prevFrame.measured.width === frameWidth &&
+              prevFrame.measured.height === frameHeight
+                ? prevFrame.measured
+                : { width: frameWidth, height: frameHeight },
+            style: { width: frameWidth, height: frameHeight },
+            className: "!pointer-events-none",
+            draggable: false,
+            selectable: false,
+            focusable: false,
+            connectable: false,
+            zIndex: 0,
+            data: {
+              sort,
+              completedCount,
+              totalCount: stage.length,
+              isCurrent,
+              isCompleted,
+            },
+          },
+    );
+
+    let y = startY;
+    stage.forEach((node) => {
+      const position = { x, y };
       y += (node.measured?.height ?? INITIAL_NODE_HEIGHT) + NODE_GAP;
-      return node.position.x === position.x && node.position.y === position.y
-        ? node
-        : { ...node, position };
+      positionedTasks.push(
+        node.position.x === position.x && node.position.y === position.y && node.zIndex === 10
+          ? node
+          : { ...node, position, zIndex: 10 },
+      );
     });
   });
+
+  return [...frames, ...positionedTasks];
 }
 
 function FitInitialLayout({ nodeId }: { nodeId?: string }) {
@@ -203,7 +345,7 @@ function FitInitialLayout({ nodeId }: { nodeId?: string }) {
     if (!initialized || fitted.current) return;
     const frame = requestAnimationFrame(() => {
       fitted.current = true;
-      void fitView({ nodes: nodeId ? [{ id: nodeId }] : undefined, padding: 0.25, maxZoom: 1 });
+      void fitView({ nodes: nodeId ? [{ id: nodeId }] : undefined, padding: 0.22, maxZoom: 1 });
     });
     return () => cancelAnimationFrame(frame);
   }, [initialized, fitView, nodeId]);
@@ -217,7 +359,7 @@ export default function TaskFlowViewer(props: TaskFlowViewerProps) {
   )?.sort;
   const initialNodes = useMemo(
     () =>
-      centerStages(
+      layoutStages(
         groups.flatMap((group) =>
           group.nodes.map((node) => {
             const instance = findInstance(node, props.instances);
@@ -245,8 +387,10 @@ export default function TaskFlowViewer(props: TaskFlowViewerProps) {
             };
           }),
         ),
+        currentStageSort,
       ),
     [
+      currentStageSort,
       groups,
       props.instances,
       props.currentUserId,
@@ -259,36 +403,43 @@ export default function TaskFlowViewer(props: TaskFlowViewerProps) {
       props.onSaveDraft,
     ],
   );
-  const [flowNodes, setFlowNodes] = useNodesState<TaskFlowNode>(initialNodes);
+  const [flowNodes, setFlowNodes] = useNodesState<TaskFlowCanvasNode>(initialNodes);
   useEffect(() => {
     setFlowNodes((previous) => {
       const measurements = new Map(previous.map((node) => [node.id, node.measured]));
-      return centerStages(
+      return layoutStages(
         initialNodes.map((node) => ({ ...node, measured: measurements.get(node.id) })),
+        currentStageSort,
       );
     });
-  }, [initialNodes, setFlowNodes]);
-  const onNodesChange: OnNodesChange<TaskFlowNode> = useCallback(
-    (changes) => setFlowNodes((nodes) => centerStages(applyNodeChanges(changes, nodes))),
-    [setFlowNodes],
+  }, [currentStageSort, initialNodes, setFlowNodes]);
+  const onNodesChange: OnNodesChange<TaskFlowCanvasNode> = useCallback(
+    (changes) =>
+      setFlowNodes((nodes) => layoutStages(applyNodeChanges(changes, nodes), currentStageSort)),
+    [currentStageSort, setFlowNodes],
   );
   const edges = useMemo<Edge[]>(
     () =>
       groups.flatMap((group, index) => {
         const nextGroup = groups[index + 1];
         if (!nextGroup) return [];
-        const completed = nextGroup.nodes.every((node) => node.taskStatus === "COMPLETED");
+        const stageReady = group.nodes.every((node) => node.taskStatus === "COMPLETED");
         return group.nodes.flatMap((source) =>
           nextGroup.nodes.map((target) => ({
             id: `${source.id}-${target.id}`,
             source: source.id,
             target: target.id,
             type: "smoothstep",
+            zIndex: 5,
             markerEnd: {
               type: MarkerType.ArrowClosed,
-              color: completed ? "var(--foreground)" : "var(--muted-foreground)",
+              color: stageReady ? "var(--foreground)" : "var(--muted-foreground)",
             },
-            style: { stroke: completed ? "var(--foreground)" : "var(--border)" },
+            style: {
+              strokeWidth: stageReady ? 1.5 : 1.25,
+              stroke: stageReady ? "var(--foreground)" : "var(--border)",
+              opacity: stageReady ? 0.75 : 0.9,
+            },
           })),
         );
       }),
@@ -297,7 +448,7 @@ export default function TaskFlowViewer(props: TaskFlowViewerProps) {
 
   if (groups.length === 0) {
     return (
-      <div className="flex min-h-52 flex-col items-center justify-center gap-1 rounded-xl border border-dashed bg-muted/20 px-6 text-center">
+      <div className="flex min-h-52 flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-border bg-muted/20 px-6 text-center">
         <p className="text-sm font-medium text-foreground">还没有任务节点</p>
         <p className="max-w-sm text-sm text-muted-foreground">
           阶段和槽位会按流程排在这里。当前还没有可推进的节点。
@@ -318,14 +469,14 @@ export default function TaskFlowViewer(props: TaskFlowViewerProps) {
             <Layers2 className="size-4 text-muted-foreground" />
             流程进度
           </div>
-          <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs tabular-nums text-muted-foreground">
+          <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
             已完成 {completedStageCount} / {groups.length} 阶段
           </span>
         </div>
         <StageTimeline groups={groups} currentStageSort={currentStageSort} />
       </div>
       <div className="h-[48svh] min-h-72 bg-muted/20 md:h-[clamp(480px,calc(100svh-21rem),760px)]">
-        <ReactFlow<TaskFlowNode, Edge>
+        <ReactFlow<TaskFlowCanvasNode, Edge>
           nodes={flowNodes}
           edges={edges}
           nodeTypes={NODE_TYPES}

@@ -6,6 +6,13 @@
     --background: oklch(98.5% 0 0);
     --foreground: oklch(12% 0 0);
     --sidebar: oklch(100% 0 0);
+    --sidebar-foreground: oklch(12% 0 0);
+    --sidebar-primary: oklch(15% 0 0);
+    --sidebar-primary-foreground: oklch(99% 0 0);
+    --sidebar-accent: oklch(95.5% 0 0);
+    --sidebar-accent-foreground: oklch(16% 0 0);
+    --sidebar-border: oklch(0% 0 0 / 0.1);
+    --sidebar-ring: oklch(18% 0 0);
 
     --card: oklch(100% 0 0);
     --card-foreground: oklch(12% 0 0);
@@ -55,6 +62,13 @@
     --background: oklch(10.5% 0 0);
     --foreground: oklch(96% 0 0);
     --sidebar: oklch(12.5% 0 0);
+    --sidebar-foreground: oklch(96% 0 0);
+    --sidebar-primary: oklch(97% 0 0);
+    --sidebar-primary-foreground: oklch(12% 0 0);
+    --sidebar-accent: oklch(20% 0 0);
+    --sidebar-accent-foreground: oklch(95% 0 0);
+    --sidebar-border: oklch(100% 0 0 / 0.08);
+    --sidebar-ring: oklch(72% 0 0);
 
     --card: oklch(14.5% 0 0);
     --card-foreground: oklch(96% 0 0);
@@ -103,6 +117,13 @@
     --background: oklch(98.8% 0.005 352);
     --foreground: oklch(14% 0.015 352);
     --sidebar: oklch(100% 0 0);
+    --sidebar-foreground: oklch(14% 0.015 352);
+    --sidebar-primary: oklch(62% 0.2 352);
+    --sidebar-primary-foreground: oklch(99.5% 0 0);
+    --sidebar-accent: oklch(95.2% 0.032 352);
+    --sidebar-accent-foreground: oklch(42% 0.16 352);
+    --sidebar-border: oklch(45% 0.07 352 / 0.11);
+    --sidebar-ring: oklch(62% 0.18 352);
 
     --card: oklch(100% 0 0);
     --card-foreground: oklch(14% 0.015 352);
@@ -141,6 +162,13 @@
     --background: oklch(11.5% 0.008 352);
     --foreground: oklch(96% 0.008 352);
     --sidebar: oklch(13.5% 0.01 352);
+    --sidebar-foreground: oklch(96% 0.008 352);
+    --sidebar-primary: oklch(73% 0.18 352);
+    --sidebar-primary-foreground: oklch(14% 0.015 352);
+    --sidebar-accent: oklch(23% 0.04 352);
+    --sidebar-accent-foreground: oklch(88% 0.09 352);
+    --sidebar-border: oklch(92% 0.04 352 / 0.09);
+    --sidebar-ring: oklch(73% 0.16 352);
 
     --card: oklch(15.5% 0.011 352);
     --card-foreground: oklch(96% 0.008 352);
@@ -170,6 +198,9 @@
     --ring: oklch(73% 0.16 352);
 
     --placeholder: oklch(60% 0.018 352);
+    --scrollbar-track: oklch(13% 0.008 352);
+    --scrollbar-thumb: oklch(28% 0.025 352);
+    --scrollbar-thumb-hover: oklch(40% 0.04 352);
   }
 
   :root.docs-reading {

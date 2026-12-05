@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { Bell, Loader2 } from "lucide-react";
+import { Bell, ChevronRight, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import { markAllNotificationsRead, markNotificationRead } from "@/api/notifications";
@@ -148,59 +148,74 @@ function NotificationPanel({ panelId, onClose }: NotificationPanelProps): ReactE
       role="dialog"
       aria-busy={initialLoading}
       aria-labelledby={`${panelId}-title`}
-      className="fixed right-4 top-14 z-50 w-[min(22.5rem,calc(100vw-2rem))] rounded-xl border border-border bg-popover p-2 text-popover-foreground sm:absolute sm:right-0 sm:top-full sm:mt-2"
+      className="motion-panel-enter fixed right-4 top-14 z-50 w-[min(23.5rem,calc(100vw-2rem))] origin-top-right overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-[0_10px_28px_rgb(0_0_0/0.08)] dark:shadow-none sm:absolute sm:right-0 sm:top-full sm:mt-2"
     >
-      <div className="flex items-center justify-between gap-3 px-2 py-1.5">
-        <h2 id={`${panelId}-title`} className="text-sm font-medium text-foreground">
-          通知
-        </h2>
+      <div className="flex items-center justify-between gap-3 border-b border-border px-3.5 py-2.5">
+        <div className="flex items-center gap-2">
+          <h2 id={`${panelId}-title`} className="text-sm font-semibold text-foreground">
+            通知
+          </h2>
+          {unreadCount > 0 && (
+            <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium tabular-nums text-accent-soft-foreground ring-1 ring-accent-soft-border">
+              {unreadCount}
+            </span>
+          )}
+        </div>
         <Button
           variant="ghost"
           size="xs"
+          className="rounded-full px-2.5 text-muted-foreground hover:text-foreground"
           disabled={busy || unreadCount === 0}
           onClick={() => void markAllRead()}
         >
           全部已读
         </Button>
       </div>
-      <div className="max-h-[min(20rem,calc(100dvh-9rem))] overflow-y-auto overscroll-contain">
+      <div className="max-h-[min(22rem,calc(100dvh-9rem))] overflow-y-auto overscroll-contain p-1.5">
         {!session.orgId ? (
-          <p className="px-2 py-8 text-center text-sm text-muted-foreground">
+          <p className="px-3 py-10 text-center text-sm text-muted-foreground">
             请选择组织后查看通知
           </p>
         ) : !inbox.data ? (
           inbox.isError ? (
-            <div className="px-2 py-8 text-center text-sm">
-              <p>通知加载失败</p>
-              <Button variant="ghost" size="sm" onClick={() => void inbox.refetch()}>
+            <div className="space-y-2 px-3 py-10 text-center text-sm">
+              <p className="text-muted-foreground">通知加载失败</p>
+              <Button variant="outline" size="sm" onClick={() => void inbox.refetch()}>
                 重试
               </Button>
             </div>
           ) : (
-            <p className="flex items-center justify-center gap-2 px-2 py-8 text-sm text-muted-foreground">
+            <p className="flex items-center justify-center gap-2 px-3 py-10 text-sm text-muted-foreground">
               <Loader2 aria-hidden="true" className="size-4 animate-spin" />
               正在加载通知…
             </p>
           )
         ) : rows.length === 0 ? (
-          <p className="px-2 py-8 text-center text-sm text-muted-foreground">暂无通知</p>
+          <p className="px-3 py-10 text-center text-sm text-muted-foreground">暂无通知</p>
         ) : (
           <>
-            <ul>
+            <ul className="space-y-0.5">
               {rows.map((row) => {
                 const presentation = notificationPresentation(row);
                 const mark = notificationAvatarMark(row);
+                const isUnread = row.readAt === null;
+                const hasTarget = Boolean(notificationTarget(presentation.targetPath));
                 return (
                   <li key={row.id}>
                     <button
                       type="button"
                       disabled={busy}
-                      className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring disabled:cursor-wait"
+                      className={cn(
+                        "group flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring disabled:cursor-wait",
+                        isUnread
+                          ? "bg-accent-soft/45 hover:bg-accent-soft/75"
+                          : "hover:bg-muted/70",
+                      )}
                       onClick={() => void openNotification(row)}
                     >
                       <span
                         aria-hidden
-                        className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-sm font-medium text-muted-foreground"
+                        className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-sm font-medium text-muted-foreground ring-1 ring-inset ring-foreground/8"
                       >
                         {row.thumbnailUrl ? (
                           <RemoteImage
@@ -214,36 +229,42 @@ function NotificationPanel({ panelId, onClose }: NotificationPanelProps): ReactE
                         )}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-2">
-                          {row.readAt === null && (
+                        <span className="flex items-center gap-1.5">
+                          {isUnread && (
                             <span className="size-1.5 shrink-0 rounded-full bg-destructive" />
                           )}
-                          <span className="text-xs font-medium text-foreground">
+                          <span className="truncate text-xs font-medium text-foreground">
                             {presentation.label}
                           </span>
                           <time
                             dateTime={row.createdAt.replace(" ", "T")}
-                            className="ml-auto shrink-0 text-xs text-muted-foreground"
+                            className="ml-auto shrink-0 text-[11px] tabular-nums text-muted-foreground"
                           >
                             {formatNotificationTime(row.createdAt, now)}
                           </time>
                         </span>
                         <span
                           className={cn(
-                            "mt-1 block break-words text-sm leading-5",
-                            row.readAt === null ? "text-foreground" : "text-muted-foreground",
+                            "mt-1 block break-words text-[13px] leading-5",
+                            isUnread ? "text-foreground" : "text-muted-foreground",
                           )}
                         >
-                          {row.readAt === null && <span className="sr-only">未读，</span>}
+                          {isUnread && <span className="sr-only">未读，</span>}
                           {presentation.message}
                         </span>
                       </span>
+                      {hasTarget && (
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0 text-muted-foreground/60 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+                        />
+                      )}
                     </button>
                   </li>
                 );
               })}
             </ul>
-            <div className="px-2 py-2 text-center text-xs text-muted-foreground">
+            <div className="mt-1 border-t border-border px-2 py-2 text-center text-xs text-muted-foreground">
               {inbox.hasNextPage ? (
                 <Button variant="ghost" size="sm" disabled={busy} onClick={() => void loadMore()}>
                   {inbox.isFetchingNextPage
@@ -332,7 +353,7 @@ export default function NotificationCenter(): ReactElement {
       >
         <Bell className="h-4 w-4" />
         {status.data?.hasUnread && (
-          <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-destructive" />
+          <span className="motion-badge-pop absolute right-1 top-1 size-1.5 rounded-full bg-destructive ring-2 ring-sidebar" />
         )}
       </Button>
       {open && <NotificationPanel panelId={panelId} onClose={() => setOpenedSession(null)} />}

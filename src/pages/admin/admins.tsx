@@ -90,9 +90,9 @@ export default function AdminsPage() {
 
   return (
     <AdminLayout title="管理员管理">
-      <ListPageLayout className="gap-4">
+      <ListPageLayout className="gap-5">
         <div className="flex items-center justify-between gap-3">
-          <div className="text-sm text-muted-foreground">共 {total} 位管理员</div>
+          <div className="text-sm text-muted-foreground tabular-nums">共 {total} 位管理员</div>
           <Button type="button" onClick={() => setDialogOpen(true)}>
             <Plus className="size-4" />
             新增管理员
@@ -116,27 +116,48 @@ export default function AdminsPage() {
           />
         ) : (
           <>
-            <div className="overflow-x-auto rounded-xl border">
+            <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>账号</TableHead>
-                    <TableHead>角色</TableHead>
-                    <TableHead>创建时间</TableHead>
-                    <TableHead>最后登录</TableHead>
-                    <TableHead className="text-right">操作</TableHead>
+                  <TableRow className="bg-muted/35 hover:bg-muted/35">
+                    <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                      账号
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-muted-foreground">
+                      角色
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-muted-foreground">
+                      创建时间
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-muted-foreground">
+                      最后登录
+                    </TableHead>
+                    <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                      操作
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {admins.map((admin) => (
-                    <TableRow key={admin.id}>
-                      <TableCell className="font-medium">{admin.username}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline">管理员</Badge>
+                    <TableRow key={admin.id} className="hover:bg-muted/25">
+                      <TableCell className="py-3.5 pl-5 font-medium text-foreground">
+                        {admin.username}
                       </TableCell>
-                      <TableCell>{formatDate(admin.createdAt)}</TableCell>
-                      <TableCell>{formatDate(admin.lastLoginAt)}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="py-3.5">
+                        <Badge
+                          variant="outline"
+                          className="border-border bg-muted/60 text-foreground"
+                        >
+                          管理员
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="py-3.5 text-muted-foreground tabular-nums">
+                        {formatDate(admin.createdAt)}
+                      </TableCell>
+                      <TableCell className="py-3.5 text-muted-foreground tabular-nums">
+                        {formatDate(admin.lastLoginAt)}
+                      </TableCell>
+                      <TableCell className="py-3.5 pr-5 text-right">
                         <Button
                           type="button"
                           variant="ghost"

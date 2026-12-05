@@ -60,12 +60,12 @@ function DeletionRequestsContent() {
   }
 
   return (
-    <ListPageLayout className="gap-4">
-      <div>
-        <h1 className="text-xl font-semibold text-foreground">删除请求</h1>
+    <ListPageLayout className="gap-5">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">删除请求</h1>
       </div>
       {listQuery.isError && !listQuery.data ? (
-        <Button variant="outline" onClick={() => void listQuery.refetch()}>
+        <Button variant="outline" className="w-fit" onClick={() => void listQuery.refetch()}>
           加载失败，重试
         </Button>
       ) : listQuery.isLoading ? (
@@ -78,36 +78,51 @@ function DeletionRequestsContent() {
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border bg-card">
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>类型</TableHead>
-                  <TableHead>名称</TableHead>
-                  <TableHead>原因</TableHead>
-                  <TableHead>申请人</TableHead>
-                  <TableHead>申请时间</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                <TableRow className="bg-muted/35 hover:bg-muted/35">
+                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                    类型
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">名称</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">原因</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    申请人
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    申请时间
+                  </TableHead>
+                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                    操作
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {requests.map((request) => (
-                  <TableRow key={request.id}>
-                    <TableCell>
-                      <Badge variant="outline">
+                  <TableRow key={request.id} className="hover:bg-muted/25">
+                    <TableCell className="py-3.5 pl-5">
+                      <Badge
+                        variant="outline"
+                        className="border-border bg-muted/60 text-foreground"
+                      >
                         {request.targetType === "ITEM" ? "项目" : "企划"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="max-w-48 truncate font-medium">{request.title}</TableCell>
-                    <TableCell className="max-w-72 truncate text-muted-foreground">
+                    <TableCell className="max-w-48 truncate py-3.5 font-medium text-foreground">
+                      {request.title}
+                    </TableCell>
+                    <TableCell className="max-w-72 truncate py-3.5 text-muted-foreground">
                       {request.reason}
                     </TableCell>
-                    <TableCell>{request.requesterName}</TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="py-3.5 text-muted-foreground">
+                      {request.requesterName}
+                    </TableCell>
+                    <TableCell className="py-3.5 text-muted-foreground tabular-nums">
                       {formatDate(request.createdAt)}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    <TableCell className="py-3.5 pr-5 text-right">
+                      <div className="flex justify-end gap-1.5">
                         <Button
                           variant="ghost"
                           size="sm"
@@ -136,7 +151,7 @@ function DeletionRequestsContent() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="text-destructive"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                           disabled={reviewMutation.isPending}
                           onClick={() => void review(request, "REJECTED")}
                         >
