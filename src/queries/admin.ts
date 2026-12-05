@@ -22,6 +22,7 @@ export function adminListQuery(page = 1): ApiQueryOptions<AdminPageResult<AdminV
     key: ["adminAdmins", "management", page],
     queryFn: () => getAdminList({ pageNum: page, pageSize: ADMIN_PAGE_SIZE }),
     scope: "admin",
+    keepPreviousData: true,
   };
 }
 
@@ -39,6 +40,7 @@ export function adminOrganizationsQuery(
         orderDir: "DESC",
       }),
     scope: "admin",
+    keepPreviousData: true,
   };
 }
 
@@ -47,7 +49,13 @@ export function scheduledTasksQuery(): ApiQueryOptions<ScheduledTaskVO[]> {
 }
 
 export function systemInfoQuery(): ApiQueryOptions<SystemInfoVO> {
-  return { key: ["systemInfo"], queryFn: getSystemInfo, scope: "public" };
+  return {
+    key: ["systemInfo"],
+    queryFn: getSystemInfo,
+    scope: "public",
+    staleTime: 300_000,
+    refetchOnWindowFocus: false,
+  };
 }
 
 export function storageStatsQuery(
@@ -63,5 +71,6 @@ export function storageStatsQuery(
         pageSize: ADMIN_PAGE_SIZE,
       }),
     scope: "admin",
+    keepPreviousData: true,
   };
 }

@@ -169,7 +169,9 @@ test.each([undefined, "/dashboard/planning/21?status=ALL&page=2"])(
   async (returnTo): Promise<void> => {
     await mount(false, false, returnTo);
     await act(async () => button("删除项目")?.click());
-    expect(document.body.textContent).toContain("删除后「第一话」的流程与任务记录将不可恢复。");
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain("删除后「第一话」的流程与任务记录将不可恢复。"),
+    );
     await act(async () => button("删除")?.click());
     await vi.waitFor(() => {
       expect(calls).toEqual([{ method: "DELETE", path: "/app/projects/21/items/31", body: "" }]);
@@ -185,6 +187,7 @@ test("详情仍挂载时删除只刷新列表，不重新请求已删除项目�
   await vi.waitFor(() => expect(calls.filter((call) => call.method === "GET")).toHaveLength(4));
   const before = calls.length;
   await act(async () => button("删除项目")?.click());
+  await vi.waitFor(() => expect(button("删除")).toBeDefined());
   await act(async () => button("删除")?.click());
   await vi.waitFor(() =>
     expect(document.querySelector("output")?.textContent).toBe("/dashboard/planning/21"),
@@ -202,6 +205,7 @@ test("删除失败保留详情数据和当前地址，不失效已有查询", as
   );
   const before = calls.length;
   await act(async () => button("删除项目")?.click());
+  await vi.waitFor(() => expect(button("删除")).toBeDefined());
   await act(async () => button("删除")?.click());
   await vi.waitFor(() => expect(button("删除项目")?.disabled).toBe(false));
   expect(document.querySelector("output")?.textContent).toBe("/dashboard/planning/21/items/31");
