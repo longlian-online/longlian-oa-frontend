@@ -108,7 +108,7 @@ export async function listAdminOrgPermissions(
   dto: AdminOrgPermissionQueryDTO = {},
 ): Promise<OrgPermissionVO[]> {
   return adminRequest(
-    withQuery("/admin/org-permissions", {
+    withQuery("/admin/org-permissions/", {
       keyword: dto.keyword,
       groupName: dto.groupName,
       status: dto.status,
@@ -119,7 +119,7 @@ export async function listAdminOrgPermissions(
 export async function createAdminOrgPermission(
   dto: AdminOrgPermissionCreateDTO,
 ): Promise<OrgPermissionVO> {
-  return adminRequest("/admin/org-permissions", {
+  return adminRequest("/admin/org-permissions/", {
     method: "POST",
     body: JSON.stringify(dto),
   });
