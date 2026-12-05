@@ -15,7 +15,7 @@ export default function EditProjectPage() {
     return (
       <div
         role="alert"
-        className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card py-12 text-sm text-muted-foreground shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
+        className="mx-auto flex w-full max-w-5xl flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card py-12 text-sm text-muted-foreground shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
       >
         <p>{projectQuery.error.message}</p>
         <Button
@@ -36,7 +36,7 @@ export default function EditProjectPage() {
 
   if (!project) {
     return (
-      <div className="rounded-2xl border border-border bg-card py-12 text-center text-sm text-muted-foreground shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+      <div className="mx-auto w-full max-w-5xl rounded-2xl border border-border bg-card py-12 text-center text-sm text-muted-foreground shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
         企划不存在
       </div>
     );
@@ -44,7 +44,7 @@ export default function EditProjectPage() {
 
   if (!(project.canManage ?? project.isCreator)) {
     return (
-      <div className="rounded-2xl border border-border bg-card py-12 text-center text-sm text-muted-foreground shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+      <div className="mx-auto w-full max-w-5xl rounded-2xl border border-border bg-card py-12 text-center text-sm text-muted-foreground shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
         无权编辑该企划
       </div>
     );

@@ -20,6 +20,26 @@ import { usePageLoadingVisible } from "@/hooks/usePendingPathname";
 import { cn } from "@/lib/utils";
 import { CurrentUserProvider } from "@/hooks/useCurrentUser";
 
+export function centeredPageContainerClassName(pathname: string): string | undefined {
+  if (
+    pathname === "/dashboard/settings" ||
+    pathname.startsWith("/dashboard/settings/") ||
+    pathname === "/dashboard/updates"
+  ) {
+    return "mx-auto max-w-2xl";
+  }
+  if (pathname === "/dashboard/org-admin/settings") {
+    return "mx-auto max-w-4xl";
+  }
+  if (
+    pathname === "/dashboard/planning/create" ||
+    /^\/dashboard\/planning\/[^/]+\/edit$/.test(pathname)
+  ) {
+    return "mx-auto max-w-5xl";
+  }
+  return undefined;
+}
+
 export default function AppLayout(): ReactElement {
   const { pathname } = useLocation();
   const showPageLoading = usePageLoadingVisible();
@@ -88,7 +108,7 @@ export default function AppLayout(): ReactElement {
             ) : (
               <PageContainer
                 size={isFluidLayout ? "fluid" : "wide"}
-                className={cn(isSettings && "mx-auto max-w-2xl")}
+                className={centeredPageContainerClassName(pathname)}
               >
                 <AppBreadcrumb />
                 <PageTransition>

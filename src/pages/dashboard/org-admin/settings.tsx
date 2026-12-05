@@ -81,9 +81,15 @@ function OrganizationSettingsContent() {
 
   if (organizationQuery.isError && !organization)
     return (
-      <Button variant="outline" className="w-fit" onClick={() => void organizationQuery.refetch()}>
-        加载失败，重试
-      </Button>
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+        <Button
+          variant="outline"
+          className="w-fit"
+          onClick={() => void organizationQuery.refetch()}
+        >
+          加载失败，重试
+        </Button>
+      </div>
     );
 
   if (loading) {
@@ -91,7 +97,7 @@ function OrganizationSettingsContent() {
   }
 
   return (
-    <div className="flex w-full max-w-4xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card px-5 py-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">组织设置</h1>
         <Button type="button" disabled={saving || !organization} onClick={() => void handleSave()}>

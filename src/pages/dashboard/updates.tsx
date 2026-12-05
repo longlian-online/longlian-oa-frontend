@@ -32,7 +32,7 @@ export default function ProductReleaseHistoryPage(): ReactElement {
   }, [latestId]);
 
   return (
-    <ListPageLayout className="w-full max-w-2xl gap-5">
+    <ListPageLayout className="mx-auto w-full max-w-2xl gap-5">
       <h1 className="text-xl font-semibold tracking-tight text-foreground">更新记录</h1>
       {query.isError && !query.data ? (
         <Button variant="outline" className="self-start" onClick={() => void query.refetch()}>
