@@ -1,10 +1,12 @@
 import { getBaseTaskOptions } from "@/api/baseTask";
+import { getMySubmissions } from "@/api/mySubmission";
 import { getMyTasks } from "@/api/myTask";
 import { getOrganizationBaseTaskList } from "@/api/organizationAdmin";
 import { getWorkshopList } from "@/api/workshop";
 import { getWorkshopTaskTemplateList } from "@/api/workflowTemplate";
 
 import type { ApiQueryOptions } from "@/lib/apiQuery";
+import type { MySubmissionPage, MySubmissionSortDirection } from "@/types/mySubmission";
 import type { MyTaskBucket, MyTaskPage, MyTaskSortDirection } from "@/types/myTask";
 import type { OrganizationBaseTaskVO, OrganizationPageResult } from "@/types/organizationAdmin";
 import type { PageResult } from "@/types/planning";
@@ -13,9 +15,11 @@ import type { WorkshopProjectInfoVO, WorkshopSortBy } from "@/types/workshop";
 
 export const WORKSHOP_PAGE_SIZE = 12;
 export const MY_TASK_PAGE_SIZE = 5;
+export const MY_SUBMISSION_PAGE_SIZE = 10;
 export const BASE_TASK_PAGE_SIZE = 12;
 export const WORKFLOW_PAGE_SIZE = 12;
 export const DEFAULT_TASK_SORT: MyTaskSortDirection = "ASC";
+export const DEFAULT_SUBMISSION_SORT: MySubmissionSortDirection = "DESC";
 export const DEFAULT_WORKSHOP_SORT: WorkshopSortBy = "RECENT_SUBMISSION";
 
 export function workshopListQuery(
@@ -43,6 +47,20 @@ export function myTasksQuery(
 ): ApiQueryOptions<MyTaskPage> {
   const params = { bucket, pageNum, pageSize: MY_TASK_PAGE_SIZE, sortDirection };
   return { key: ["myTasks", params], queryFn: () => getMyTasks(params) };
+}
+
+export function mySubmissionsQuery(
+  pageNum = 1,
+  keyword = "",
+  sortDirection: MySubmissionSortDirection = DEFAULT_SUBMISSION_SORT,
+): ApiQueryOptions<MySubmissionPage> {
+  const params = {
+    pageNum,
+    pageSize: MY_SUBMISSION_PAGE_SIZE,
+    keyword: keyword || undefined,
+    sortDirection,
+  };
+  return { key: ["mySubmissions", params], queryFn: () => getMySubmissions(params) };
 }
 
 export function workflowListQuery(
