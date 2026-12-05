@@ -148,7 +148,7 @@ function NotificationPanel({ panelId, onClose }: NotificationPanelProps): ReactE
       role="dialog"
       aria-busy={initialLoading}
       aria-labelledby={`${panelId}-title`}
-      className="fixed right-4 top-14 z-50 w-[min(22.5rem,calc(100vw-2rem))] rounded-xl border border-border bg-popover p-2 text-popover-foreground sm:absolute sm:right-0 sm:top-full sm:mt-2"
+      className="motion-panel-enter fixed right-4 top-14 z-50 w-[min(22.5rem,calc(100vw-2rem))] origin-top-right rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-lg sm:absolute sm:right-0 sm:top-full sm:mt-2"
     >
       <div className="flex items-center justify-between gap-3 px-2 py-1.5">
         <h2 id={`${panelId}-title`} className="text-sm font-medium text-foreground">
@@ -332,7 +332,7 @@ export default function NotificationCenter(): ReactElement {
       >
         <Bell className="h-4 w-4" />
         {status.data?.hasUnread && (
-          <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-destructive" />
+          <span className="motion-badge-pop absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-destructive" />
         )}
       </Button>
       {open && <NotificationPanel panelId={panelId} onClose={() => setOpenedSession(null)} />}

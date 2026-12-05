@@ -325,13 +325,16 @@ function BaseTaskManagementContent() {
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="motion-stagger-grid grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {tasks.map((task) => {
               const taskName = task.name ?? "未命名任务";
               const Icon = getWorkflowTaskIcon(taskName, task.icon);
 
               return (
-                <article key={task.id} className="flex flex-col rounded-lg border bg-card p-3.5">
+                <article
+                  key={task.id}
+                  className="motion-card-lift flex flex-col rounded-lg border bg-card p-3.5 hover:border-foreground/20"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-3">
                       <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg text-muted-foreground">
@@ -485,13 +488,13 @@ function BaseTaskManagementContent() {
                   </span>
                   <ChevronDown
                     className={cn(
-                      "size-4 shrink-0 text-muted-foreground transition-transform",
+                      "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop",
                       iconPickerOpen && "rotate-180",
                     )}
                   />
                 </button>
                 {iconPickerOpen && (
-                  <div className="absolute inset-x-0 z-50 mt-2 rounded-xl border bg-popover p-3 ring-1 ring-foreground/10">
+                  <div className="motion-panel-enter absolute inset-x-0 z-50 mt-2 origin-top rounded-xl border bg-popover p-3 shadow-lg ring-1 ring-foreground/10">
                     <div className="relative">
                       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                       <Input

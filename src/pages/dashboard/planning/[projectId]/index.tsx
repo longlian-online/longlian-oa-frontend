@@ -323,8 +323,8 @@ export default function ProjectDetail() {
               <Ellipsis data-icon="inline-end" />
             </Menu.Trigger>
             <Menu.Portal>
-              <Menu.Positioner align="end" sideOffset={6}>
-                <Menu.Popup className="min-w-40 rounded-lg border bg-popover p-1 text-sm text-popover-foreground outline-none">
+              <Menu.Positioner align="end" sideOffset={6} className="isolate z-50">
+                <Menu.Popup className="motion-floating-popup min-w-40 origin-top-right rounded-lg border bg-popover p-1 text-sm text-popover-foreground shadow-lg outline-none">
                   <Menu.Group>
                     <Menu.Item
                       className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-highlighted:bg-muted"

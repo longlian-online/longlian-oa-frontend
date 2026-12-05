@@ -24,13 +24,13 @@ function formatTime(value?: string): string {
 export function WorkshopProjectCard({ project, onOpenProject }: WorkshopProjectCardProps) {
   const imageUrl = projectThumbnailSrc(project.thumbnailUrl, project.coverUrl);
   return (
-    <article className="group flex min-w-0 items-start gap-3.5 rounded-2xl border border-border/80 bg-card p-3.5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow] duration-200 hover:border-foreground/18 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/22">
+    <article className="motion-card-lift group flex min-w-0 items-start gap-3.5 rounded-2xl border border-border/80 bg-card p-3.5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] hover:border-foreground/18 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/22">
       <div className="relative size-[76px] shrink-0 overflow-hidden rounded-xl bg-muted after:pointer-events-none after:absolute after:inset-0 after:rounded-xl after:ring-1 after:ring-inset after:ring-foreground/8">
         {imageUrl ? (
           <RemoteImage
             src={imageUrl}
             alt={project.title}
-            className="size-full transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.04]"
+            className="size-full transition-transform duration-300 ease-smooth motion-safe:group-hover:scale-[1.045]"
             fallback={
               <div className="flex size-full items-center justify-center bg-gradient-to-br from-muted via-muted/80 to-secondary text-lg font-semibold text-muted-foreground/80">
                 {project.title.slice(0, 1)}

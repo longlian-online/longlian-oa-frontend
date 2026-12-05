@@ -6,6 +6,7 @@ import { isOrganizationManagerRole } from "@/lib/organizationRole";
 import { prefetchApiQuery } from "@/lib/routeQuery";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { usePendingPathname } from "@/hooks/usePendingPathname";
+import { useSlidingPill } from "@/hooks/useSlidingPill";
 import { cn } from "@/lib/utils";
 import {
   plazaListQuery,
@@ -137,12 +138,30 @@ export default function AppSidebar() {
   const pathname = usePendingPathname();
   const { role } = useCurrentUser();
   const items = sidebarItems(pathname, isOrganizationManagerRole(role));
+  const activeItemTo = items.find((item) => isSidebarItemActive(pathname, item))?.to ?? null;
+  const {
+    containerRef: sidebarNavRef,
+    indicatorRef: sidebarIndicatorRef,
+    ready: sidebarPillReady,
+  } = useSlidingPill<HTMLElement>(activeItemTo, items.length);
 
   if (items.length === 0) return null;
 
   return (
     <aside className="border-border bg-sidebar flex h-full w-56 shrink-0 flex-col overflow-y-auto border-r">
-      <nav aria-label="侧栏" className="flex-1 space-y-0.5 px-3 py-3">
+      <nav
+        ref={sidebarNavRef}
+        aria-label="侧栏"
+        className="relative isolate flex flex-1 flex-col gap-0.5 px-3 py-3"
+      >
+        <span
+          ref={sidebarIndicatorRef}
+          aria-hidden="true"
+          className={cn(
+            "motion-sliding-pill pointer-events-none absolute top-0 left-0 z-0 rounded-lg bg-accent-soft",
+            sidebarPillReady ? "opacity-100" : "opacity-0",
+          )}
+        />
         {items.map((item) => {
           const isActive = isSidebarItemActive(pathname, item);
           const Icon = item.icon;
@@ -152,6 +171,7 @@ export default function AppSidebar() {
               key={item.to}
               to={item.to}
               aria-current={isActive ? "page" : undefined}
+              data-pill-active={isActive ? "true" : undefined}
               onMouseEnter={() => {
                 if (!isActive) prefetchSidebarTarget(item.to);
               }}
@@ -159,13 +179,17 @@ export default function AppSidebar() {
                 if (!isActive) prefetchSidebarTarget(item.to);
               }}
               className={cn(
-                "flex min-w-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors duration-150",
+                "group relative z-10 flex min-w-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-[color,background-color,transform] duration-200 ease-smooth motion-safe:active:scale-[0.985]",
                 isActive
-                  ? "bg-accent-soft font-medium text-accent-soft-foreground"
+                  ? sidebarPillReady
+                    ? "font-medium text-accent-soft-foreground"
+                    : "bg-accent-soft font-medium text-accent-soft-foreground"
                   : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
               )}
             >
-              {Icon && <Icon className="h-4 w-4 shrink-0" />}
+              {Icon && (
+                <Icon className="h-4 w-4 shrink-0 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover:scale-110" />
+              )}
               {item.label}
             </Link>
           );
@@ -180,6 +204,12 @@ export function MobileSubNav(): ReactElement | null {
   const { role } = useCurrentUser();
   const items = sidebarItems(pathname, isOrganizationManagerRole(role));
   const activeRef = useRef<HTMLAnchorElement>(null);
+  const activeItemTo = items.find((item) => isSidebarItemActive(pathname, item))?.to ?? null;
+  const {
+    containerRef: mobileNavRef,
+    indicatorRef: mobileIndicatorRef,
+    ready: mobilePillReady,
+  } = useSlidingPill<HTMLElement>(activeItemTo, items.length);
 
   useEffect(() => {
     activeRef.current?.scrollIntoView?.({ block: "nearest", inline: "center" });
@@ -189,9 +219,18 @@ export function MobileSubNav(): ReactElement | null {
 
   return (
     <nav
+      ref={mobileNavRef}
       aria-label="子导航"
-      className="border-border bg-sidebar flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b px-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
+      className="border-border bg-sidebar relative isolate flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b px-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
     >
+      <span
+        ref={mobileIndicatorRef}
+        aria-hidden="true"
+        className={cn(
+          "motion-sliding-pill pointer-events-none absolute top-0 left-0 z-0 rounded-full bg-accent-soft",
+          mobilePillReady ? "opacity-100" : "opacity-0",
+        )}
+      />
       {items.map((item) => {
         const isActive = isSidebarItemActive(pathname, item);
         const Icon = item.icon;
@@ -202,13 +241,16 @@ export function MobileSubNav(): ReactElement | null {
             ref={isActive ? activeRef : undefined}
             to={item.to}
             aria-current={isActive ? "page" : undefined}
+            data-pill-active={isActive ? "true" : undefined}
             onFocus={() => {
               if (!isActive) prefetchSidebarTarget(item.to);
             }}
             className={cn(
-              "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs whitespace-nowrap transition-colors duration-150",
+              "relative z-10 flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs whitespace-nowrap transition-colors duration-200 ease-smooth",
               isActive
-                ? "bg-accent-soft font-medium text-accent-soft-foreground"
+                ? mobilePillReady
+                  ? "font-medium text-accent-soft-foreground"
+                  : "bg-accent-soft font-medium text-accent-soft-foreground"
                 : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
             )}
           >
