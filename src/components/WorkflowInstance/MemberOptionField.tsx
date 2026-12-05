@@ -56,7 +56,7 @@ function FloatingMemberList({
       id={listId}
       role="listbox"
       aria-label="组员"
-      className="fixed z-[80] max-h-60 overflow-y-auto overscroll-contain rounded-lg bg-popover p-1 text-popover-foreground ring-1 ring-foreground/10"
+      className="fixed z-[80] max-h-60 overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-[0_8px_24px_rgb(0_0_0/0.08)] dark:shadow-none"
     >
       {children}
     </div>,

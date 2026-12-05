@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Download, Eye, FileText, Loader2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Download, Eye, FileText, Loader2, UserRound } from "lucide-react";
 
 import { ApiError } from "@/api/apiError";
 import {
@@ -20,6 +20,7 @@ import {
 import RemoteImage from "@/components/RemoteImage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type {
   ItemTaskInstanceVO,
   ItemTaskNodeVO,
@@ -62,7 +63,7 @@ interface TaskDetailPanelProps {
 
 const STATUS_LABELS: Record<TaskInstanceStatus, string> = {
   PENDING: "待接取",
-  CLAIMED: "进行中",
+  CLAIMED: "已接取",
   COMPLETED: "已完成",
 };
 
@@ -130,13 +131,20 @@ function AttachmentCard({
 }: AttachmentCardProps) {
   const available = attachment.availability === "available";
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-xl border bg-background p-3">
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-        <FileText className="size-5" />
+    <div
+      className={cn(
+        "flex min-w-0 items-center gap-3 rounded-xl border border-border/80 p-3 transition-colors duration-150 motion-reduce:transition-none",
+        available ? "bg-background hover:border-foreground/20" : "bg-muted/40 opacity-80",
+      )}
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+        <FileText className="size-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block break-words text-sm font-medium">{attachment.name}</span>
-        <span className="mt-1 block text-xs text-muted-foreground">
+        <span className="block break-words text-sm font-medium text-foreground">
+          {attachment.name}
+        </span>
+        <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
           {available ? attachment.sizeText : "附件暂不可用，请联系任务提交人"}
         </span>
       </span>
@@ -146,7 +154,9 @@ function AttachmentCard({
             type="button"
             variant="ghost"
             size="icon-sm"
+            className="rounded-full"
             aria-label={`预览 ${attachment.name}`}
+            title="预览"
             onClick={onPreview}
           >
             <Eye />
@@ -155,7 +165,9 @@ function AttachmentCard({
             type="button"
             variant="ghost"
             size="icon-sm"
+            className="rounded-full"
             aria-label={`下载 ${attachment.name}`}
+            title="下载"
             disabled={disabled}
             onClick={onDownload}
           >
@@ -222,13 +234,24 @@ function TaskActions({
   return (
     <div className="flex flex-wrap items-center justify-start gap-2">
       {instance.status === "PENDING" && (
-        <Button size="sm" disabled={actions.mutating} onClick={actions.onClaim}>
+        <Button
+          size="sm"
+          className="rounded-full px-3.5"
+          disabled={actions.mutating}
+          onClick={actions.onClaim}
+        >
           {actions.mutating && <Loader2 className="size-4 animate-spin" />}
           接取
         </Button>
       )}
       {actions.canAssign && (
-        <Button size="sm" variant="outline" disabled={actions.mutating} onClick={actions.onAssign}>
+        <Button
+          size="sm"
+          variant="outline"
+          className="rounded-full px-3.5"
+          disabled={actions.mutating}
+          onClick={actions.onAssign}
+        >
           分配
         </Button>
       )}
@@ -236,6 +259,7 @@ function TaskActions({
         <Button
           size="sm"
           variant="outline"
+          className="rounded-full px-3.5"
           disabled={actions.mutating}
           onClick={actions.onProxySubmit}
         >
@@ -248,6 +272,7 @@ function TaskActions({
             <Button
               size="sm"
               variant="outline"
+              className="rounded-full px-3.5"
               disabled={actions.mutating}
               onClick={actions.onSaveDraft}
             >
@@ -255,13 +280,19 @@ function TaskActions({
             </Button>
           )}
           {actions.canSubmit && (
-            <Button size="sm" disabled={actions.mutating} onClick={actions.onSubmit}>
+            <Button
+              size="sm"
+              className="rounded-full px-3.5"
+              disabled={actions.mutating}
+              onClick={actions.onSubmit}
+            >
               提交
             </Button>
           )}
           <Button
             size="sm"
             variant="outline"
+            className="rounded-full px-3.5"
             disabled={actions.mutating}
             onClick={actions.onAbandon}
           >
@@ -273,7 +304,13 @@ function TaskActions({
         <span className="text-xs text-muted-foreground">等待前置阶段完成</span>
       )}
       {instance.status === "COMPLETED" && actions.canReset && (
-        <Button size="sm" variant="outline" disabled={actions.mutating} onClick={actions.onReset}>
+        <Button
+          size="sm"
+          variant="outline"
+          className="rounded-full px-3.5"
+          disabled={actions.mutating}
+          onClick={actions.onReset}
+        >
           重置
         </Button>
       )}
@@ -281,6 +318,7 @@ function TaskActions({
         <Button
           size="sm"
           variant="destructive"
+          className="rounded-full px-3.5"
           disabled={actions.mutating}
           onClick={actions.onReject}
         >
@@ -291,6 +329,7 @@ function TaskActions({
         <Button
           size="sm"
           variant="destructive"
+          className="rounded-full px-3.5"
           disabled={actions.mutating}
           onClick={actions.onOwnerCancel}
         >
@@ -431,30 +470,37 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
         <>
           <header className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <h2 className="break-words text-base font-semibold">{title}</h2>
+              <h2 className="break-words text-base font-semibold leading-snug text-foreground">
+                {title}
+              </h2>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>第 {detail?.task.stage ?? node.sort} 阶段</span>
+                <span className="tabular-nums">第 {detail?.task.stage ?? node.sort} 阶段</span>
                 <span aria-hidden="true">·</span>
-                {assigneeAvatar && (
+                {assigneeAvatar ? (
                   <RemoteImage src={assigneeAvatar} alt="" className="size-5 rounded-full" />
+                ) : (
+                  <UserRound className="size-3.5 shrink-0" aria-hidden="true" />
                 )}
                 <span className="break-words">{assigneeName || "暂无执行人"}</span>
               </div>
             </div>
             {status && (
               <span
-                className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${STATUS_BADGE_CLASSES[status]}`}
+                className={cn(
+                  "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium",
+                  STATUS_BADGE_CLASSES[status],
+                )}
               >
                 {STATUS_LABELS[status]}
               </span>
             )}
           </header>
           {actions && (
-            <div className="mt-3 flex justify-start">
+            <div className="mt-3.5 flex justify-start">
               <TaskActions actions={actions} instance={instance} />
             </div>
           )}
-          <div className="mt-4 border-t pt-4">
+          <div className="mt-4 border-t border-border/80 pt-4">
             {error ? (
               <div className="flex flex-wrap items-center gap-3">
                 <p role="alert" className="text-sm text-destructive">
@@ -463,6 +509,7 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
                 <Button
                   variant="outline"
                   size="sm"
+                  className="rounded-full"
                   onClick={() => {
                     void detailQuery.refetch();
                     void versionsQuery.refetch();
@@ -479,15 +526,18 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
             ) : (
               <>
                 {detail.draft && (
-                  <section className="border-b py-3" aria-label="暂存">
-                    <div className="flex flex-wrap items-center gap-2 p-3">
-                      <h3 className="text-sm font-semibold">暂存</h3>
+                  <section
+                    className="mb-4 overflow-hidden rounded-xl border border-border/80 bg-muted/20"
+                    aria-label="暂存"
+                  >
+                    <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5">
+                      <h3 className="text-sm font-semibold text-foreground">暂存</h3>
                       <Badge variant="outline">仅自己可见</Badge>
-                      <span className="min-w-0 flex-1 text-xs text-muted-foreground">
+                      <span className="min-w-0 flex-1 text-right text-xs tabular-nums text-muted-foreground">
                         {detail.draft.updatedAt ?? "时间未知"}
                       </span>
                     </div>
-                    <div className="border-t p-3 sm:p-4">
+                    <div className="border-t border-border/70 px-3.5 py-3">
                       {detail.draft.unreadable ? (
                         <p className="text-sm text-muted-foreground">暂存内容无法解析展示。</p>
                       ) : (
@@ -504,8 +554,8 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
                   </section>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold">版本记录</h3>
-                  <span className="break-words text-xs text-muted-foreground">
+                  <h3 className="text-sm font-semibold text-foreground">版本记录</h3>
+                  <span className="break-words text-xs tabular-nums text-muted-foreground">
                     {versionsView.length > 0
                       ? `共 ${versionsView.length} 个版本${current ? ` · 当前 v${current.versionNo}` : ""}`
                       : "暂无版本"}
@@ -539,36 +589,43 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
                     </Button>
                   </div>
                 ) : (
-                  <ol className="mt-3 space-y-2">
+                  <ol className="mt-3 space-y-2.5">
                     {versionsView.map((version) => {
+                      const isCurrentVersion = version.versionNo === current?.versionNo;
                       const expanded =
                         expandedVersion === null
-                          ? version.versionNo === current?.versionNo
+                          ? isCurrentVersion
                           : expandedVersion === version.versionNo;
                       return (
-                        <li key={version.versionNo} className="border-b py-3 last:border-b-0">
+                        <li
+                          key={version.versionNo}
+                          className={cn(
+                            "overflow-hidden rounded-xl border transition-colors duration-150 motion-reduce:transition-none",
+                            isCurrentVersion
+                              ? "border-border bg-muted/20"
+                              : "border-border/65 bg-background/60",
+                          )}
+                        >
                           <button
                             type="button"
-                            className="flex w-full flex-wrap items-center gap-2 p-3 text-left"
+                            className="flex w-full flex-wrap items-center gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             aria-expanded={expanded}
                             onClick={() => setExpandedVersion(expanded ? null : version.versionNo)}
                           >
-                            <span className="font-mono text-sm font-semibold">
+                            <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
                               v{version.versionNo}
                             </span>
                             <Badge
                               variant={
-                                version.versionNo === current?.versionNo
+                                isCurrentVersion
                                   ? VERSION_STATUS_VARIANTS[version.status]
                                   : "outline"
                               }
                             >
                               {VERSION_STATUS_LABELS[version.status]}
                             </Badge>
-                            {version.versionNo === current?.versionNo && (
-                              <Badge variant="secondary">当前</Badge>
-                            )}
-                            <span className="min-w-0 flex-1 text-xs text-muted-foreground">
+                            {isCurrentVersion && <Badge variant="secondary">当前</Badge>}
+                            <span className="min-w-0 flex-1 text-xs tabular-nums text-muted-foreground">
                               {submissionVersionAuthorLine(version)}
                             </span>
                             {expanded ? (
@@ -578,7 +635,7 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
                             )}
                           </button>
                           {expanded && (
-                            <div className="border-t p-3 sm:p-4">
+                            <div className="border-t border-border/70 px-3.5 py-3">
                               {version.unreadable ? (
                                 <p className="text-sm text-muted-foreground">
                                   该版本内容无法解析展示。
@@ -594,15 +651,15 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
                                     }
                                   />
                                   {version.status === "REJECTED" && (
-                                    <div className="mt-4 rounded-xl bg-destructive/5 p-3">
+                                    <div className="mt-3 rounded-xl border border-destructive/20 bg-destructive/5 p-3">
                                       <p className="text-xs font-medium text-destructive">
                                         打回意见
                                       </p>
-                                      <p className="mt-1 text-xs text-muted-foreground">
+                                      <p className="mt-1 text-xs tabular-nums text-muted-foreground">
                                         {version.reviewer?.nickname ?? "未知"} ·{" "}
                                         {version.reviewedAt ?? "时间未知"}
                                       </p>
-                                      <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">
+                                      <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
                                         {version.reviewComment ?? "（无）"}
                                       </p>
                                     </div>
