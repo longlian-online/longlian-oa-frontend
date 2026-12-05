@@ -25,41 +25,52 @@ vi.mock("@/hooks/queries/useApiQuery", () => ({
   useApiQuery: (options: unknown) => useApiQueryMock(options),
 }));
 
-function sampleSubmission(overrides: Partial<MySubmissionVO> = {}): MySubmissionVO {
+function sampleTask(overrides: Partial<MySubmissionVO> = {}): MySubmissionVO {
   return {
-    submissionId: "101",
     instanceId: "201",
     itemId: "301",
     projectId: "401",
     projectName: "星尘旅社",
     itemTitle: "第 42 话",
     nodeName: "翻译",
-    stageSort: 1,
-    slotIndex: 1,
-    slotTotal: 2,
-    serialStep: null,
-    versionNo: 2,
-    status: "SUBMITTED",
-    submittedAt: "2026-12-05 19:42:00",
-    reviewedAt: null,
-    reviewer: null,
-    reviewComment: null,
-    fields: [
-      { key: "note", label: "翻译备注", type: "text", text: "已完成全部校润" },
+    latestSubmittedAt: "2026-12-05 19:42:00",
+    submissionCount: 2,
+    submissions: [
       {
-        key: "doc",
-        label: "译文文档",
-        type: "file",
-        file: {
-          id: "901",
-          name: "ch42.txt",
-          sizeText: "24.0 KB",
-          mediaType: "document",
-          availability: "available",
-        },
+        submissionId: "102",
+        versionNo: 2,
+        submittedAt: "2026-12-05 19:42:00",
+        reviewedAt: null,
+        reviewer: null,
+        reviewComment: null,
+        fields: [
+          { key: "note", label: "翻译备注", type: "text", text: "二版终稿" },
+          {
+            key: "doc",
+            label: "译文文档",
+            type: "file",
+            file: {
+              id: "901",
+              name: "ch42_v2.txt",
+              sizeText: "24.0 KB",
+              mediaType: "document",
+              availability: "available",
+            },
+          },
+        ],
+        unreadable: false,
+      },
+      {
+        submissionId: "101",
+        versionNo: 1,
+        submittedAt: "2026-12-04 21:10:00",
+        reviewedAt: "2026-12-05 09:00:00",
+        reviewer: { id: "8", nickname: "清茶", avatarUrl: null },
+        reviewComment: "第 5 页漏译一行",
+        fields: [{ key: "note", label: "翻译备注", type: "text", text: "一版初稿" }],
+        unreadable: false,
       },
     ],
-    unreadable: false,
     ...overrides,
   };
 }
@@ -112,7 +123,7 @@ function renderSubmissions(
 test("loader fetches with parsed non-default URL conditions without extra default request", async () => {
   fetchApiQueryMock.mockResolvedValue(undefined);
   const url =
-    "http://localhost/dashboard/workshop/submissions?status=REJECTED&keyword=%E6%98%9F%E5%B0%98&sort=ASC&page=2";
+    "http://localhost/dashboard/workshop/submissions?keyword=%E6%98%9F%E5%B0%98&sort=ASC&page=2";
   await loader({
     request: new Request(url),
     params: {},
@@ -130,27 +141,15 @@ test("loader fetches with parsed non-default URL conditions without extra defaul
     {
       pageNum: 2,
       pageSize: 10,
-      status: "REJECTED",
       keyword: "星尘",
       sortDirection: "ASC",
     },
   ]);
 });
 
-test("renders grouped submissions without middle-dot or pipe separators and expands details", () => {
-  const rejected = sampleSubmission({
-    submissionId: "102",
-    instanceId: "202",
-    versionNo: 1,
-    status: "REJECTED",
-    submittedAt: "2026-12-04 21:10:00",
-    reviewer: { id: "8", nickname: "清茶", avatarUrl: null },
-    reviewedAt: "2026-12-05 09:00:00",
-    reviewComment: "第 5 页漏译一行",
-    fields: [{ key: "note", label: "翻译备注", type: "text", text: "初稿" }],
-  });
+test("renders task rows with latest submission time and expands nested submission records without slot, step, status badges or dot/pipe separators", () => {
   useApiQueryMock.mockReturnValue({
-    data: { list: [sampleSubmission(), rejected], total: 2 },
+    data: { list: [sampleTask()], total: 1 },
     isLoading: false,
     isError: false,
     refetch: vi.fn(),
@@ -158,34 +157,44 @@ test("renders grouped submissions without middle-dot or pipe separators and expa
 
   renderSubmissions("/dashboard/workshop/submissions");
 
+  expect(container.querySelector("h1")?.textContent).toBe("历史任务");
   expect(container.textContent).toContain("2026 年 12 月");
   expect(container.textContent).toContain("星尘旅社");
   expect(container.textContent).toContain("第 42 话");
-  expect(container.textContent).toContain("槽位 1/2");
-  expect(container.textContent).toContain("1 个附件");
+  expect(container.textContent).toContain("2 次提交");
+  expect(container.textContent).toContain("12-05 19:42");
+  expect(container.textContent).not.toContain("槽位");
+  expect(container.textContent).not.toContain("第 1 步");
+  expect(container.textContent).not.toContain("已打回");
+  expect(container.textContent).not.toContain("已重置");
   expect(container.textContent).not.toContain("·");
   expect(container.textContent).not.toContain("|");
 
-  const rowButtons = [...container.querySelectorAll("article button[aria-expanded]")];
-  expect(rowButtons).toHaveLength(2);
-
+  const rowButton = container.querySelector("article button[aria-expanded]") as HTMLButtonElement;
   act(() => {
-    (rowButtons[1] as HTMLButtonElement).click();
+    rowButton.click();
   });
 
-  expect(container.textContent).toContain("打回意见");
-  expect(container.textContent).toContain("打回人 清茶");
+  const subEntries = container.querySelectorAll("ol > li");
+  expect(subEntries).toHaveLength(2);
+  expect(container.querySelector("ol")?.className).toContain("motion-stagger-grid");
+  expect(container.textContent).toContain("v2");
+  expect(container.textContent).toContain("二版终稿");
+  expect(container.textContent).toContain("v1");
+  expect(container.textContent).toContain("一版初稿");
   expect(container.textContent).toContain("第 5 页漏译一行");
+  expect(container.textContent).not.toContain("已打回");
+  expect(container.textContent).not.toContain("已重置");
   expect(container.textContent).not.toContain("·");
   expect(container.textContent).not.toContain("|");
 });
 
-test("switching status filter resets page atomically and preserves workshop return state", () => {
+test("searching resets page atomically and preserves workshop return state", () => {
   const seenKeys: unknown[] = [];
   useApiQueryMock.mockImplementation((options: { key: unknown }) => {
     seenKeys.push(options.key);
     return {
-      data: { list: [sampleSubmission()], total: 25 },
+      data: { list: [sampleTask()], total: 25 },
       isLoading: false,
       isError: false,
       refetch: vi.fn(),
@@ -194,23 +203,20 @@ test("switching status filter resets page atomically and preserves workshop retu
 
   renderSubmissions({
     pathname: "/dashboard/workshop/submissions",
-    search: "?page=3",
+    search: "?keyword=%E6%98%9F%E5%B0%98&page=3",
     state: { workshopReturnTo: "/dashboard/workshop?page=2&type=%E6%BC%AB%E7%94%BB" },
   });
 
-  const rejectedButton = [...container.querySelectorAll("button")].find(
-    (btn) => btn.textContent?.trim() === "已打回",
+  const searchButton = [...container.querySelectorAll("button")].find(
+    (btn) => btn.textContent?.trim() === "搜索",
   );
-  expect(rejectedButton).toBeTruthy();
-
   act(() => {
-    rejectedButton?.click();
+    searchButton?.click();
   });
 
   const lastKey = seenKeys.at(-1) as [string, Record<string, unknown>];
-  expect(lastKey[1]).toMatchObject({ pageNum: 1, status: "REJECTED" });
+  expect(lastKey[1]).toMatchObject({ pageNum: 1, keyword: "星尘" });
 
-  // 返回工坊仍然带回原工坊筛选地址
   const backButton = container.querySelector('button[aria-label="返回工坊"]') as HTMLButtonElement;
   act(() => {
     backButton.click();
@@ -222,7 +228,7 @@ test("switching status filter resets page atomically and preserves workshop retu
 
 test("opening task detail carries listReturnTo and workshopReturnTo state", () => {
   useApiQueryMock.mockReturnValue({
-    data: { list: [sampleSubmission()], total: 1 },
+    data: { list: [sampleTask()], total: 1 },
     isLoading: false,
     isError: false,
     refetch: vi.fn(),
@@ -230,7 +236,7 @@ test("opening task detail carries listReturnTo and workshopReturnTo state", () =
 
   renderSubmissions({
     pathname: "/dashboard/workshop/submissions",
-    search: "?status=SUBMITTED&page=2",
+    search: "?keyword=%E6%98%9F%E5%B0%98&page=2",
     state: { workshopReturnTo: "/dashboard/workshop?submitPage=2" },
   });
 
@@ -248,7 +254,7 @@ test("opening task detail carries listReturnTo and workshopReturnTo state", () =
 
   const probeText = container.querySelector('[data-testid="location-probe"]')?.textContent ?? "";
   expect(probeText).toContain("/dashboard/planning/401/items/301?taskInstanceId=201");
-  expect(probeText).toContain("/dashboard/workshop/submissions?status=SUBMITTED&page=2");
+  expect(probeText).toContain("/dashboard/workshop/submissions?keyword=%E6%98%9F%E5%B0%98&page=2");
   expect(probeText).toContain("/dashboard/workshop?submitPage=2");
 });
 
@@ -263,7 +269,7 @@ test("displays error message and retries when query fails", () => {
 
   renderSubmissions("/dashboard/workshop/submissions");
 
-  expect(container.querySelector('[role="alert"]')?.textContent).toContain("历史提交加载失败");
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain("历史任务加载失败");
   const retryBtn = [...container.querySelectorAll("button")].find(
     (btn) => btn.textContent?.trim() === "重试",
   );

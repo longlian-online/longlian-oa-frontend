@@ -85,16 +85,22 @@ export default function WorkshopPage() {
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 shrink-0 rounded-full px-3 text-sm font-normal text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+          className="group h-8 shrink-0 rounded-full px-3 text-sm font-normal text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
           onClick={() =>
             void navigate("/dashboard/workshop/submissions", {
               state: { workshopReturnTo: `${location.pathname}${location.search}` },
             })
           }
         >
-          <History className="size-3.5" aria-hidden="true" />
-          历史提交
-          <ChevronRight className="size-3.5 opacity-60" aria-hidden="true" />
+          <History
+            className="size-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover:-rotate-12"
+            aria-hidden="true"
+          />
+          历史任务
+          <ChevronRight
+            className="size-3.5 opacity-60 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
         </Button>
       </div>
 

@@ -6,11 +6,7 @@ import { getWorkshopList } from "@/api/workshop";
 import { getWorkshopTaskTemplateList } from "@/api/workflowTemplate";
 
 import type { ApiQueryOptions } from "@/lib/apiQuery";
-import type {
-  MySubmissionPage,
-  MySubmissionSortDirection,
-  MySubmissionStatusFilter,
-} from "@/types/mySubmission";
+import type { MySubmissionPage, MySubmissionSortDirection } from "@/types/mySubmission";
 import type { MyTaskBucket, MyTaskPage, MyTaskSortDirection } from "@/types/myTask";
 import type { OrganizationBaseTaskVO, OrganizationPageResult } from "@/types/organizationAdmin";
 import type { PageResult } from "@/types/planning";
@@ -55,14 +51,12 @@ export function myTasksQuery(
 
 export function mySubmissionsQuery(
   pageNum = 1,
-  status: MySubmissionStatusFilter = "ALL",
   keyword = "",
   sortDirection: MySubmissionSortDirection = DEFAULT_SUBMISSION_SORT,
 ): ApiQueryOptions<MySubmissionPage> {
   const params = {
     pageNum,
     pageSize: MY_SUBMISSION_PAGE_SIZE,
-    status: status === "ALL" ? undefined : status,
     keyword: keyword || undefined,
     sortDirection,
   };

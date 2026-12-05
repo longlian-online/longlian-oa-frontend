@@ -3,7 +3,6 @@ import type { MySubmissionListDTO, MySubmissionPage } from "@/types/mySubmission
 
 export async function getMySubmissions(dto: MySubmissionListDTO = {}): Promise<MySubmissionPage> {
   const searchParams = new URLSearchParams();
-  if (dto.status) searchParams.set("status", dto.status);
   if (dto.keyword) searchParams.set("keyword", dto.keyword);
   if (dto.pageNum !== undefined) searchParams.set("pageNum", String(dto.pageNum));
   if (dto.pageSize !== undefined) searchParams.set("pageSize", String(dto.pageSize));

@@ -1,41 +1,35 @@
-import type {
-  TaskDetailField,
-  TaskSubmissionPerson,
-  TaskSubmissionStatus,
-} from "./workflowInstance";
+import type { TaskDetailField, TaskSubmissionPerson } from "./workflowInstance";
 
 export type MySubmissionSortDirection = "DESC" | "ASC";
 
-export type MySubmissionStatusFilter = "ALL" | TaskSubmissionStatus;
-
 export interface MySubmissionListDTO {
-  status?: TaskSubmissionStatus;
   keyword?: string;
   pageNum?: number;
   pageSize?: number;
   sortDirection?: MySubmissionSortDirection;
 }
 
-export interface MySubmissionVO {
+export interface MySubmissionEntryVO {
   submissionId: string;
-  instanceId: string;
-  itemId: string;
-  projectId: string;
-  projectName: string;
-  itemTitle: string;
-  nodeName: string;
-  stageSort: number;
-  slotIndex?: number | null;
-  slotTotal?: number | null;
-  serialStep?: number | null;
   versionNo: number;
-  status: TaskSubmissionStatus;
   submittedAt: string;
   reviewedAt?: string | null;
   reviewer?: TaskSubmissionPerson | null;
   reviewComment?: string | null;
   fields: TaskDetailField[];
   unreadable: boolean;
+}
+
+export interface MySubmissionVO {
+  instanceId: string;
+  itemId: string;
+  projectId: string;
+  projectName: string;
+  itemTitle: string;
+  nodeName: string;
+  latestSubmittedAt: string;
+  submissionCount: number;
+  submissions: MySubmissionEntryVO[];
 }
 
 export interface MySubmissionPage {

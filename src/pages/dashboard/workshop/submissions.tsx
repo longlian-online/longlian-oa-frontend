@@ -12,8 +12,6 @@ import {
   FolderOpen,
   History,
   Loader2,
-  MessageSquareWarning,
-  Paperclip,
   Search,
 } from "lucide-react";
 
@@ -45,39 +43,11 @@ import { workshopReturnTo } from "@/lib/workshopNavigation";
 import {
   formatSubmissionCompactTime,
   formatSubmissionMonthGroup,
-  formatSubmissionNodeTitle,
   readMySubmissionsView,
 } from "@/lib/workshopSubmissions";
 import { MY_SUBMISSION_PAGE_SIZE as PAGE_SIZE, mySubmissionsQuery } from "@/queries/workshop";
-import type {
-  MySubmissionSortDirection,
-  MySubmissionStatusFilter,
-  MySubmissionVO,
-} from "@/types/mySubmission";
-import type {
-  TaskAttachment,
-  TaskDetailField,
-  TaskSubmissionStatus,
-} from "@/types/workflowInstance";
-
-const STATUS_FILTER_OPTIONS: ReadonlyArray<{ value: MySubmissionStatusFilter; label: string }> = [
-  { value: "ALL", label: "全部" },
-  { value: "SUBMITTED", label: "已提交" },
-  { value: "REJECTED", label: "已打回" },
-  { value: "RESET", label: "已重置" },
-];
-
-const STATUS_LABELS: Record<TaskSubmissionStatus, string> = {
-  SUBMITTED: "已提交",
-  REJECTED: "已打回",
-  RESET: "已重置",
-};
-
-const STATUS_BADGE_CLASSES: Record<TaskSubmissionStatus, string> = {
-  SUBMITTED: "bg-status-success-soft text-status-success",
-  REJECTED: "bg-destructive/10 text-destructive",
-  RESET: "border border-border text-muted-foreground",
-};
+import type { MySubmissionSortDirection, MySubmissionVO } from "@/types/mySubmission";
+import type { TaskAttachment, TaskDetailField } from "@/types/workflowInstance";
 
 const SORT_LABELS: Record<MySubmissionSortDirection, string> = {
   DESC: "最近提交",
@@ -101,7 +71,7 @@ function SubmissionAttachmentCard({
 }: SubmissionAttachmentCardProps) {
   const available = attachment.availability === "available";
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border/80 bg-card p-3">
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border/80 bg-background p-3 transition-colors duration-200 ease-smooth hover:border-foreground/18">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
         <FileText className="size-4" />
       </span>
@@ -156,14 +126,14 @@ function SubmissionFields({
   onDownloadAttachment,
 }: SubmissionFieldsProps) {
   if (fields.length === 0) {
-    return <p className="text-sm text-muted-foreground">该版本未填写其他提交内容。</p>;
+    return <p className="text-sm text-muted-foreground">该次提交未填写其他内容。</p>;
   }
   return (
     <dl className="divide-y divide-border/60">
       {fields.map((field) => (
-        <div key={field.key} className="min-w-0 py-3 first:pt-0 last:pb-0">
+        <div key={field.key} className="min-w-0 py-2.5 first:pt-0 last:pb-0">
           <dt className="break-words text-xs font-medium text-muted-foreground">{field.label}</dt>
-          <dd className="mt-2">
+          <dd className="mt-1.5">
             {field.type === "file" ? (
               field.file ? (
                 <SubmissionAttachmentCard
@@ -192,9 +162,9 @@ export default function WorkshopSubmissionsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { status, keyword, sortDirection, page } = readMySubmissionsView(searchParams);
+  const { keyword, sortDirection, page } = readMySubmissionsView(searchParams);
   const [searchText, setSearchText] = useState(keyword);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [expandedInstanceId, setExpandedInstanceId] = useState<string | null>(null);
   const [openingKey, setOpeningKey] = useState<string | null>(null);
   const [attachmentError, setAttachmentError] = useState<{
     submissionId: string;
@@ -203,7 +173,7 @@ export default function WorkshopSubmissionsPage() {
 
   const mountedRef = useRef(true);
   const openingRef = useRef(false);
-  const previewOwner = useRef(Symbol("workshop-submission-attachment-preview"));
+  const previewOwner = useRef(Symbol("workshop-history-task-attachment-preview"));
   const popupRef = useRef<AttachmentPopup | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
@@ -226,7 +196,6 @@ export default function WorkshopSubmissionsPage() {
   function updateView(values: Record<string, string | number | null>): void {
     const next = new URLSearchParams(searchParams);
     const defaults: Record<string, string | number> = {
-      status: "ALL",
       sort: "DESC",
       page: 1,
     };
@@ -235,29 +204,29 @@ export default function WorkshopSubmissionsPage() {
       else next.set(key, String(value));
     }
     if (next.toString() === searchParams.toString()) return;
-    setExpandedId(null);
+    setExpandedInstanceId(null);
     setAttachmentError(null);
     setSearchParams(next, { preventScrollReset: true, state: location.state });
   }
 
-  const listQuery = useApiQuery(mySubmissionsQuery(page, status, keyword, sortDirection));
-  const submissions = listQuery.data?.list ?? [];
+  const listQuery = useApiQuery(mySubmissionsQuery(page, keyword, sortDirection));
+  const tasks = listQuery.data?.list ?? [];
   const total = listQuery.data?.total ?? 0;
   const loading = listQuery.isLoading;
 
-  const groupedSubmissions = useMemo(() => {
+  const groupedTasks = useMemo(() => {
     const groups: Array<{ month: string; items: MySubmissionVO[] }> = [];
-    for (const item of submissions) {
-      const month = formatSubmissionMonthGroup(item.submittedAt);
+    for (const item of tasks) {
+      const month = formatSubmissionMonthGroup(item.latestSubmittedAt);
       const existing = groups.find((group) => group.month === month);
       if (existing) existing.items.push(item);
       else groups.push({ month, items: [item] });
     }
     return groups;
-  }, [submissions]);
+  }, [tasks]);
 
   const backTarget = workshopReturnTo(location.state) ?? "/dashboard/workshop";
-  const hasFilters = status !== "ALL" || keyword !== "";
+  const hasFilters = keyword !== "";
 
   function handleSearch(): void {
     updateView({ keyword: searchText.trim(), page: 1 });
@@ -265,7 +234,7 @@ export default function WorkshopSubmissionsPage() {
 
   function handleResetFilters(): void {
     setSearchText("");
-    updateView({ status: null, keyword: null, page: 1 });
+    updateView({ keyword: null, page: 1 });
   }
 
   function handlePreviewAttachment(instanceId: string, attachment: TaskAttachment): void {
@@ -357,73 +326,24 @@ export default function WorkshopSubmissionsPage() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-x-hidden">
-      <div className="flex min-w-0 items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2.5">
           <Button
             type="button"
             variant="outline"
             size="icon-sm"
             aria-label="返回工坊"
-            className="shrink-0 rounded-full border-border/80"
+            className="group/back shrink-0 rounded-full border-border/80"
             onClick={() => void navigate(backTarget)}
           >
-            <ArrowLeft className="size-4" />
+            <ArrowLeft className="size-4 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover/back:-translate-x-0.5" />
           </Button>
           <h1 className="truncate text-xl font-semibold tracking-tight text-foreground">
-            历史提交
+            历史任务
           </h1>
         </div>
 
-        <Select
-          value={sortDirection}
-          onValueChange={(value: string | null) => {
-            if (value !== "DESC" && value !== "ASC") return;
-            updateView({ sort: value, page: 1 });
-          }}
-        >
-          <SelectTrigger
-            aria-label="提交排序"
-            className="h-9 w-36 shrink-0 rounded-full border-0 bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 dark:bg-transparent"
-          >
-            <ArrowDownUp className="mr-1.5 h-3.5 w-3.5" />
-            <SelectValue>{SORT_LABELS[sortDirection]}</SelectValue>
-          </SelectTrigger>
-          <FilterSelectContent>
-            {Object.entries(SORT_LABELS).map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </FilterSelectContent>
-        </Select>
-      </div>
-
-      <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-        <div
-          role="group"
-          aria-label="提交状态筛选"
-          className="flex min-w-0 items-center gap-1.5 overflow-x-auto py-1"
-        >
-          {STATUS_FILTER_OPTIONS.map((option) => (
-            <Button
-              key={option.value}
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={
-                status === option.value
-                  ? "h-8 shrink-0 rounded-full bg-accent-soft px-3.5 font-medium whitespace-nowrap text-accent-soft-foreground hover:bg-accent-soft"
-                  : "h-8 shrink-0 rounded-full px-3.5 whitespace-nowrap text-muted-foreground hover:text-foreground"
-              }
-              aria-pressed={status === option.value}
-              onClick={() => updateView({ status: option.value, page: 1 })}
-            >
-              {option.label}
-            </Button>
-          ))}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none lg:w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -433,7 +353,7 @@ export default function WorkshopSubmissionsPage() {
                 if (event.key === "Enter") handleSearch();
               }}
               placeholder="搜索企划、项目或任务"
-              aria-label="搜索历史提交"
+              aria-label="搜索历史任务"
               className="h-9 rounded-full border-border/75 bg-card/70 pl-9 pr-3.5 text-sm transition-colors hover:border-border focus-visible:bg-card dark:bg-card/60"
             />
           </div>
@@ -446,92 +366,96 @@ export default function WorkshopSubmissionsPage() {
           >
             搜索
           </Button>
+          <Select
+            value={sortDirection}
+            onValueChange={(value: string | null) => {
+              if (value !== "DESC" && value !== "ASC") return;
+              updateView({ sort: value, page: 1 });
+            }}
+          >
+            <SelectTrigger
+              aria-label="任务排序"
+              className="h-9 w-36 shrink-0 rounded-full border-0 bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 dark:bg-transparent"
+            >
+              <ArrowDownUp className="mr-1.5 h-3.5 w-3.5" />
+              <SelectValue>{SORT_LABELS[sortDirection]}</SelectValue>
+            </SelectTrigger>
+            <FilterSelectContent>
+              {Object.entries(SORT_LABELS).map(([value, label]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </FilterSelectContent>
+          </Select>
         </div>
       </div>
 
       {listQuery.isError && !listQuery.data ? (
         <div
           role="alert"
-          className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border/80 bg-card px-6 py-12 text-center"
+          className="motion-page-enter flex flex-col items-center justify-center gap-3 rounded-2xl border border-border/80 bg-card px-6 py-12 text-center"
         >
-          <p className="text-sm text-destructive">历史提交加载失败，请重试。</p>
+          <p className="text-sm text-destructive">历史任务加载失败，请重试。</p>
           <Button variant="outline" size="sm" onClick={() => void listQuery.refetch()}>
             重试
           </Button>
         </div>
       ) : loading ? (
-        <PageLoading message="正在加载历史提交..." />
-      ) : submissions.length === 0 ? (
-        <EmptyState
-          icon={<History className="h-5 w-5 text-muted-foreground" />}
-          title={hasFilters ? "没有符合条件的历史提交" : "还没有历史提交"}
-          description={
-            hasFilters ? "换个状态或关键词试试。" : "你在当前组织提交过的任务版本会记录在这里。"
-          }
-          action={
-            hasFilters ? (
-              <Button variant="outline" onClick={handleResetFilters}>
-                清除筛选
-              </Button>
-            ) : (
-              <Button variant="outline" onClick={() => void navigate(backTarget)}>
-                返回工坊
-              </Button>
-            )
-          }
-        />
+        <PageLoading message="正在加载历史任务..." />
+      ) : tasks.length === 0 ? (
+        <div className="motion-page-enter">
+          <EmptyState
+            icon={<History className="h-5 w-5 text-muted-foreground" />}
+            title={hasFilters ? "没有符合条件的历史任务" : "还没有历史任务"}
+            description={hasFilters ? "换个关键词试试。" : "你在当前组织提交过的任务会记录在这里。"}
+            action={
+              hasFilters ? (
+                <Button variant="outline" onClick={handleResetFilters}>
+                  清除搜索
+                </Button>
+              ) : (
+                <Button variant="outline" onClick={() => void navigate(backTarget)}>
+                  返回工坊
+                </Button>
+              )
+            }
+          />
+        </div>
       ) : (
         <>
-          <div className="flex flex-col gap-5">
-            {groupedSubmissions.map((group) => (
+          <div className="motion-stagger-grid flex flex-col gap-5">
+            {groupedTasks.map((group) => (
               <section key={group.month} className="flex min-w-0 flex-col gap-2.5">
                 <h2 className="px-1 text-xs font-medium text-muted-foreground">{group.month}</h2>
-                <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+                <div className="motion-stagger-grid overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
                   {group.items.map((item) => {
-                    const expanded = expandedId === item.submissionId;
-                    const nodeTitle = formatSubmissionNodeTitle(item);
-                    const hasParallelSlot = (item.slotTotal ?? 1) > 1;
-                    const attachmentCount = item.fields.filter(
-                      (field) => field.type === "file" && field.file !== null,
-                    ).length;
+                    const expanded = expandedInstanceId === item.instanceId;
 
                     return (
                       <article
-                        key={item.submissionId}
+                        key={item.instanceId}
                         className="border-b border-border/60 last:border-b-0"
                       >
                         <button
                           type="button"
                           aria-expanded={expanded}
-                          className="group flex w-full flex-col gap-2 px-4 py-3.5 text-left transition-colors hover:bg-muted/50"
-                          onClick={() => setExpandedId(expanded ? null : item.submissionId)}
+                          className="group flex w-full flex-col gap-2 px-4 py-3.5 text-left transition-[color,background-color,transform] duration-200 ease-smooth hover:bg-muted/50 motion-safe:active:scale-[0.992]"
+                          onClick={() => setExpandedInstanceId(expanded ? null : item.instanceId)}
                         >
                           <div className="flex min-w-0 items-center justify-between gap-4">
                             <div className="flex min-w-0 flex-wrap items-center gap-2">
                               <span className="truncate text-sm font-medium text-foreground">
-                                {nodeTitle}
+                                {item.nodeName}
                               </span>
-                              {hasParallelSlot && (
-                                <span className="inline-flex shrink-0 items-center rounded-full bg-secondary px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
-                                  槽位 {item.slotIndex ?? 1}/{item.slotTotal}
-                                </span>
-                              )}
-                              <span className="inline-flex shrink-0 items-center rounded-full bg-secondary px-2 py-0.5 font-mono text-xs text-muted-foreground">
-                                v{item.versionNo}
-                              </span>
-                              <span
-                                className={cn(
-                                  "inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
-                                  STATUS_BADGE_CLASSES[item.status],
-                                )}
-                              >
-                                {STATUS_LABELS[item.status]}
+                              <span className="inline-flex shrink-0 items-center rounded-full bg-secondary px-2 py-0.5 text-xs tabular-nums text-muted-foreground transition-colors duration-200 ease-smooth group-hover:bg-accent-soft group-hover:text-accent-soft-foreground">
+                                {item.submissionCount} 次提交
                               </span>
                             </div>
 
                             <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
                               <span className="tabular-nums">
-                                {formatSubmissionCompactTime(item.submittedAt)}
+                                {formatSubmissionCompactTime(item.latestSubmittedAt)}
                               </span>
                               <ChevronDown
                                 className={cn(
@@ -557,92 +481,98 @@ export default function WorkshopSubmissionsPage() {
                               />
                               <span className="truncate">{item.itemTitle}</span>
                             </span>
-
-                            {attachmentCount > 0 && (
-                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary/70 px-2 py-0.5 text-xs text-muted-foreground">
-                                <Paperclip className="size-3 shrink-0" aria-hidden="true" />
-                                {attachmentCount} 个附件
-                              </span>
-                            )}
-
-                            {item.status === "REJECTED" && !expanded && item.reviewComment && (
-                              <span className="inline-flex min-w-0 max-w-full items-center gap-1 text-destructive">
-                                <MessageSquareWarning
-                                  className="size-3.5 shrink-0"
-                                  aria-hidden="true"
-                                />
-                                <span className="truncate">{item.reviewComment}</span>
-                              </span>
-                            )}
                           </div>
                         </button>
 
                         {expanded && (
-                          <div className="border-t border-border/60 bg-muted/20 px-4 py-4">
-                            {item.unreadable ? (
-                              <p className="text-sm text-muted-foreground">
-                                该版本内容无法解析展示。
-                              </p>
-                            ) : (
-                              <SubmissionFields
-                                fields={item.fields}
-                                openingKey={openingKey}
-                                instanceId={item.instanceId}
-                                onPreviewAttachment={handlePreviewAttachment}
-                                onDownloadAttachment={(instanceId, attachment) =>
-                                  void handleDownloadAttachment(
-                                    item.submissionId,
-                                    instanceId,
-                                    attachment,
-                                  )
-                                }
-                              />
-                            )}
-
-                            {attachmentError?.submissionId === item.submissionId && (
-                              <p role="alert" className="mt-3 text-sm text-destructive">
-                                {attachmentError.message}
-                              </p>
-                            )}
-
-                            {item.status === "REJECTED" && (
-                              <div className="mt-4 rounded-xl bg-destructive/5 p-3">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <div className="flex flex-wrap items-center gap-3">
-                                    <span className="text-xs font-medium text-destructive">
-                                      打回意见
-                                    </span>
-                                    <span className="text-xs text-muted-foreground">
-                                      打回人 {item.reviewer?.nickname ?? "未知"}
-                                    </span>
-                                  </div>
-                                  {item.reviewedAt && (
-                                    <span className="text-xs tabular-nums text-muted-foreground">
-                                      {item.reviewedAt}
-                                    </span>
-                                  )}
-                                </div>
-                                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
-                                  {item.reviewComment || "（无）"}
-                                </p>
-                              </div>
-                            )}
-
-                            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
-                              <span className="text-xs tabular-nums text-muted-foreground">
-                                提交时间 {item.submittedAt}
+                          <div className="motion-page-enter border-t border-border/60 bg-muted/20 px-4 py-4">
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-medium text-muted-foreground">
+                                提交记录（共 {item.submissionCount} 次）
                               </span>
                               <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                className="h-7 rounded-full border-border/80 px-3 text-xs"
+                                className="group/open h-7 rounded-full border-border/80 px-3 text-xs"
                                 onClick={() => handleOpenTask(item)}
                               >
                                 打开所在任务
-                                <ArrowRight className="size-3.5" aria-hidden="true" />
+                                <ArrowRight
+                                  className="size-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover/open:translate-x-0.5"
+                                  aria-hidden="true"
+                                />
                               </Button>
                             </div>
+
+                            <ol className="motion-stagger-grid flex flex-col gap-3">
+                              {item.submissions.map((entry) => (
+                                <li
+                                  key={entry.submissionId}
+                                  className="motion-card-lift rounded-xl border border-border/75 bg-card p-3.5 hover:border-foreground/18"
+                                >
+                                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2.5">
+                                    <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.5 font-mono text-xs font-medium text-foreground">
+                                      v{entry.versionNo}
+                                    </span>
+                                    <span className="text-xs tabular-nums text-muted-foreground">
+                                      {entry.submittedAt}
+                                    </span>
+                                  </div>
+
+                                  {entry.unreadable ? (
+                                    <p className="text-sm text-muted-foreground">
+                                      该次提交内容无法解析展示。
+                                    </p>
+                                  ) : (
+                                    <SubmissionFields
+                                      fields={entry.fields}
+                                      openingKey={openingKey}
+                                      instanceId={item.instanceId}
+                                      onPreviewAttachment={handlePreviewAttachment}
+                                      onDownloadAttachment={(instanceId, attachment) =>
+                                        void handleDownloadAttachment(
+                                          entry.submissionId,
+                                          instanceId,
+                                          attachment,
+                                        )
+                                      }
+                                    />
+                                  )}
+
+                                  {attachmentError?.submissionId === entry.submissionId && (
+                                    <p role="alert" className="mt-3 text-sm text-destructive">
+                                      {attachmentError.message}
+                                    </p>
+                                  )}
+
+                                  {entry.reviewComment && (
+                                    <div className="mt-3 rounded-xl bg-muted/50 p-3">
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div className="flex flex-wrap items-center gap-3">
+                                          <span className="text-xs font-medium text-foreground">
+                                            审核意见
+                                          </span>
+                                          {entry.reviewer?.nickname && (
+                                            <span className="text-xs text-muted-foreground">
+                                              {entry.reviewer.nickname}
+                                            </span>
+                                          )}
+                                        </div>
+                                        {entry.reviewedAt && (
+                                          <span className="text-xs tabular-nums text-muted-foreground">
+                                            {entry.reviewedAt}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
+                                        {entry.reviewComment}
+                                      </p>
+                                    </div>
+                                  )}
+                                </li>
+                              ))}
+                            </ol>
                           </div>
                         )}
                       </article>
@@ -655,7 +585,7 @@ export default function WorkshopSubmissionsPage() {
 
           <PaginationBar
             variant="page"
-            unit="条提交"
+            unit="个任务"
             page={page}
             pageSize={PAGE_SIZE}
             total={total}
