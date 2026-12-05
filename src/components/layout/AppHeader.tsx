@@ -153,7 +153,11 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
         />
       </div>
 
-      <nav ref={navRef} aria-label="主导航" className="relative hidden items-center gap-1 md:flex">
+      <nav
+        ref={navRef}
+        aria-label="主导航"
+        className="relative isolate hidden items-center gap-1 md:flex"
+      >
         <span
           ref={navIndicatorRef}
           aria-hidden="true"

@@ -152,7 +152,7 @@ export default function AppSidebar() {
       <nav
         ref={sidebarNavRef}
         aria-label="侧栏"
-        className="relative flex flex-1 flex-col gap-0.5 px-3 py-3"
+        className="relative isolate flex flex-1 flex-col gap-0.5 px-3 py-3"
       >
         <span
           ref={sidebarIndicatorRef}
@@ -221,7 +221,7 @@ export function MobileSubNav(): ReactElement | null {
     <nav
       ref={mobileNavRef}
       aria-label="子导航"
-      className="border-border bg-sidebar relative flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b px-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
+      className="border-border bg-sidebar relative isolate flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b px-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
     >
       <span
         ref={mobileIndicatorRef}

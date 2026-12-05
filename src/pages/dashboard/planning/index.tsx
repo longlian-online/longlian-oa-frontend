@@ -114,7 +114,7 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
         ref={typeGroupRef}
         role="group"
         aria-label="企划类型筛选"
-        className="relative flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative isolate flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <span
           ref={typeIndicatorRef}

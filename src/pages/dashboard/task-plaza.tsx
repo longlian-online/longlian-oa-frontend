@@ -85,7 +85,7 @@ function StageScopeHelp({ label, children }: StageScopeHelpProps): ReactElement 
         <Info aria-hidden="true" />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner side="bottom" sideOffset={6}>
+        <Popover.Positioner side="bottom" sideOffset={6} className="isolate z-50">
           <Popover.Popup
             initialFocus={false}
             className="motion-floating-popup max-w-[min(18rem,calc(100vw-2rem))] rounded-lg border bg-popover p-3 text-sm text-popover-foreground shadow-md outline-none"
@@ -208,7 +208,7 @@ export default function TaskPlaza() {
         ref={stageGroupRef}
         role="group"
         aria-label="任务阶段范围"
-        className="relative flex gap-2 border-b pb-3"
+        className="relative isolate flex gap-2 border-b pb-3"
       >
         <span
           ref={stageIndicatorRef}
