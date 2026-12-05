@@ -9,6 +9,7 @@ import {
   MonitorCog,
   Network,
   ScrollText,
+  ShieldCheck,
   UserRound,
   Users,
 } from "lucide-react";
@@ -33,6 +34,7 @@ interface AdminLayoutProps {
 const navItems = [
   { to: "/admin/admins", label: "管理员", icon: Users },
   { to: "/admin/organizations", label: "组织", icon: Building2 },
+  { to: "/admin/org-permissions", label: "组织权限", icon: ShieldCheck },
   { to: "/admin/storage-stats", label: "存储", icon: HardDrive },
   { to: "/admin/scheduled-tasks", label: "定时任务", icon: CalendarClock },
   { to: "/admin/system-info", label: "系统信息", icon: MonitorCog },

@@ -1,0 +1,408 @@
+import { useEffect, useMemo, useState, type FormEvent, type ReactElement } from "react";
+import { Check, Loader2, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
+import { Navigate } from "react-router";
+
+import {
+  createOrgRole,
+  deleteOrgRole,
+  listOrgAssignablePermissions,
+  listOrgRoles,
+  updateOrgRole,
+} from "@/api/organizationAdmin";
+import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
+import { $tip } from "@/components/tip";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
+import { useConfirm } from "@/hooks/useConfirm";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { isOrganizationOwnerRole } from "@/lib/organizationRole";
+import { cn } from "@/lib/utils";
+import type { OrgPermissionVO, OrgRoleVO } from "@/types/organizationAdmin";
+
+const NEW_ROLE_KEY = "__new__";
+
+function OrganizationRolesContent(): ReactElement {
+  const { role } = useCurrentUser();
+  const confirm = useConfirm();
+
+  const rolesQuery = useApiQuery({
+    key: ["orgRoles"],
+    queryFn: listOrgRoles,
+  });
+
+  const permissionsQuery = useApiQuery({
+    key: ["orgAssignablePermissions"],
+    queryFn: listOrgAssignablePermissions,
+  });
+
+  const createMutation = useApiMutation({
+    mutationFn: createOrgRole,
+    invalidate: [["orgRoles"], ["members"]],
+  });
+
+  const updateMutation = useApiMutation({
+    mutationFn: ({ roleId, dto }: { roleId: string; dto: Parameters<typeof updateOrgRole>[1] }) =>
+      updateOrgRole(roleId, dto),
+    invalidate: [["orgRoles"], ["members"], ["organizations"]],
+  });
+
+  const deleteMutation = useApiMutation({
+    mutationFn: deleteOrgRole,
+    invalidate: [["orgRoles"], ["members"], ["organizations"]],
+  });
+
+  const roles = rolesQuery.data ?? [];
+  const permissions = permissionsQuery.data ?? [];
+
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [selectedPermissionIds, setSelectedPermissionIds] = useState<Set<string>>(new Set());
+
+  const selectedRole: OrgRoleVO | null = useMemo(
+    () =>
+      selectedKey && selectedKey !== NEW_ROLE_KEY
+        ? (roles.find((r) => r.id === selectedKey) ?? null)
+        : null,
+    [roles, selectedKey],
+  );
+
+  useEffect(() => {
+    if (selectedKey === NEW_ROLE_KEY) return;
+    if (selectedRole) {
+      setName(selectedRole.name);
+      setDescription(selectedRole.description ?? "");
+      setSelectedPermissionIds(new Set(selectedRole.permissions.map((p) => p.id)));
+      return;
+    }
+    if (roles.length > 0 && selectedKey === null) {
+      const first = roles[0];
+      setSelectedKey(first.id);
+      setName(first.name);
+      setDescription(first.description ?? "");
+      setSelectedPermissionIds(new Set(first.permissions.map((p) => p.id)));
+    }
+  }, [roles, selectedKey, selectedRole]);
+
+  const permissionGroups = useMemo(() => {
+    const groups = new Map<string, OrgPermissionVO[]>();
+    for (const perm of permissions) {
+      const list = groups.get(perm.groupName) ?? [];
+      list.push(perm);
+      groups.set(perm.groupName, list);
+    }
+    return Array.from(groups.entries()).map(([groupName, items]) => ({ groupName, items }));
+  }, [permissions]);
+
+  if (!isOrganizationOwnerRole(role)) {
+    return <Navigate to="/dashboard/org-admin" replace />;
+  }
+
+  function startCreateRole(): void {
+    setSelectedKey(NEW_ROLE_KEY);
+    setName("");
+    setDescription("");
+    setSelectedPermissionIds(new Set());
+  }
+
+  function selectExistingRole(item: OrgRoleVO): void {
+    setSelectedKey(item.id);
+    setName(item.name);
+    setDescription(item.description ?? "");
+    setSelectedPermissionIds(new Set(item.permissions.map((p) => p.id)));
+  }
+
+  function togglePermission(permissionId: string): void {
+    setSelectedPermissionIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(permissionId)) next.delete(permissionId);
+      else next.add(permissionId);
+      return next;
+    });
+  }
+
+  function toggleGroup(items: OrgPermissionVO[]): void {
+    setSelectedPermissionIds((prev) => {
+      const allSelected = items.every((item) => prev.has(item.id));
+      const next = new Set(prev);
+      for (const item of items) {
+        if (allSelected) next.delete(item.id);
+        else next.add(item.id);
+      }
+      return next;
+    });
+  }
+
+  async function handleSave(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      $tip("请输入角色名称", "error");
+      return;
+    }
+    const payload = {
+      name: trimmedName,
+      description: description.trim() || undefined,
+      permissionIds: Array.from(selectedPermissionIds),
+    };
+    try {
+      if (selectedKey === NEW_ROLE_KEY || !selectedRole) {
+        const created = await createMutation.mutateAsync(payload);
+        setSelectedKey(created.id);
+        $tip("角色已创建", "success");
+      } else {
+        await updateMutation.mutateAsync({ roleId: selectedRole.id, dto: payload });
+        $tip("角色已保存", "success");
+      }
+    } catch {
+      /* 错误提示由全局 Mutation 处理 */
+    }
+  }
+
+  async function handleDelete(): Promise<void> {
+    if (!selectedRole) return;
+    const confirmed = await confirm({
+      title: "删除组织角色",
+      description:
+        selectedRole.memberCount > 0
+          ? `角色「${selectedRole.name}」当前已分配给 ${selectedRole.memberCount} 位成员。删除后这些成员将不再拥有该角色的权限，确定删除吗？`
+          : `确定删除角色「${selectedRole.name}」吗？`,
+      confirmText: "确认删除",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
+    try {
+      await deleteMutation.mutateAsync(selectedRole.id);
+      setSelectedKey(null);
+      $tip("角色已删除", "success");
+    } catch {
+      /* 错误提示由全局 Mutation 处理 */
+    }
+  }
+
+  const loading = rolesQuery.isLoading || permissionsQuery.isLoading;
+  const saving = createMutation.isPending || updateMutation.isPending;
+  const isEditingForm = selectedKey === NEW_ROLE_KEY || selectedRole !== null;
+
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-6 py-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-medium text-foreground">角色与权限</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            为本组织创建自定义管理角色并勾选页面权限。成员可同时绑定多个角色，权限取并集。
+          </p>
+        </div>
+        <Button type="button" onClick={startCreateRole}>
+          <Plus className="size-4" aria-hidden="true" />
+          新建角色
+        </Button>
+      </div>
+
+      {loading ? (
+        <div className="flex min-h-64 items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground">
+          <Loader2 className="mr-2 size-4 animate-spin" />
+          正在加载角色配置...
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+          <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-3">
+            <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">
+              组织角色（{roles.length}）
+            </div>
+            {roles.length === 0 && selectedKey !== NEW_ROLE_KEY ? (
+              <div className="flex flex-col items-center justify-center gap-2 py-10 text-center text-xs text-muted-foreground">
+                <ShieldCheck className="size-6 text-muted-foreground/50" />
+                <span>还没有自定义角色</span>
+                <Button type="button" variant="outline" size="sm" onClick={startCreateRole}>
+                  创建第一个角色
+                </Button>
+              </div>
+            ) : (
+              roles.map((item) => {
+                const active = selectedKey === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => selectExistingRole(item)}
+                    className={cn(
+                      "flex w-full flex-col gap-1 rounded-lg px-3 py-2.5 text-left transition-colors",
+                      active
+                        ? "bg-accent-soft text-accent-soft-foreground ring-1 ring-accent-soft-border"
+                        : "hover:bg-muted/70",
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-medium">{item.name}</span>
+                      <Badge variant="secondary" className="shrink-0 tabular-nums text-[11px]">
+                        {item.permissions.length} 项
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <Users className="size-3" aria-hidden="true" />
+                      <span className="tabular-nums">{item.memberCount} 位成员</span>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+            {selectedKey === NEW_ROLE_KEY ? (
+              <div className="rounded-lg bg-accent-soft px-3 py-2.5 text-sm font-medium text-accent-soft-foreground ring-1 ring-accent-soft-border">
+                新建角色（未保存）
+              </div>
+            ) : null}
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-5">
+            {!isEditingForm ? (
+              <div className="flex min-h-64 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+                <ShieldCheck className="size-8 text-muted-foreground/50" />
+                <span>选择左侧角色查看或编辑权限，或点击右上角新建角色</span>
+              </div>
+            ) : (
+              <form onSubmit={(event) => void handleSave(event)} className="flex flex-col gap-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="org-role-name">角色名称</Label>
+                    <Input
+                      id="org-role-name"
+                      value={name}
+                      maxLength={32}
+                      placeholder="例如：招新组长、文件管理员"
+                      onChange={(event) => setName(event.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="org-role-desc">说明（选填）</Label>
+                    <Textarea
+                      id="org-role-desc"
+                      value={description}
+                      maxLength={200}
+                      rows={1}
+                      placeholder="简要描述职责范围"
+                      onChange={(event) => setDescription(event.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-foreground">
+                      页面与管理权限（已选 {selectedPermissionIds.size} / {permissions.length}）
+                    </span>
+                  </div>
+
+                  {permissionGroups.map(({ groupName, items }) => {
+                    const allChecked = items.every((item) => selectedPermissionIds.has(item.id));
+                    return (
+                      <div
+                        key={groupName}
+                        className="rounded-xl border border-border bg-background/50 p-4"
+                      >
+                        <div className="mb-3 flex items-center justify-between">
+                          <span className="text-xs font-medium tracking-wide text-muted-foreground">
+                            {groupName}
+                          </span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2 text-xs text-muted-foreground"
+                            onClick={() => toggleGroup(items)}
+                          >
+                            {allChecked ? "取消本组" : "全选本组"}
+                          </Button>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {items.map((perm) => {
+                            const checked = selectedPermissionIds.has(perm.id);
+                            return (
+                              <button
+                                key={perm.id}
+                                type="button"
+                                role="checkbox"
+                                aria-checked={checked}
+                                onClick={() => togglePermission(perm.id)}
+                                className={cn(
+                                  "flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors",
+                                  checked
+                                    ? "border-primary/40 bg-accent-soft/60"
+                                    : "border-border bg-card hover:bg-muted/50",
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border transition-colors",
+                                    checked
+                                      ? "border-primary bg-primary text-primary-foreground"
+                                      : "border-border bg-background",
+                                  )}
+                                >
+                                  {checked ? <Check className="size-3" aria-hidden="true" /> : null}
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="flex items-center gap-1.5">
+                                    <span className="truncate text-sm font-medium text-foreground">
+                                      {perm.name}
+                                    </span>
+                                    <code className="shrink-0 text-[11px] text-muted-foreground">
+                                      {perm.code}
+                                    </code>
+                                  </span>
+                                  {perm.description ? (
+                                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                                      {perm.description}
+                                    </span>
+                                  ) : null}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center justify-between border-t border-border pt-4">
+                  {selectedRole ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      disabled={deleteMutation.isPending || saving}
+                      onClick={() => void handleDelete()}
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
+                      删除角色
+                    </Button>
+                  ) : (
+                    <div />
+                  )}
+                  <Button type="submit" disabled={saving}>
+                    {saving && <Loader2 className="size-4 animate-spin" />}
+                    {selectedRole ? "保存修改" : "创建角色"}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function OrganizationRolesPage(): ReactElement {
+  return (
+    <OrganizationAdminGuard>
+      <OrganizationRolesContent />
+    </OrganizationAdminGuard>
+  );
+}

@@ -18,6 +18,8 @@ const api = vi.hoisted(() => ({
   getOrganizationMembers: vi.fn(),
   getMemberClaimedTasks: vi.fn(),
   getMemberSubmitCounts: vi.fn(),
+  listOrgRoles: vi.fn(),
+  assignOrganizationMemberRoles: vi.fn(),
   getProjectDetail: vi.fn(),
   getItemTaskFlow: vi.fn(),
   getItemTaskInstances: vi.fn(),
@@ -29,6 +31,8 @@ vi.mock("@/api/organizationAdmin", async (importOriginal) => ({
   getOrganizationMembers: api.getOrganizationMembers,
   getMemberClaimedTasks: api.getMemberClaimedTasks,
   getMemberSubmitCounts: api.getMemberSubmitCounts,
+  listOrgRoles: api.listOrgRoles,
+  assignOrganizationMemberRoles: api.assignOrganizationMemberRoles,
 }));
 vi.mock("@/api/planning", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/planning")>()),
@@ -301,12 +305,20 @@ test("提交统计弹窗展示有效总计、分项口径说明并区分同名�
   expect(dialog.textContent).not.toContain("#301");
 });
 
-test("角色调整弹窗初次渲染显示中文角色名称而非内部枚举", async () => {
+test("角色分配弹窗展示自定义角色复选框并提交多选结果", async () => {
   saveSession({ token: "test-token", userId: "owner", defaultOrgId: "11", role: "ORG_OWNER" });
   api.getOrganizationMembers.mockResolvedValue({
-    list: [{ ...member, orgRole: "ORG_ADMIN" }],
+    list: [{ ...member, orgRole: "ORG_USER", roles: [{ id: "101", name: "企划管" }] }],
     total: 1,
   });
+  api.listOrgRoles.mockResolvedValue([
+    { id: "101", name: "企划管", description: "管理企划", permissions: [], memberCount: 1 },
+    { id: "102", name: "文件管", description: "管理文件", permissions: [], memberCount: 0 },
+  ]);
+  api.assignOrganizationMemberRoles.mockResolvedValue([
+    { id: "101", name: "企划管" },
+    { id: "102", name: "文件管" },
+  ]);
 
   await act(async () =>
     root.render(
@@ -327,13 +339,22 @@ test("角色调整弹窗初次渲染显示中文角色名称而非内部枚举",
   });
   await act(async () => roleButton.click());
 
-  const trigger = await vi.waitFor(() => {
-    const node = document.querySelector<HTMLButtonElement>("#member-role");
-    expect(node).not.toBeNull();
-    return node!;
+  const checkboxes = await vi.waitFor(() => {
+    const items = [...document.querySelectorAll<HTMLButtonElement>('[role="checkbox"]')];
+    expect(items).toHaveLength(2);
+    return items;
   });
-  expect(trigger.querySelector('[data-slot="select-value"]')?.textContent?.trim()).toBe(
-    "组织管理员",
+  expect(checkboxes[0].getAttribute("aria-checked")).toBe("true");
+  expect(checkboxes[1].getAttribute("aria-checked")).toBe("false");
+
+  await act(async () => checkboxes[1].click());
+  const saveButton = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+    (entry) => entry.textContent?.trim() === "保存",
   );
-  expect(trigger.textContent).not.toContain("ORG_ADMIN");
+  expect(saveButton).toBeDefined();
+  await act(async () => saveButton!.click());
+
+  expect(api.assignOrganizationMemberRoles).toHaveBeenCalledWith(member.id, {
+    roleIds: ["101", "102"],
+  });
 });

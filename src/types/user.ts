@@ -12,6 +12,7 @@ export interface OrganizationSimpleInfoVO {
   name: string;
   avatarUrl?: string;
   role?: string;
+  permissions?: string[];
 }
 
 export interface OrgIdDTO {

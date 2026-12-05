@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import { BookOpen, Check, LogOut, ScrollText, Settings, UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
-import { isOrganizationManagerRole } from "@/lib/organizationRole";
+import { hasAnyOrgAdminAccess } from "@/lib/organizationRole";
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
 import { logout } from "@/api/auth";
 import { getInviteInfo, joinOrganizationByInvite } from "@/api/user";
@@ -52,7 +52,7 @@ interface AppHeaderProps {
 export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactElement {
   const pathname = usePendingPathname();
   const navigate = useNavigate();
-  const { user, role } = useCurrentUser();
+  const { user, role, permissions } = useCurrentUser();
   const { theme, setTheme } = useTheme();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isJoinOpen, setIsJoinOpen] = useState(false);
@@ -130,7 +130,7 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
   };
 
   const visibleNavItems = DASHBOARD_NAV_ITEMS.filter(
-    (item) => !item.adminOnly || isOrganizationManagerRole(role),
+    (item) => !item.adminOnly || hasAnyOrgAdminAccess(role, permissions),
   );
   const activeNavTo =
     visibleNavItems.find((item) => isPrimaryNavActive(pathname, item.to))?.to ?? null;

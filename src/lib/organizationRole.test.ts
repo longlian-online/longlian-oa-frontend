@@ -2,6 +2,9 @@ import { expect, test } from "vite-plus/test";
 
 import {
   canEditOrganizationMemberRole,
+  hasAnyOrgAdminAccess,
+  hasOrgFileManageAccess,
+  hasOrgPermission,
   isOrganizationManagerRole,
   isOrganizationOwnerRole,
   organizationMemberRoleLabel,
@@ -12,6 +15,16 @@ test("owner and admin can enter organization management", (): void => {
   expect(isOrganizationManagerRole(" org_admin ")).toBe(true);
   expect(isOrganizationManagerRole("ORG_USER")).toBe(false);
   expect(isOrganizationManagerRole(null)).toBe(false);
+});
+
+test("permission-driven org admin access checks permissions when present", (): void => {
+  expect(hasAnyOrgAdminAccess("ORG_OWNER", [])).toBe(true);
+  expect(hasAnyOrgAdminAccess("ORG_USER", ["org:files"])).toBe(true);
+  expect(hasAnyOrgAdminAccess("ORG_USER", [])).toBe(false);
+  expect(hasOrgPermission(["org:files"], "org:files", "ORG_USER")).toBe(true);
+  expect(hasOrgPermission(["org:files"], "org:projects", "ORG_USER")).toBe(false);
+  expect(hasOrgFileManageAccess("ORG_USER", ["org:files"])).toBe(true);
+  expect(hasOrgFileManageAccess("ORG_USER", ["org:projects"])).toBe(false);
 });
 
 test("only an owner can edit another member role", (): void => {

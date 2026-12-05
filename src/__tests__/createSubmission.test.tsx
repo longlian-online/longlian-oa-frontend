@@ -214,6 +214,16 @@ beforeEach((): void => {
         hasNext: false,
       });
     }
+    if (method === "GET" && path === "/app/user/organizations") {
+      return ok([
+        {
+          id: "1",
+          name: "测试组织",
+          role: "ORG_ADMIN",
+          permissions: ["org:workflows", "org:tasks"],
+        },
+      ]);
+    }
     if (
       method === "GET" &&
       (path === "/orgadmin/task/template/A" || path === "/orgadmin/task/template/B")
