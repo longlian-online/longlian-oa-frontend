@@ -108,6 +108,7 @@ export function versionFromDetail(detail: TaskInstanceDetailVO): TaskSubmissionV
       status: "SUBMITTED",
       submittedAt: detail.submission.submittedAt,
       submitter: detail.task.assignee,
+      handoverNote: detail.submission.handoverNote,
       fields: detail.submission.fields,
       unreadable: false,
     },
@@ -541,14 +542,24 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
                       {detail.draft.unreadable ? (
                         <p className="text-sm text-muted-foreground">暂存内容无法解析展示。</p>
                       ) : (
-                        <VersionFields
-                          fields={detail.draft.fields}
-                          openingId={openingId}
-                          onPreviewAttachment={handlePreviewAttachment}
-                          onDownloadAttachment={(attachment) =>
-                            void handleOpenAttachment(attachment)
-                          }
-                        />
+                        <>
+                          <VersionFields
+                            fields={detail.draft.fields}
+                            openingId={openingId}
+                            onPreviewAttachment={handlePreviewAttachment}
+                            onDownloadAttachment={(attachment) =>
+                              void handleOpenAttachment(attachment)
+                            }
+                          />
+                          {detail.draft.handoverNote && (
+                            <div className="mt-3 rounded-xl border border-status-warning/30 bg-status-warning-soft/50 p-3">
+                              <p className="text-xs font-medium text-status-warning">交接备注</p>
+                              <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
+                                {detail.draft.handoverNote}
+                              </p>
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
                   </section>
@@ -650,6 +661,16 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
                                       void handleOpenAttachment(attachment)
                                     }
                                   />
+                                  {version.handoverNote && (
+                                    <div className="mt-3 rounded-xl border border-status-warning/30 bg-status-warning-soft/50 p-3">
+                                      <p className="text-xs font-medium text-status-warning">
+                                        交接备注
+                                      </p>
+                                      <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
+                                        {version.handoverNote}
+                                      </p>
+                                    </div>
+                                  )}
                                   {version.status === "REJECTED" && (
                                     <div className="mt-3 rounded-xl border border-destructive/20 bg-destructive/5 p-3">
                                       <p className="text-xs font-medium text-destructive">
