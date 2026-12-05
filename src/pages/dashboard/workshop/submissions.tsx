@@ -345,7 +345,6 @@ export default function WorkshopSubmissionsPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none lg:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
@@ -354,18 +353,17 @@ export default function WorkshopSubmissionsPage() {
               }}
               placeholder="搜索企划、项目或任务"
               aria-label="搜索历史任务"
-              className="h-9 rounded-full border-border/75 bg-card/70 pl-9 pr-3.5 text-sm transition-colors hover:border-border focus-visible:bg-card dark:bg-card/60"
+              className="h-9 rounded-full border-border/75 bg-card/70 pl-3.5 pr-9 text-sm transition-colors hover:border-border focus-visible:bg-card dark:bg-card/60"
             />
+            <button
+              type="button"
+              aria-label="搜索"
+              onClick={handleSearch}
+              className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-[color,background-color,transform] duration-200 ease-spring-pop hover:bg-secondary/80 hover:text-foreground motion-safe:active:scale-90"
+            >
+              <Search className="size-3.5" aria-hidden="true" />
+            </button>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-9 shrink-0 rounded-full border-border/80 px-4"
-            onClick={handleSearch}
-          >
-            搜索
-          </Button>
           <Select
             value={sortDirection}
             onValueChange={(value: string | null) => {

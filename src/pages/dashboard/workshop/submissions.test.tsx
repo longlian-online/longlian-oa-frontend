@@ -207,11 +207,10 @@ test("searching resets page atomically and preserves workshop return state", () 
     state: { workshopReturnTo: "/dashboard/workshop?page=2&type=%E6%BC%AB%E7%94%BB" },
   });
 
-  const searchButton = [...container.querySelectorAll("button")].find(
-    (btn) => btn.textContent?.trim() === "搜索",
-  );
+  const searchButton = container.querySelector('button[aria-label="搜索"]') as HTMLButtonElement;
+  expect(searchButton).toBeTruthy();
   act(() => {
-    searchButton?.click();
+    searchButton.click();
   });
 
   const lastKey = seenKeys.at(-1) as [string, Record<string, unknown>];
