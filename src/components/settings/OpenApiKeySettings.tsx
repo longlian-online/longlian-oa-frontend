@@ -48,21 +48,27 @@ function KeyRow({
   onRevoke: () => void;
 }): ReactElement {
   return (
-    <li className="rounded-lg border border-border p-3">
+    <li className="rounded-xl border border-border bg-background/50 p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-sm font-medium">{apiKey.name}</span>
-        <Button variant="outline" size="sm" disabled={!revocable} onClick={onRevoke}>
+        <span className="truncate text-sm font-medium text-foreground">{apiKey.name}</span>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!revocable}
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          onClick={onRevoke}
+        >
           吊销
         </Button>
       </div>
-      <dl className="mt-2 flex flex-col gap-1 border-t border-border pt-2 text-xs">
+      <dl className="mt-2.5 flex flex-col gap-1.5 border-t border-border/70 pt-2.5 text-xs">
         <div className="flex gap-3">
           <dt className="w-16 shrink-0 text-muted-foreground">创建时间</dt>
-          <dd className="text-foreground/80">{formatDate(apiKey.createdAt)}</dd>
+          <dd className="text-foreground/80 tabular-nums">{formatDate(apiKey.createdAt)}</dd>
         </div>
         <div className="flex gap-3">
           <dt className="w-16 shrink-0 text-muted-foreground">最近使用</dt>
-          <dd className="text-foreground/80">
+          <dd className="text-foreground/80 tabular-nums">
             {apiKey.lastUsedAt ? formatDate(apiKey.lastUsedAt) : "从未使用"}
           </dd>
         </div>
@@ -217,7 +223,7 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
               </DialogDescription>
             </DialogHeader>
             <div className="flex items-center gap-2">
-              <code className="min-w-0 flex-1 break-all rounded-lg bg-muted p-3 text-sm">
+              <code className="min-w-0 flex-1 rounded-xl border border-border bg-muted/60 p-3 font-mono text-xs break-all text-foreground">
                 {created?.key}
               </code>
               <Button variant="outline" onClick={() => void handleCopy()}>
@@ -257,9 +263,10 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
   if (!group) {
     // 后端按成员资格返回分组；缺组（如列表缓存滞后）按空态展示，不影响创建入口
     return (
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         <Button
           variant="outline"
+          size="sm"
           className="w-fit"
           disabled={busy}
           onClick={() => {
@@ -270,7 +277,7 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
           <Plus aria-hidden="true" />
           新建密钥
         </Button>
-        <p className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
+        <p className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
           还没有密钥，点击上方按钮新建
         </p>
         {dialog}
@@ -279,31 +286,32 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs text-muted-foreground tabular-nums">
           已用 {group.keys.length}/{group.maxKeys}
         </span>
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-fit"
+          disabled={busy || atLimit}
+          title={atLimit ? "已达上限，请先吊销不用的密钥" : undefined}
+          onClick={() => {
+            setDialogStage("form");
+            setDialogOpen(true);
+          }}
+        >
+          <Plus aria-hidden="true" />
+          新建密钥
+        </Button>
       </div>
-      <Button
-        variant="outline"
-        className="w-fit"
-        disabled={busy || atLimit}
-        title={atLimit ? "已达上限，请先吊销不用的密钥" : undefined}
-        onClick={() => {
-          setDialogStage("form");
-          setDialogOpen(true);
-        }}
-      >
-        <Plus aria-hidden="true" />
-        新建密钥
-      </Button>
       {group.keys.length === 0 ? (
-        <p className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
+        <p className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
           还没有密钥，点击上方按钮新建
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-2.5">
           {group.keys.map((apiKey) => (
             <KeyRow
               key={apiKey.id}

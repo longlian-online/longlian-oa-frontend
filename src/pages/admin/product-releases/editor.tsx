@@ -58,30 +58,32 @@ export default function ProductReleaseEditor({
 
   return (
     <form
-      className="flex max-w-2xl flex-col gap-4"
+      className="flex max-w-3xl flex-col gap-5 rounded-2xl border border-border bg-card p-6 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
       onSubmit={(event) => {
         event.preventDefault();
         onSave();
       }}
     >
-      <VersionField
-        label="产品版本"
-        value={values.version}
-        disabled={locked || pending}
-        onChange={(version) => patch({ version })}
-      />
-      <VersionField
-        label="前端版本"
-        value={values.frontendVersion}
-        disabled={locked || pending}
-        onChange={(frontendVersion) => patch({ frontendVersion })}
-      />
-      <VersionField
-        label="后端版本"
-        value={values.backendVersion}
-        disabled={locked || pending}
-        onChange={(backendVersion) => patch({ backendVersion })}
-      />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <VersionField
+          label="产品版本"
+          value={values.version}
+          disabled={locked || pending}
+          onChange={(version) => patch({ version })}
+        />
+        <VersionField
+          label="前端版本"
+          value={values.frontendVersion}
+          disabled={locked || pending}
+          onChange={(frontendVersion) => patch({ frontendVersion })}
+        />
+        <VersionField
+          label="后端版本"
+          value={values.backendVersion}
+          disabled={locked || pending}
+          onChange={(backendVersion) => patch({ backendVersion })}
+        />
+      </div>
       <Field label="标题">
         <Input
           value={values.title}
@@ -108,7 +110,7 @@ export default function ProductReleaseEditor({
         />
       </Field>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2 border-t border-border/70 pt-4">
         <Button
           type="button"
           variant="ghost"
