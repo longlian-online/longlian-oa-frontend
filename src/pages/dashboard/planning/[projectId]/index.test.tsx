@@ -147,8 +147,15 @@ test.each([undefined, "/dashboard/workshop?keyword=百合&page=4&submitPage=2"])
         .find((item) => item.textContent?.trim() === "删除企划")
         ?.click(),
     );
+    await waitFor(() =>
+      expect(
+        [...document.querySelectorAll("[role='dialog'] button")].find(
+          (button) => button.textContent?.trim() === "删除",
+        ),
+      ).toBeDefined(),
+    );
     await act(async () =>
-      [...document.querySelectorAll("button")]
+      [...document.querySelectorAll<HTMLButtonElement>("[role='dialog'] button")]
         .find((button) => button.textContent?.trim() === "删除")
         ?.click(),
     );

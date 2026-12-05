@@ -56,6 +56,7 @@ export function organizationMembersQuery(
         endJoinedTime: appliedFilters.endJoinedTime || undefined,
         orderDir: appliedFilters.orderDir,
       }),
+    keepPreviousData: true,
   };
 }
 
@@ -81,6 +82,7 @@ export function organizationInviteCodesQuery(
         pageSize: ORGANIZATION_ADMIN_PAGE_SIZE,
         status: status || undefined,
       }),
+    keepPreviousData: true,
   };
 }
 
@@ -97,6 +99,7 @@ export function organizationApplicationsQuery(
         keyword: keyword || undefined,
         orderDir: "DESC",
       }),
+    keepPreviousData: true,
   };
 }
 
@@ -106,6 +109,7 @@ export function organizationDeletionRequestsQuery(
   return {
     key: ["deletionRequests", "management", page],
     queryFn: () => getDeletionRequests(page, ORGANIZATION_ADMIN_PAGE_SIZE),
+    keepPreviousData: true,
   };
 }
 
@@ -122,6 +126,7 @@ export function organizationProjectTypesQuery(
         pageSize: ORGANIZATION_ADMIN_PAGE_SIZE,
         orderDir: "DESC",
       }),
+    keepPreviousData: true,
   };
 }
 
@@ -138,6 +143,7 @@ export function organizationPresetTagsQuery(
         pageSize: ORGANIZATION_ADMIN_PAGE_SIZE,
         orderDir: "DESC",
       }),
+    keepPreviousData: true,
   };
 }
 
@@ -154,6 +160,7 @@ export function organizationPresetFieldsQuery(
         pageSize: ORGANIZATION_ADMIN_PAGE_SIZE,
         orderDir: "DESC",
       }),
+    keepPreviousData: true,
   };
 }
 
@@ -169,6 +176,7 @@ export function organizationProjectsQuery(
         pageNum: page,
         pageSize: ORGANIZATION_ADMIN_PAGE_SIZE,
       }),
+    keepPreviousData: true,
   };
 }
 
@@ -180,6 +188,7 @@ export function organizationTemplatesQuery(
   return {
     key: ["templates", "management", params],
     queryFn: () => getOrganizationTaskTemplateList(params),
+    keepPreviousData: true,
   };
 }
 
@@ -197,6 +206,7 @@ export function organizationTemplateBaseTasksQuery(): ApiQueryOptions<
     key: ["baseTasks", "options", params],
     queryFn: () => getOrganizationBaseTaskList(params),
     staleTime: 60_000,
+    refetchOnWindowFocus: false,
   };
 }
 
