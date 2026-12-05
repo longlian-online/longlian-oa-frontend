@@ -87,3 +87,23 @@ test("invalid generic destinations are not rendered", () => {
   render("/dashboard/planning/create", { listReturnTo: "https://evil.example" });
   expect(container.querySelector("a")?.getAttribute("href")).toBe("/dashboard/planning");
 });
+
+test("工坊历史提交子页面包屑保留工坊来源参数", () => {
+  render("/dashboard/workshop/submissions", {
+    workshopReturnTo: "/dashboard/workshop?page=2&type=%E6%BC%AB%E7%94%BB",
+  });
+  expect(container.textContent).toContain("历史提交");
+  expect(container.querySelector("a")?.getAttribute("href")).toBe(
+    "/dashboard/workshop?page=2&type=%E6%BC%AB%E7%94%BB",
+  );
+});
+
+test("从历史提交进入任务详情时面包屑保留历史提交返回路径", () => {
+  render("/dashboard/planning/21/items/42", {
+    listReturnTo: "/dashboard/workshop/submissions?status=REJECTED&page=2",
+    workshopReturnTo: "/dashboard/workshop?submitPage=2",
+  });
+  const links = [...container.querySelectorAll("a")].map((link) => link.getAttribute("href"));
+  expect(links).toContain("/dashboard/workshop/submissions?status=REJECTED&page=2");
+  expect(links).toContain("/dashboard/workshop?submitPage=2");
+});

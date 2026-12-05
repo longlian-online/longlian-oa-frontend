@@ -51,6 +51,7 @@ function getBreadcrumbItems(
 
   if (segments[1] === "workshop") {
     const items: BreadcrumbItem[] = [{ label: "工坊", to: "/dashboard/workshop" }];
+    if (segments[2] === "submissions") items.push({ label: "历史提交" });
     if (segments[2] === "tasks") items.push({ label: "任务" });
     if (segments[2] === "workflows") items.push({ label: "工作流" });
     if (segments[2] === "create") items.push({ label: "创建工作流" });
@@ -140,6 +141,7 @@ export default function AppBreadcrumb() {
         invites: "邀请码",
         tasks: "任务",
         workflows: "工作流",
+        submissions: "历史提交",
         "task-plaza": "任务广场",
         planning: "企划",
         workshop: "工坊",
@@ -155,6 +157,11 @@ export default function AppBreadcrumb() {
     if (current) items[index] = { ...current, to: listReturn };
   }
   const returnTo = workshopReturnTo(location.state);
+  if (returnTo && segments[1] === "workshop" && segments[2]) {
+    const index = items.findIndex((item) => item.to?.split("?")[0] === "/dashboard/workshop");
+    const current = items[index];
+    if (current) items[index] = { ...current, to: returnTo };
+  }
   if (returnTo && segments[1] === "planning") {
     const index = items.findIndex((item) => item.to?.split("?")[0] === "/dashboard/workshop");
     if (index >= 0) items.splice(index, 1);
