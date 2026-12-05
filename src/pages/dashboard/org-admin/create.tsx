@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ComponentType } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { getListReturnTo } from "@/lib/listReturnTo";
 import { Loader2 } from "lucide-react";
@@ -36,6 +36,21 @@ interface WorkflowForm {
   description: string;
 }
 
+const GuardedWorkflowEditor: ComponentType<
+  ComponentProps<typeof WorkflowEditor> & {
+    dirty?: boolean;
+    bypassLeaveGuard?: boolean;
+  }
+> = WorkflowEditor;
+
+function workflowDraftSignature(form: WorkflowForm, nodes: WorkflowEditorNode[]): string {
+  return JSON.stringify({
+    name: form.name,
+    description: form.description,
+    nodes: toCreateNodes(nodes),
+  });
+}
+
 function toEditorBaseTask(task: OrganizationBaseTaskVO): BaseTaskVO {
   return {
     id: task.id,
@@ -70,11 +85,17 @@ function OrganizationAdminCreateWorkflowContent() {
   });
   const initialized = useRef("");
   const [nodes, setNodes] = useState<WorkflowEditorNode[]>([]);
+  const [initialSignature, setInitialSignature] = useState(() =>
+    workflowDraftSignature({ name: "", description: "" }, []),
+  );
   const loadingBaseTasks = baseQuery.isLoading;
   const loadingTemplate = templateQuery.isLoading;
   const [saveSucceeded, setSaveSucceeded] = useState(false);
   const saving = saveMutation.isPending || saveSucceeded;
   const saveLock = useRef(false);
+  const isDirty =
+    (!isEditing || Boolean(templateQuery.data)) &&
+    workflowDraftSignature(formData, nodes) !== initialSignature;
 
   const canSave = Boolean(
     formData.name.trim() &&
@@ -91,8 +112,11 @@ function OrganizationAdminCreateWorkflowContent() {
     if (templateId && !templateQuery.data) return;
     initialized.current = identity;
     const detail = templateQuery.data;
-    setFormData({ name: detail?.name ?? "", description: detail?.description ?? "" });
-    setNodes(detail ? buildEditorNodes(toWorkflowTemplateNodes(detail.nodes)) : []);
+    const nextForm = { name: detail?.name ?? "", description: detail?.description ?? "" };
+    const nextNodes = detail ? buildEditorNodes(toWorkflowTemplateNodes(detail.nodes)) : [];
+    setFormData(nextForm);
+    setNodes(nextNodes);
+    setInitialSignature(workflowDraftSignature(nextForm, nextNodes));
   }, [templateQuery.data, templateId, session.appScope, session.orgId]);
 
   async function handleSave(): Promise<void> {
@@ -152,8 +176,8 @@ function OrganizationAdminCreateWorkflowContent() {
       {baseQuery.isError && !baseQuery.data && (
         <Button onClick={() => void baseQuery.refetch()}>任务库加载失败，重试</Button>
       )}
-      <div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
-        <h1 className="text-base font-semibold leading-6 text-foreground">
+      <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card/60 px-4 md:px-6 lg:px-8">
+        <h1 className="text-base font-semibold tracking-tight text-foreground">
           {isEditing ? "编辑工作流程" : "创建工作流程"}
         </h1>
         <div className="flex-1" />
@@ -163,31 +187,35 @@ function OrganizationAdminCreateWorkflowContent() {
         </Button>
       </div>
 
-      <div className="grid gap-3 border-b px-4 py-3 md:grid-cols-[280px_minmax(0,1fr)]">
-        <label className="flex flex-col gap-1.5 text-sm text-foreground">
+      <div className="grid gap-4 border-b border-border bg-card/35 px-4 py-3.5 md:grid-cols-[280px_minmax(0,1fr)] md:px-6 lg:px-8">
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           流程名
           <Input
             value={formData.name}
             onChange={(event) => setFormData({ ...formData, name: event.target.value })}
             placeholder="请输入流程名"
+            className="h-10 rounded-xl bg-card"
           />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm text-foreground">
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           简介
           <Textarea
+            rows={1}
             value={formData.description}
             onChange={(event) => setFormData({ ...formData, description: event.target.value })}
             placeholder="描述流程适用场景"
-            className="min-h-10 resize-none"
+            className="h-10 min-h-10 resize-none rounded-xl bg-card py-1.5 leading-5"
           />
         </label>
       </div>
 
-      <div className="flex flex-1 gap-4 overflow-x-clip p-4">
-        <WorkflowEditor
+      <div className="flex flex-1 gap-4 overflow-x-clip bg-muted/20 px-4 py-4 md:px-6 lg:px-8">
+        <GuardedWorkflowEditor
           value={nodes}
           baseTasks={baseTasks}
           loadingBaseTasks={loadingBaseTasks}
+          dirty={isDirty}
+          bypassLeaveGuard={saveSucceeded}
           onChange={setNodes}
         />
       </div>

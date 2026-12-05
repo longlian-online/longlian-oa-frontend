@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
-import { Loader2, Plus, Search } from "lucide-react";
+import { Loader2, Plus, Search, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -62,25 +62,38 @@ export default function NodePanel({ baseTasks, loadingBaseTasks, onAddNode }: No
   }
 
   return (
-    <aside className="min-w-0 overflow-hidden rounded-xl border bg-card">
-      <div className="flex min-h-12 items-center gap-3 border-b px-4 py-2">
+    <aside className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+      <div className="flex min-h-12 items-center gap-3 border-b border-border/80 px-4 py-2">
         <div className="flex shrink-0 items-center gap-2">
           <h2 className="text-sm font-semibold text-foreground">任务节点</h2>
-          <Badge variant="secondary">{baseTasks.length}</Badge>
+          <Badge variant="secondary" className="tabular-nums">
+            {baseTasks.length}
+          </Badge>
         </div>
         <p className="hidden text-xs text-muted-foreground lg:block">拖到下方流程区，或点击追加</p>
-        <div className="relative ml-auto w-48 max-w-full">
+        <div className="relative ml-auto w-52 max-w-full">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={keyword}
             placeholder="搜索任务"
-            className="pl-9"
+            aria-label="搜索任务节点"
+            className="h-8 rounded-full border-border/75 bg-background/70 pl-9 pr-8 text-sm"
             onChange={(event) => setKeyword(event.target.value)}
           />
+          {keyword && (
+            <button
+              type="button"
+              aria-label="清空任务搜索"
+              className="absolute right-2 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              onClick={() => setKeyword("")}
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="flex min-h-16 items-center gap-2 overflow-x-auto px-3 py-2">
+      <div className="flex min-h-16 items-center gap-2 overflow-x-auto px-3.5 py-2.5">
         {loadingBaseTasks ? (
           <div className="flex w-full items-center justify-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" />
@@ -103,14 +116,14 @@ export default function NodePanel({ baseTasks, loadingBaseTasks, onAddNode }: No
                 title={
                   description ? `${task.name}：${description}` : "拖到下方流程区，或点击添加到末尾"
                 }
-                className="group inline-flex h-10 max-w-44 shrink-0 cursor-grab items-center gap-2 rounded-full border bg-background px-2.5 text-left transition-colors hover:border-foreground/30 active:cursor-grabbing"
+                className="group inline-flex h-9 max-w-44 shrink-0 cursor-grab items-center gap-2 rounded-full border border-border/80 bg-background px-2.5 text-left transition-colors hover:border-foreground/25 hover:bg-muted/60 active:cursor-grabbing motion-reduce:transition-none"
                 onClick={() => onAddNode(String(task.id))}
                 onPointerEnter={(event) => handlePrepareDragImage(event.currentTarget)}
                 onPointerDown={(event) => handlePrepareDragImage(event.currentTarget)}
                 onDragEnd={handleDragEnd}
                 onDragStart={(event) => handleDragStart(event, String(task.id))}
               >
-                <div className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-foreground">
+                <div className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted/70 text-foreground">
                   <WorkflowTaskIcon
                     taskName={task.name}
                     iconName={task.icon}
@@ -118,7 +131,7 @@ export default function NodePanel({ baseTasks, loadingBaseTasks, onAddNode }: No
                   />
                 </div>
                 <span className="truncate text-sm font-medium text-foreground">{task.name}</span>
-                <Plus className="size-4 shrink-0 text-muted-foreground" />
+                <Plus className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
               </button>
             );
           })

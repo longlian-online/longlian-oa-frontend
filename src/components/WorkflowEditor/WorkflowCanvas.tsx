@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import {
-  Controls,
+  Background,
+  BackgroundVariant,
   MarkerType,
   ReactFlow,
   useEdgesState,
@@ -13,6 +14,7 @@ import {
 import { Layers2 } from "lucide-react";
 import "@xyflow/react/dist/style.css";
 
+import WorkflowViewportControls from "@/components/WorkflowViewportControls";
 import { Badge } from "@/components/ui/badge";
 import type { BaseTaskVO } from "@/types/workflowTemplate";
 import { buildDragPreviewScene } from "./dragPreview";
@@ -98,8 +100,11 @@ function buildEdges(nodes: WorkflowEditorNode[]): Edge[] {
         source: source.localId,
         target: target.localId,
         type: "smoothstep",
-        markerEnd: { type: MarkerType.ArrowClosed },
-        style: { strokeWidth: 1.5 },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: "var(--muted-foreground)",
+        },
+        style: { strokeWidth: 1.5, stroke: "var(--border)" },
       })),
     );
   });
@@ -242,19 +247,24 @@ export default function WorkflowCanvas({
 
   if (nodes.length === 0) {
     return (
-      <section className="flex h-full flex-col overflow-hidden rounded-xl border bg-card">
-        <div className="flex h-12 items-center justify-between border-b px-4">
-          <span className="flex items-center gap-2 text-sm font-medium">
+      <section className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+        <div className="flex h-12 items-center justify-between border-b border-border/80 px-4">
+          <span className="flex items-center gap-2 text-sm font-medium text-foreground">
             <Layers2 className="size-4 text-muted-foreground" />
             流程阶段
           </span>
-          <Badge variant="outline">0 个节点</Badge>
+          <Badge variant="outline" className="tabular-nums">
+            0 个节点
+          </Badge>
         </div>
         <div
-          className="flex flex-1 items-center justify-center text-center"
+          className="flex flex-1 flex-col items-center justify-center gap-2 bg-muted/20 px-6 text-center"
           onDragOver={handleDragOver}
           onDrop={handleDrop}
         >
+          <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+            <Layers2 className="size-4" />
+          </span>
           <p className="text-sm font-medium text-foreground">从上方任务库拖入第一个节点</p>
         </div>
       </section>
@@ -262,9 +272,9 @@ export default function WorkflowCanvas({
   }
 
   return (
-    <section className="relative h-full overflow-hidden rounded-xl border bg-card">
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-12 items-center justify-between border-b bg-card px-4">
-        <span className="flex shrink-0 items-center gap-2 text-sm font-medium">
+    <section className="relative h-full overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-12 items-center justify-between border-b border-border/80 bg-card px-4">
+        <span className="flex shrink-0 items-center gap-2 text-sm font-medium text-foreground">
           <Layers2 className="size-4 text-muted-foreground" />
           流程阶段
         </span>
@@ -272,7 +282,9 @@ export default function WorkflowCanvas({
           <span className="hidden text-xs text-muted-foreground md:inline">
             拖入节点中心并行，拖到左侧或列间插入阶段
           </span>
-          <Badge variant="outline">{nodes.length} 个节点</Badge>
+          <Badge variant="outline" className="tabular-nums">
+            {nodes.length} 个节点
+          </Badge>
         </div>
       </div>
       <ReactFlow<CanvasNode, Edge>
@@ -306,11 +318,8 @@ export default function WorkflowCanvas({
         onDrop={handleDrop}
         className="bg-muted/20 pt-12"
       >
-        <Controls
-          showInteractive={false}
-          aria-label="画布导航"
-          className="overflow-hidden rounded-lg border border-border [&>button]:!border-border [&>button]:!bg-card [&>button]:!text-foreground [&>button>svg]:!fill-current"
-        />
+        <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="var(--border)" />
+        <WorkflowViewportControls />
       </ReactFlow>
     </section>
   );
