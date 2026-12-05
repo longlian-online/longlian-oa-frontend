@@ -64,7 +64,11 @@ export function mySubmissionsQuery(
     keyword: keyword || undefined,
     sortDirection,
   };
-  return { key: ["mySubmissions", params], queryFn: () => getMySubmissions(params) };
+  return {
+    key: ["mySubmissions", params],
+    queryFn: () => getMySubmissions(params),
+    keepPreviousData: true,
+  };
 }
 
 export function workflowListQuery(
