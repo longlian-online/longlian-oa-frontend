@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-query";
 import { act, useState, type ComponentProps, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { createMemoryRouter, RouterProvider, useNavigate } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 
 import { ConfirmDialogProvider } from "@/components/ConfirmDialog";
@@ -146,3 +148,184 @@ test("英文编辑、切换节点和退场后的重新选择保留各自名称",
   expect(container.querySelector("input")?.value).toBe("复核");
   expect(nodes.map((node) => node.customName)).toEqual(["", "复核"]);
 });
+
+function dialogButton(label: string): HTMLButtonElement {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
+    (entry) => entry.textContent?.trim() === label,
+  );
+  if (!found) throw new Error(`缺少弹窗按钮：${label}`);
+  return found;
+}
+
+function RoutedWorkflowHarness({
+  initialNodes = [],
+  useExplicitDirty = false,
+}: {
+  initialNodes?: WorkflowEditorNode[];
+  useExplicitDirty?: boolean;
+}): ReactElement {
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [value, setValue] = useState<WorkflowEditorNode[]>(initialNodes);
+  const [saved, setSaved] = useState(false);
+  const saveMutation = useMutation({
+    mutationFn: async (_payload: {
+      name: string;
+      nodes: WorkflowEditorNode[];
+    }): Promise<void> => {},
+  });
+  const unrelatedMutation = useMutation({
+    mutationFn: async (_notificationId: string): Promise<void> => {},
+  });
+
+  const explicitDirty = useExplicitDirty ? Boolean(name.trim() || value.length > 0) : undefined;
+
+  return (
+    <main>
+      <input aria-label="流程名" value={name} onChange={(event) => setName(event.target.value)} />
+      <button type="button" onClick={() => void unrelatedMutation.mutateAsync("notif-1")}>
+        标记通知已读
+      </button>
+      <button type="button" onClick={() => void navigate("/dashboard/org-admin/workflows")}>
+        离开到列表
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          void saveMutation.mutateAsync({ name, nodes: value }).then(() => {
+            setSaved(true);
+            void navigate("/dashboard/org-admin/workflows");
+          });
+        }}
+      >
+        保存并离开
+      </button>
+      <WorkflowEditor
+        value={value}
+        onChange={setValue}
+        baseTasks={[]}
+        loadingBaseTasks={false}
+        dirty={explicitDirty}
+        bypassLeaveGuard={useExplicitDirty ? saved : undefined}
+      />
+    </main>
+  );
+}
+
+async function mountRoutedEditor(
+  props: { initialNodes?: WorkflowEditorNode[]; useExplicitDirty?: boolean } = {},
+) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/dashboard/org-admin/create",
+        element: (
+          <ConfirmDialogProvider>
+            <RoutedWorkflowHarness {...props} />
+          </ConfirmDialogProvider>
+        ),
+      },
+      { path: "/dashboard/org-admin/workflows", element: <p>模板列表页</p> },
+    ],
+    { initialEntries: ["/dashboard/org-admin/create"] },
+  );
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+  });
+  return { router, queryClient };
+}
+
+test("UX-007：未修改工作流时允许直接离开，且不拦截 beforeunload", async (): Promise<void> => {
+  const { router } = await mountRoutedEditor();
+  const unloadEvent = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(unloadEvent);
+  expect(unloadEvent.defaultPrevented).toBe(false);
+
+  await click("离开到列表");
+  await vi.waitFor(() => {
+    expect(router.state.location.pathname).toBe("/dashboard/org-admin/workflows");
+    expect(container.textContent).toContain("模板列表页");
+  });
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+});
+
+test("UX-007：编辑节点后离开会弹出未保存确认，继续编辑保留内容，放弃并离开可跳转", async (): Promise<void> => {
+  const { router } = await mountRoutedEditor({
+    initialNodes: [
+      { localId: "one", baseTaskId: "1", customName: "翻译", sort: 1, parallelSort: 1 },
+    ],
+  });
+  await click("one");
+  const nodeNameInput = container.querySelectorAll("input")[1]!;
+  await inputValue(nodeNameInput, "精翻");
+
+  const unloadEvent = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(unloadEvent);
+  expect(unloadEvent.defaultPrevented).toBe(true);
+
+  await click("离开到列表");
+  await vi.waitFor(() => {
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("离开当前页面？");
+  });
+  expect(router.state.location.pathname).toBe("/dashboard/org-admin/create");
+
+  await act(async () => dialogButton("继续编辑").click());
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+  expect(router.state.location.pathname).toBe("/dashboard/org-admin/create");
+  expect(container.querySelectorAll("input")[1]?.value).toBe("精翻");
+
+  await click("离开到列表");
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull());
+  await act(async () => dialogButton("放弃并离开").click());
+  await vi.waitFor(() => {
+    expect(router.state.location.pathname).toBe("/dashboard/org-admin/workflows");
+    expect(container.textContent).toContain("模板列表页");
+  });
+});
+
+test("UX-007：仅填写同页流程名时自动拦截离开，保存成功后直接放行", async (): Promise<void> => {
+  const { router } = await mountRoutedEditor();
+  const titleInput = container.querySelector<HTMLInputElement>('input[aria-label="流程名"]')!;
+  await inputValue(titleInput, "漫画标准流程");
+
+  await click("离开到列表");
+  await vi.waitFor(() => {
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("离开当前页面？");
+  });
+  await act(async () => dialogButton("继续编辑").click());
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+
+  await click("保存并离开");
+  await vi.waitFor(() => {
+    expect(router.state.location.pathname).toBe("/dashboard/org-admin/workflows");
+    expect(container.textContent).toContain("模板列表页");
+  });
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+});
+
+test.each([false, true])(
+  "UX-007：编辑期间触发无关 mutation 不得绕过未保存离开拦截（useExplicitDirty=%s）",
+  async (useExplicitDirty): Promise<void> => {
+    const { router } = await mountRoutedEditor({ useExplicitDirty });
+    const titleInput = container.querySelector<HTMLInputElement>('input[aria-label="流程名"]')!;
+    await inputValue(titleInput, "未保存草稿");
+
+    await click("标记通知已读");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    await click("离开到列表");
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="dialog"]')?.textContent).toContain("离开当前页面？");
+    });
+    expect(router.state.location.pathname).toBe("/dashboard/org-admin/create");
+  },
+);

@@ -72,7 +72,7 @@ export default function OrganizationSettingsPage(): ReactElement {
 
   if (orgsQuery.isError) {
     return (
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
         <p className="text-sm text-muted-foreground">组织列表加载失败</p>
         <Button
           type="button"
@@ -94,7 +94,7 @@ export default function OrganizationSettingsPage(): ReactElement {
 
   if (!organization) {
     return (
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
         <p className="text-sm text-muted-foreground">未找到该组织或你已不在该组织中</p>
         <Link
           to="/dashboard/settings/account"
@@ -107,31 +107,33 @@ export default function OrganizationSettingsPage(): ReactElement {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2.5">
-        <Avatar className="size-8 shrink-0">
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center gap-3">
+        <Avatar className="size-9 shrink-0 ring-1 ring-border">
           <AvatarImage src={organization.avatarUrl} alt="" />
           <AvatarFallback>
             <Building2 aria-hidden="true" className="size-4" />
           </AvatarFallback>
         </Avatar>
-        <h1 className="truncate text-xl font-semibold text-foreground">{organization.name}</h1>
-        <span className="shrink-0 rounded-md bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
+        <h1 className="truncate text-xl font-semibold tracking-tight text-foreground">
+          {organization.name}
+        </h1>
+        <span className="shrink-0 rounded-full border border-border bg-muted/60 px-2.5 py-0.5 text-xs text-muted-foreground">
           {organizationMemberRoleLabel(organization.role)}
         </span>
       </div>
 
       <section
         id="notifications"
-        className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4"
+        className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
       >
-        <h2 className="text-base font-medium">邮件通知</h2>
+        <h2 className="text-base font-medium text-foreground">邮件通知</h2>
         <OrganizationNotificationPreferences orgId={organization.id} />
       </section>
 
       {isManager ? (
-        <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
-          <h2 className="text-base font-medium">存储设置</h2>
+        <section className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+          <h2 className="text-base font-medium text-foreground">存储设置</h2>
           <div className="flex flex-col gap-2">
             <Label>存放位置</Label>
             <Button
@@ -148,8 +150,8 @@ export default function OrganizationSettingsPage(): ReactElement {
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
-        <h2 className="text-base font-medium">OpenAPI 密钥</h2>
+      <section className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+        <h2 className="text-base font-medium text-foreground">OpenAPI 密钥</h2>
         <OpenApiKeySettings orgId={organization.id} />
       </section>
     </div>

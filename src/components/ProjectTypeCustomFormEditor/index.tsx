@@ -68,7 +68,7 @@ export default function ProjectTypeCustomFormEditor({
         </Button>
       </div>
       {value.length === 0 ? (
-        <div className="rounded-lg border border-dashed px-3 py-4 text-sm text-muted-foreground">
+        <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-5 text-sm text-muted-foreground">
           还没有默认字段。
         </div>
       ) : (
@@ -137,7 +137,7 @@ function FloatingPresetList({
       id={listId}
       role="listbox"
       aria-label="组织预置表单字段"
-      className="fixed z-[80] max-h-60 overflow-y-auto overscroll-contain rounded-lg bg-popover p-1 text-popover-foreground ring-1 ring-foreground/10"
+      className="fixed z-[80] max-h-60 overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-[0_8px_24px_rgb(0_0_0/0.08)] dark:shadow-none"
     >
       {children}
     </div>,
@@ -209,7 +209,7 @@ function FieldRow({
   }
 
   return (
-    <li className="grid min-w-0 grid-cols-1 gap-2 rounded-lg border bg-muted/20 p-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+    <li className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-border bg-muted/20 p-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
       <div ref={presetFieldRef} className="relative min-w-0">
         <Input
           value={item.name}
@@ -252,7 +252,7 @@ function FieldRow({
                   key={preset.id}
                   type="button"
                   role="option"
-                  className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                  className="flex w-full rounded-md px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-accent motion-reduce:transition-none"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => handlePickPreset(preset.id)}
                 >

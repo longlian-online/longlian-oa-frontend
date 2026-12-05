@@ -69,17 +69,22 @@ export function ConfirmDialogProvider({ children }: ConfirmDialogProviderProps) 
     <ConfirmDialogContext.Provider value={contextValue}>
       {children}
       <Dialog open={!!currentRequest} onOpenChange={(open) => !open && handleClose(false)}>
-        <DialogContent showCloseButton={false}>
+        <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{currentRequest?.title}</DialogTitle>
-            <DialogDescription>{currentRequest?.description}</DialogDescription>
+            <DialogTitle className="text-base font-semibold tracking-tight">
+              {currentRequest?.title}
+            </DialogTitle>
+            <DialogDescription className="text-[13px] leading-5">
+              {currentRequest?.description}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => handleClose(false)}>
+            <Button variant="outline" className="rounded-full" onClick={() => handleClose(false)}>
               {currentRequest?.cancelText}
             </Button>
             <Button
               variant={currentRequest?.variant === "destructive" ? "destructive" : "default"}
+              className="rounded-full"
               onClick={() => handleClose(true)}
             >
               {currentRequest?.confirmText}

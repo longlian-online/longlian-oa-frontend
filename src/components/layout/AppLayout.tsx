@@ -20,6 +20,26 @@ import { usePageLoadingVisible } from "@/hooks/usePendingPathname";
 import { cn } from "@/lib/utils";
 import { CurrentUserProvider } from "@/hooks/useCurrentUser";
 
+export function centeredPageContainerClassName(pathname: string): string | undefined {
+  if (
+    pathname === "/dashboard/settings" ||
+    pathname.startsWith("/dashboard/settings/") ||
+    pathname === "/dashboard/updates"
+  ) {
+    return "mx-auto max-w-2xl";
+  }
+  if (pathname === "/dashboard/org-admin/settings") {
+    return "mx-auto max-w-4xl";
+  }
+  if (
+    pathname === "/dashboard/planning/create" ||
+    /^\/dashboard\/planning\/[^/]+\/edit$/.test(pathname)
+  ) {
+    return "mx-auto max-w-5xl";
+  }
+  return undefined;
+}
+
 export default function AppLayout(): ReactElement {
   const { pathname } = useLocation();
   const showPageLoading = usePageLoadingVisible();
@@ -88,7 +108,7 @@ export default function AppLayout(): ReactElement {
             ) : (
               <PageContainer
                 size={isFluidLayout ? "fluid" : "wide"}
-                className={cn(isSettings && "mx-auto max-w-2xl")}
+                className={centeredPageContainerClassName(pathname)}
               >
                 <AppBreadcrumb />
                 <PageTransition>
@@ -122,39 +142,42 @@ export default function AppLayout(): ReactElement {
               ) : switcher.organizations.length === 0 ? (
                 <p className="text-muted-foreground px-2 py-3 text-sm">暂无已加入的组织</p>
               ) : (
-                switcher.organizations.map((organization) => (
-                  <Button
-                    key={organization.id}
-                    variant="ghost"
-                    className={cn(
-                      "h-auto w-full justify-start gap-2.5 px-2 py-2.5",
-                      organization.id === switcher.currentOrgId &&
-                        "bg-secondary disabled:opacity-100",
-                    )}
-                    disabled={
-                      organization.id === switcher.currentOrgId || switcher.switchingOrgId !== null
-                    }
-                    onClick={async () => {
-                      await switcher.switchOrganization(organization.id);
-                      setIsMobileOrgDialogOpen(false);
-                    }}
-                  >
-                    <Avatar size="sm">
-                      <AvatarImage src={organization.avatarUrl} alt="" />
-                      <AvatarFallback>
-                        {organization.name?.slice(0, 1) || <Building2 className="size-3.5" />}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="min-w-0 flex-1 truncate text-left">{organization.name}</span>
-                    {switcher.switchingOrgId === organization.id ? (
-                      <span className="text-muted-foreground text-xs">切换中...</span>
-                    ) : (
-                      organization.id === switcher.currentOrgId && (
-                        <span className="text-muted-foreground text-xs">当前</span>
-                      )
-                    )}
-                  </Button>
-                ))
+                switcher.organizations.map((organization) => {
+                  const isCurrent = organization.id === switcher.currentOrgId;
+                  return (
+                    <Button
+                      key={organization.id}
+                      variant="ghost"
+                      className={cn(
+                        "h-auto w-full justify-start gap-2.5 rounded-xl px-2.5 py-2.5",
+                        isCurrent &&
+                          "bg-accent-soft text-accent-soft-foreground ring-1 ring-accent-soft-border disabled:opacity-100",
+                      )}
+                      disabled={isCurrent || switcher.switchingOrgId !== null}
+                      onClick={async () => {
+                        await switcher.switchOrganization(organization.id);
+                        setIsMobileOrgDialogOpen(false);
+                      }}
+                    >
+                      <Avatar size="sm" className="ring-1 ring-border">
+                        <AvatarImage src={organization.avatarUrl} alt="" />
+                        <AvatarFallback>
+                          {organization.name?.slice(0, 1) || <Building2 className="size-3.5" />}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="min-w-0 flex-1 truncate text-left">{organization.name}</span>
+                      {switcher.switchingOrgId === organization.id ? (
+                        <span className="text-muted-foreground text-xs">切换中...</span>
+                      ) : (
+                        isCurrent && (
+                          <span className="rounded-full bg-background/80 px-2 py-0.5 text-[11px] font-medium text-accent-soft-foreground ring-1 ring-accent-soft-border">
+                            当前
+                          </span>
+                        )
+                      )}
+                    </Button>
+                  );
+                })
               )}
             </div>
           </DialogContent>

@@ -127,8 +127,8 @@ export default function ProjectAttachments({
       aria-labelledby="project-attachments-title"
       className={
         isEmpty
-          ? "scroll-mt-6 rounded-xl border border-border bg-card px-4 py-3"
-          : "scroll-mt-6 rounded-xl border border-border bg-card p-4"
+          ? "scroll-mt-6 rounded-2xl border border-border bg-card px-5 py-3.5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
+          : "scroll-mt-6 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -141,7 +141,13 @@ export default function ProjectAttachments({
             <Paperclip className="size-4 text-muted-foreground" />
             附件
           </h2>
-          {isEmpty && <span className="text-xs text-muted-foreground">暂无附件</span>}
+          {isEmpty ? (
+            <span className="text-xs text-muted-foreground">暂无附件</span>
+          ) : attachments.length > 0 ? (
+            <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+              {attachments.length}
+            </span>
+          ) : null}
         </div>
         {isCreator && (
           <>
@@ -149,6 +155,7 @@ export default function ProjectAttachments({
             <Button
               size="sm"
               variant="outline"
+              className="rounded-full"
               disabled={uploading || createMutation.isPending}
               onClick={() => inputRef.current?.click()}
             >
@@ -164,28 +171,43 @@ export default function ProjectAttachments({
       </div>
 
       {attachmentsQuery.isLoading ? (
-        <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">加载中...</p>
+        <p className="mt-3 border-t border-border/70 pt-3 text-xs text-muted-foreground">
+          加载中...
+        </p>
       ) : isEmpty ? null : (
-        <ul className="mt-3 divide-y border-t">
+        <ul className="mt-3 divide-y divide-border/70 border-t border-border/70">
           {attachments.map((attachment) => (
-            <li key={attachment.id} className="flex min-w-0 items-center gap-2.5 py-2.5">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+            <li
+              key={attachment.id}
+              className="-mx-2 flex min-w-0 items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-muted/35"
+            >
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary/80 text-muted-foreground">
                 <FileText className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="break-words text-sm font-medium" title={attachment.fileName}>
+                <p
+                  className="truncate text-sm font-medium text-foreground"
+                  title={attachment.fileName}
+                >
                   {attachment.fileName}
                 </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {formatBytes(attachment.fileSize)} · {attachment.uploaderName} ·{" "}
-                  {formatDate(attachment.createdAt)}
+                <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                  {[
+                    formatBytes(attachment.fileSize),
+                    attachment.uploaderName?.trim(),
+                    attachment.createdAt ? formatDate(attachment.createdAt) : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 <Button
                   variant="ghost"
                   size="icon-sm"
+                  className="rounded-full"
                   aria-label={`预览 ${attachment.fileName}`}
+                  title="预览"
                   onClick={() => handlePreview(attachment)}
                 >
                   <Eye />
@@ -193,7 +215,9 @@ export default function ProjectAttachments({
                 <Button
                   variant="ghost"
                   size="icon-sm"
+                  className="rounded-full"
                   aria-label={`下载 ${attachment.fileName}`}
+                  title="下载"
                   disabled={openingId === attachment.id}
                   onClick={() => void handleDownload(attachment)}
                 >
@@ -208,6 +232,8 @@ export default function ProjectAttachments({
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`删除 ${attachment.fileName}`}
+                    title="删除"
+                    className="rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                     disabled={deleteMutation.isPending}
                     onClick={() => void handleDelete(attachment)}
                   >

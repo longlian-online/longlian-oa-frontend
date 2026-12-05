@@ -59,7 +59,7 @@ export default function OrganizationNotificationPreferences({
     <TooltipProvider>
       <div className="flex flex-col gap-3">
         {!globalOn ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary/50 px-3 py-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground">
             <span>全局邮件通知已关闭</span>
             <Link
               to="/dashboard/settings/notifications"
@@ -69,7 +69,7 @@ export default function OrganizationNotificationPreferences({
             </Link>
           </div>
         ) : disabledGlobalKindsCount > 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary/50 px-3 py-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground tabular-nums">
             <span>{disabledGlobalKindsCount} 项类型已在全局关闭</span>
             <Link
               to="/dashboard/settings/notifications"
@@ -117,7 +117,7 @@ export default function OrganizationNotificationPreferences({
             />
           </div>
 
-          <div className="ml-3 flex flex-col gap-3 border-l pl-3">
+          <div className="ml-2.5 flex flex-col gap-3 border-l border-border/80 pl-3.5">
             {kinds.map((item) => {
               const globalKindOn = isGlobalKindEnabled(config, item.kind);
               const blockedByGlobal = !globalOn;
@@ -136,17 +136,20 @@ export default function OrganizationNotificationPreferences({
                 <div
                   key={item.kind}
                   className={cn(
-                    "flex items-center justify-between gap-3",
+                    "flex items-center justify-between gap-3 py-0.5",
                     (blockedByGlobal || blockedByGlobalKind || blockedByOrg) && "opacity-60",
                   )}
                 >
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <span id={`org-${orgId}-${item.kind}-label`} className="text-sm">
+                    <span
+                      id={`org-${orgId}-${item.kind}-label`}
+                      className="text-sm text-foreground"
+                    >
                       {item.label}
                     </span>
                     <NotificationHint label={item.label} text={item.hint} />
                     {statusTag ? (
-                      <span className="rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
+                      <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">
                         {statusTag}
                       </span>
                     ) : null}

@@ -52,6 +52,14 @@ interface TagColorSelectProps {
   disabled: boolean;
 }
 
+const TAG_DOT_CLASSES: Record<ProjectMetadataTagColor, string> = {
+  blue: "bg-blue-500",
+  green: "bg-green-500",
+  amber: "bg-amber-500",
+  rose: "bg-rose-500",
+  violet: "bg-violet-500",
+};
+
 function TagColorSelect({ color, label, onChange, disabled }: TagColorSelectProps) {
   return (
     <Select
@@ -59,15 +67,37 @@ function TagColorSelect({ color, label, onChange, disabled }: TagColorSelectProp
       onValueChange={(value: string | null) => onChange(normalizeProjectMetadataTagColor(value))}
       disabled={disabled}
     >
-      <SelectTrigger size="sm" className="w-24 shrink-0" aria-label={label}>
-        <SelectValue>{color ? PROJECT_METADATA_TAG_COLOR_LABELS[color] : "默认颜色"}</SelectValue>
+      <SelectTrigger size="sm" className="w-26 shrink-0" aria-label={label}>
+        <SelectValue>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className={`size-2 shrink-0 rounded-full ${color ? TAG_DOT_CLASSES[color] : "bg-muted-foreground/50"}`}
+            />
+            {color ? PROJECT_METADATA_TAG_COLOR_LABELS[color] : "默认颜色"}
+          </span>
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
-          <SelectItem value="default">默认颜色</SelectItem>
+          <SelectItem value="default">
+            <span className="inline-flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="size-2 shrink-0 rounded-full bg-muted-foreground/50"
+              />
+              默认颜色
+            </span>
+          </SelectItem>
           {PROJECT_METADATA_TAG_COLORS.map((value) => (
             <SelectItem key={value} value={value}>
-              {PROJECT_METADATA_TAG_COLOR_LABELS[value]}
+              <span className="inline-flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className={`size-2 shrink-0 rounded-full ${TAG_DOT_CLASSES[value]}`}
+                />
+                {PROJECT_METADATA_TAG_COLOR_LABELS[value]}
+              </span>
             </SelectItem>
           ))}
         </SelectGroup>
@@ -161,7 +191,7 @@ export default function ProjectMetadataEditor({
   }
 
   return (
-    <section className="flex min-w-0 flex-col gap-3 border-b py-4">
+    <section className="flex min-w-0 flex-col gap-3 border-b border-border/70 py-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Tags className="size-4 text-muted-foreground" />
@@ -172,6 +202,7 @@ export default function ProjectMetadataEditor({
             type="button"
             variant="outline"
             size="sm"
+            className="rounded-full"
             disabled={disabled}
             onClick={() => setShowInput(true)}
           >
@@ -185,7 +216,7 @@ export default function ProjectMetadataEditor({
           {tags.map((tag, index) => (
             <li
               key={tag.id}
-              className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/20 p-2"
+              className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/20 px-3 py-2"
             >
               <div className="min-w-0 max-w-full flex-1 basis-40">
                 <ProjectMetadataTag tag={tag} />
@@ -205,6 +236,7 @@ export default function ProjectMetadataEditor({
                   type="button"
                   variant="ghost"
                   size="icon-sm"
+                  className="rounded-full"
                   title="上移"
                   aria-label={`上移标签 ${index + 1} ${tag.key}`}
                   disabled={disabled || index === 0}
@@ -216,6 +248,7 @@ export default function ProjectMetadataEditor({
                   type="button"
                   variant="ghost"
                   size="icon-sm"
+                  className="rounded-full"
                   title="下移"
                   aria-label={`下移标签 ${index + 1} ${tag.key}`}
                   disabled={disabled || index === tags.length - 1}
@@ -227,6 +260,7 @@ export default function ProjectMetadataEditor({
                   type="button"
                   variant="ghost"
                   size="icon-sm"
+                  className="rounded-full"
                   title="删除"
                   aria-label={`删除标签 ${index + 1} ${tag.key}`}
                   disabled={disabled}
@@ -240,7 +274,7 @@ export default function ProjectMetadataEditor({
         </ol>
       )}
       {showInput && (
-        <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-3">
+        <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-muted/20 p-3.5">
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-1.5">
               <label htmlFor={`${inputId}-key`} className="text-xs font-medium">
@@ -275,7 +309,7 @@ export default function ProjectMetadataEditor({
                   aria-controls={`${inputId}-presets`}
                   title={presetsStatus === "loading" ? "正在加载预制标签" : "选择预制标签"}
                   disabled={disabled}
-                  className="absolute top-1/2 right-1 -translate-y-1/2"
+                  className="absolute top-1/2 right-1 -translate-y-1/2 rounded-full"
                   onClick={() => setPresetMenuOpen((open) => !open)}
                 >
                   <ChevronDown />
@@ -285,7 +319,7 @@ export default function ProjectMetadataEditor({
                     id={`${inputId}-presets`}
                     role="listbox"
                     aria-label="组织预制标签"
-                    className="absolute top-full right-0 left-0 z-50 mt-1 max-h-60 overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground ring-1 ring-foreground/10"
+                    className="absolute top-full right-0 left-0 z-50 mt-1 max-h-60 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-[0_8px_24px_rgb(0_0_0/0.08)] dark:shadow-none"
                   >
                     {visiblePresets.length === 0 ? (
                       <div className="px-2 py-1.5 text-sm text-muted-foreground">
@@ -297,10 +331,14 @@ export default function ProjectMetadataEditor({
                           key={preset.id}
                           type="button"
                           role="option"
-                          className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
                           onMouseDown={(event) => event.preventDefault()}
                           onClick={() => handlePickPreset(preset.id)}
                         >
+                          <span
+                            aria-hidden="true"
+                            className={`size-2 shrink-0 rounded-full ${preset.color ? TAG_DOT_CLASSES[preset.color] : "bg-muted-foreground/45"}`}
+                          />
                           {preset.name}
                         </button>
                       ))
@@ -344,6 +382,7 @@ export default function ProjectMetadataEditor({
                 type="button"
                 size="sm"
                 variant="secondary"
+                className="rounded-full"
                 disabled={disabled || !draft.key.trim()}
                 onClick={handleAddTag}
               >
@@ -353,6 +392,7 @@ export default function ProjectMetadataEditor({
                 type="button"
                 size="sm"
                 variant="ghost"
+                className="rounded-full"
                 disabled={disabled}
                 onClick={closeInput}
               >

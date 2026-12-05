@@ -26,6 +26,16 @@ const FILTERS: { label: string; value?: ProductReleaseStatus }[] = [
   { label: "已撤回", value: "WITHDRAWN" },
 ];
 
+function releaseStatusBadgeClass(status: ProductReleaseStatus): string {
+  if (status === "PUBLISHED") {
+    return "border-status-success/20 bg-status-success-soft text-status-success";
+  }
+  if (status === "DRAFT") {
+    return "border-status-warning/25 bg-status-warning-soft text-status-warning";
+  }
+  return "border-border bg-muted/70 text-muted-foreground";
+}
+
 export default function ProductReleaseListPage(): ReactElement {
   const location = useLocation();
   const returnState = { ...location.state, listReturnTo: location.pathname + location.search };
@@ -39,9 +49,9 @@ export default function ProductReleaseListPage(): ReactElement {
 
   return (
     <AdminLayout title="产品版本">
-      <ListPageLayout className="gap-4">
+      <ListPageLayout className="gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap items-center gap-1 rounded-full border border-border bg-card p-1">
             {FILTERS.map((filter) => {
               const selected = filter.value === status;
               return (
@@ -51,6 +61,7 @@ export default function ProductReleaseListPage(): ReactElement {
                   size="sm"
                   variant={selected ? "secondary" : "ghost"}
                   aria-pressed={selected}
+                  className="rounded-full"
                   onClick={() => {
                     updateQuery({ status: filter.value ?? "" });
                   }}
@@ -91,21 +102,27 @@ export default function ProductReleaseListPage(): ReactElement {
                   key={release.id}
                   to={`/admin/product-releases/${release.id}`}
                   state={returnState}
-                  className="flex flex-col gap-1 rounded-xl border p-4 transition-colors hover:bg-muted"
+                  className="flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-colors hover:border-foreground/15 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] motion-reduce:transition-none dark:shadow-none"
                 >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">{formatProductVersion(release.version)}</span>
-                    <Badge variant={release.status === "PUBLISHED" ? "outline" : "secondary"}>
-                      {statusLabel(release.status)}
-                    </Badge>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {formatProductVersion(release.version)}
+                      </span>
+                      <Badge variant="outline" className={releaseStatusBadgeClass(release.status)}>
+                        {statusLabel(release.status)}
+                      </Badge>
+                    </div>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {formatReleaseTime(release.publishedAt || release.updatedAt)}
+                    </span>
                   </div>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground tabular-nums">
                     前端 {release.frontendVersion} · 后端 {release.backendVersion}
                   </p>
-                  {release.title ? <p className="text-sm">{release.title}</p> : null}
-                  <p className="text-xs text-muted-foreground">
-                    {formatReleaseTime(release.publishedAt || release.updatedAt)}
-                  </p>
+                  {release.title ? (
+                    <p className="text-sm font-medium text-foreground">{release.title}</p>
+                  ) : null}
                 </Link>
               ))}
             </div>

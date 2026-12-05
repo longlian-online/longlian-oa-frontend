@@ -15,7 +15,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }): string =>
   cn(
     "group flex min-w-0 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-[color,background-color,transform] duration-200 ease-smooth motion-safe:active:scale-[0.985]",
     isActive
-      ? "bg-accent-soft font-medium text-accent-soft-foreground"
+      ? "bg-accent-soft font-medium text-accent-soft-foreground ring-1 ring-accent-soft-border"
       : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
   );
 
@@ -37,7 +37,9 @@ export default function SettingsSidebar(): ReactElement {
       className="border-border bg-sidebar flex h-full w-56 shrink-0 flex-col gap-5 overflow-y-auto border-r px-3 py-3"
     >
       <nav aria-label="个人设置" className="flex flex-col gap-0.5">
-        <div className="mb-1 px-3 text-xs font-medium text-muted-foreground">个人设置</div>
+        <div className="mb-1.5 px-3 text-[11px] font-medium tracking-wider text-muted-foreground/80">
+          个人设置
+        </div>
         <NavLink to="/dashboard/settings/account" className={navLinkClass}>
           <span className="flex min-w-0 items-center gap-2.5">
             <UserRound aria-hidden="true" className="size-4 shrink-0" />
@@ -60,7 +62,9 @@ export default function SettingsSidebar(): ReactElement {
 
       {orgsQuery.isError ? (
         <div className="border-border flex flex-col gap-2 border-t pt-4">
-          <div className="px-3 text-xs font-medium text-muted-foreground">组织设置</div>
+          <div className="px-3 text-[11px] font-medium tracking-wider text-muted-foreground/80">
+            组织设置
+          </div>
           <Button
             type="button"
             variant="outline"
@@ -75,7 +79,9 @@ export default function SettingsSidebar(): ReactElement {
         </div>
       ) : memberOrgs.length > 0 ? (
         <nav aria-label="组织设置" className="border-border flex flex-col gap-0.5 border-t pt-4">
-          <div className="mb-1 px-3 text-xs font-medium text-muted-foreground">组织设置</div>
+          <div className="mb-1.5 px-3 text-[11px] font-medium tracking-wider text-muted-foreground/80">
+            组织设置
+          </div>
           {memberOrgs.map((org) => {
             const orgMuted = config ? getOrgMutedSummary(config, org.id) !== null : false;
             return (
@@ -85,7 +91,7 @@ export default function SettingsSidebar(): ReactElement {
                 className={navLinkClass}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <Avatar className="size-5 shrink-0">
+                  <Avatar className="size-5 shrink-0 ring-1 ring-border">
                     <AvatarImage src={org.avatarUrl} alt="" />
                     <AvatarFallback className="text-xs">
                       <Building2 aria-hidden="true" className="size-3" />

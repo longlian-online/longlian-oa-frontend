@@ -1,12 +1,14 @@
-import { useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Fragment, useMemo, useRef, useState, type ReactElement } from "react";
+import { AlertTriangle, ChevronDown, ChevronRight, Layers, Loader2, Workflow } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router";
 
 import { listMemberOptions } from "@/api/member";
 import { createProjectItem } from "@/api/projectItem";
 import WorkflowEditor, { type WorkflowEditorNode } from "@/components/WorkflowEditor";
+import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
 import MemberOptionField from "@/components/WorkflowInstance/MemberOptionField";
 import { $tip } from "@/components/tip";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -25,10 +27,246 @@ import {
   toCreateItemNodes,
   validateCreateItemNodes,
 } from "@/lib/createItemWorkflow";
+import { formatSlotLabel, slotPosition, type SlotNode } from "@/lib/slotLabel";
+import { cn } from "@/lib/utils";
 import { projectDetailQuery, taskTemplateOptionsQuery } from "@/queries/planning";
 import { baseTaskOptionsQuery } from "@/queries/workshop";
 
-import type { ProjectItemCreateDTO } from "@/types/projectItem";
+import type { ProjectItemCreateDTO, TaskTemplateOptionVO } from "@/types/projectItem";
+import type { TaskFormField } from "@/types/task";
+import type { BaseTaskVO } from "@/types/workflowTemplate";
+
+interface PreviewStageSlot {
+  id: string;
+  taskName: string;
+  slotLabel: string;
+  iconName?: string;
+  disabled: boolean;
+  assigneeName?: string;
+  description?: string;
+  submitFields: TaskFormField[];
+}
+
+interface PreviewStage {
+  sort: number;
+  slots: PreviewStageSlot[];
+}
+
+function buildPreviewStages(
+  nodes: WorkflowEditorNode[],
+  baseTasks: BaseTaskVO[],
+  assigneeNames?: Record<string, string | undefined>,
+): PreviewStage[] {
+  if (nodes.length === 0) return [];
+  const sorted = [...nodes].sort(
+    (prev, next) => prev.sort - next.sort || prev.parallelSort - next.parallelSort,
+  );
+  const baseTaskMap = new Map(baseTasks.map((task) => [String(task.id), task]));
+  const slotNodes: SlotNode[] = sorted.map((node) => {
+    const baseTask = baseTaskMap.get(String(node.baseTaskId));
+    return {
+      id: node.localId,
+      name: node.customName.trim() || baseTask?.name || `任务 #${node.baseTaskId}`,
+      sort: node.sort,
+      parallelSort: node.parallelSort,
+    };
+  });
+
+  const stageMap = new Map<number, PreviewStageSlot[]>();
+  sorted.forEach((node, index) => {
+    const baseTask = baseTaskMap.get(String(node.baseTaskId));
+    const slotNode = slotNodes[index]!;
+    const slotLabel = formatSlotLabel(slotPosition(slotNode, slotNodes));
+    const slot: PreviewStageSlot = {
+      id: node.localId,
+      taskName: slotNode.name,
+      slotLabel,
+      iconName: baseTask?.icon,
+      disabled: Boolean(node.allowDisabled || baseTask?.status === "DISABLED"),
+      assigneeName: assigneeNames?.[node.localId],
+      description: baseTask?.description?.trim() || undefined,
+      submitFields: baseTask?.submitFields ?? [],
+    };
+    const existing = stageMap.get(node.sort);
+    if (existing) existing.push(slot);
+    else stageMap.set(node.sort, [slot]);
+  });
+
+  return Array.from(stageMap.entries())
+    .sort((prev, next) => prev[0] - next[0])
+    .map(([sort, slots]) => ({ sort, slots }));
+}
+
+function formatSubmitFieldsSummary(fields: TaskFormField[]): string {
+  if (fields.length === 0) return "";
+  const previewNames = fields
+    .slice(0, 3)
+    .map((field) => field.label.trim() || field.key)
+    .join("、");
+  return fields.length > 3 ? `${previewNames} 等 ${fields.length} 项` : previewNames;
+}
+
+interface TemplateFlowDiagramProps {
+  stages: PreviewStage[];
+  compact?: boolean;
+}
+
+function TemplateFlowDiagram({ stages, compact = false }: TemplateFlowDiagramProps): ReactElement {
+  if (stages.length === 0) {
+    return <p className="text-xs text-muted-foreground">该模板暂未配置流程节点</p>;
+  }
+
+  return (
+    <ol className="flex flex-wrap items-center gap-y-1.5">
+      {stages.map((stage, stageIndex) => {
+        const isParallel = stage.slots.length > 1;
+        return (
+          <Fragment key={stage.sort}>
+            <li
+              className={cn(
+                "flex items-center gap-1.5",
+                isParallel && "flex-wrap rounded-xl border border-border/80 bg-muted/35 px-2 py-1",
+              )}
+            >
+              {isParallel && (
+                <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  <Layers aria-hidden="true" className="size-3" />
+                  并行 {stage.slots.length}
+                </span>
+              )}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {stage.slots.map((slot) => {
+                  const fieldsSummary = formatSubmitFieldsSummary(slot.submitFields);
+                  const tooltip = [
+                    slot.slotLabel,
+                    fieldsSummary ? `提交字段：${fieldsSummary}` : slot.description,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return (
+                    <div
+                      key={slot.id}
+                      title={tooltip}
+                      className={cn(
+                        "flex min-w-0 items-center gap-1.5 rounded-lg border bg-card px-2 py-1 text-xs font-medium text-foreground",
+                        slot.disabled
+                          ? "border-status-warning/40 bg-status-warning-soft/50"
+                          : "border-border/80",
+                      )}
+                    >
+                      <WorkflowTaskIcon
+                        taskName={slot.taskName}
+                        iconName={slot.iconName}
+                        className="size-3.5 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{slot.slotLabel}</span>
+                      {slot.disabled && (
+                        <Badge
+                          variant="outline"
+                          className="h-4 shrink-0 rounded-full border-status-warning/40 bg-status-warning-soft px-1.5 text-[10px] font-normal text-status-warning"
+                        >
+                          已停用
+                        </Badge>
+                      )}
+                      {!compact && slot.assigneeName && (
+                        <Badge
+                          variant="secondary"
+                          className="h-4 shrink-0 rounded-full px-1.5 text-[10px] font-normal"
+                        >
+                          {slot.assigneeName}
+                        </Badge>
+                      )}
+                      {!compact && fieldsSummary && (
+                        <span className="hidden max-w-44 truncate text-[11px] font-normal text-muted-foreground xl:inline">
+                          · {fieldsSummary}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </li>
+            {stageIndex < stages.length - 1 && (
+              <li aria-hidden="true" className="flex items-center px-1 text-muted-foreground/60">
+                <ChevronRight className="size-3.5 shrink-0" />
+              </li>
+            )}
+          </Fragment>
+        );
+      })}
+    </ol>
+  );
+}
+
+interface TemplatePickerGalleryProps {
+  templates: TaskTemplateOptionVO[];
+  baseTasks: BaseTaskVO[];
+  onSelect: (templateId: string) => void;
+}
+
+function TemplatePickerGallery({
+  templates,
+  baseTasks,
+  onSelect,
+}: TemplatePickerGalleryProps): ReactElement {
+  return (
+    <div className="flex flex-1 flex-col gap-4 border-t bg-muted/20 p-5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-medium text-foreground">先选择流程模板</p>
+        {templates.length > 0 && (
+          <span className="text-xs tabular-nums text-muted-foreground">
+            共 {templates.length} 个可用模板
+          </span>
+        )}
+      </div>
+      {templates.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 py-14 text-center text-sm text-muted-foreground">
+          暂无可用流程模板
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {templates.map((template) => {
+            const previewNodes = buildCreateItemNodes(template.nodes ?? [], baseTasks);
+            const stages = buildPreviewStages(previewNodes, baseTasks);
+            const hasDisabled = stages.some((stage) => stage.slots.some((slot) => slot.disabled));
+            return (
+              <button
+                key={template.id}
+                type="button"
+                onClick={() => onSelect(template.id)}
+                className="group flex cursor-pointer flex-col gap-3 rounded-2xl border border-border bg-card p-4 text-left shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:shadow-none"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="min-w-0 truncate text-sm font-semibold text-foreground">
+                    {template.name}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {hasDisabled && (
+                      <Badge
+                        variant="outline"
+                        className="rounded-full border-status-warning/40 bg-status-warning-soft px-2 text-[11px] font-normal text-status-warning"
+                      >
+                        含停用任务
+                      </Badge>
+                    )}
+                    <Badge
+                      variant="secondary"
+                      className="rounded-full px-2 text-[11px] font-normal tabular-nums"
+                    >
+                      {stages.length} 阶段 · {previewNodes.length} 节点
+                    </Badge>
+                  </div>
+                </div>
+                <TemplateFlowDiagram stages={stages} compact />
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function CreateProjectItemPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -55,6 +293,7 @@ function CreateProjectItem({ projectId }: { projectId: string }) {
   const [nodes, setNodes] = useState<WorkflowEditorNode[]>([]);
   const [assignees, setAssignees] = useState<Record<string, string>>({});
   const [snapshot, setSnapshot] = useState(() => createItemDraftSignature([], {}));
+  const [previewExpanded, setPreviewExpanded] = useState(true);
   const [saveSucceeded, setSaveSucceeded] = useState(false);
   const saveLock = useRef(false);
   const createMutation = useApiMutation({
@@ -66,15 +305,26 @@ function CreateProjectItem({ projectId }: { projectId: string }) {
   const baseTasks = baseTasksQuery.data ?? [];
   const members = membersQuery.data ?? [];
   const canCreate = Boolean(title.trim() && templateId && nodes.length > 0 && !saving);
+  const selectedTemplate = templates.find((item) => item.id === templateId);
 
-  function assigneeNames(): Record<string, string | undefined> {
-    return Object.fromEntries(
-      Object.entries(assignees).map(([localId, userId]) => [
-        localId,
-        members.find((member) => member.userId === userId)?.nickname || "已指定",
-      ]),
-    );
-  }
+  const resolvedAssigneeNames = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(assignees).map(([localId, userId]) => [
+          localId,
+          members.find((member) => member.userId === userId)?.nickname || "已指定",
+        ]),
+      ),
+    [assignees, members],
+  );
+
+  const previewStages = useMemo(
+    () => buildPreviewStages(nodes, baseTasks, resolvedAssigneeNames),
+    [baseTasks, nodes, resolvedAssigneeNames],
+  );
+  const hasDisabledPreviewNode = previewStages.some((stage) =>
+    stage.slots.some((slot) => slot.disabled),
+  );
 
   function applyTemplate(nextTemplateId: string): void {
     const template = templates.find((item) => item.id === nextTemplateId);
@@ -154,7 +404,7 @@ function CreateProjectItem({ projectId }: { projectId: string }) {
     return (
       <div className="py-8 text-center text-sm text-muted-foreground">
         <p>无权创建项目</p>
-        <Button variant="outline" className="mt-4" onClick={back}>
+        <Button variant="outline" className="mt-4 rounded-full" onClick={back}>
           返回企划
         </Button>
       </div>
@@ -163,40 +413,51 @@ function CreateProjectItem({ projectId }: { projectId: string }) {
 
   return (
     <div className="-mx-4 -mb-4 flex min-h-[calc(100svh-6.25rem)] flex-col bg-background md:-mx-6 md:-mb-6 lg:-mx-8 lg:-mb-7">
-      <div className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4">
+      <div className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-5">
         <h1 className="text-base font-semibold leading-6 text-foreground">创建项目</h1>
         <div className="flex-1" />
-        <Button type="button" variant="ghost" disabled={saving} onClick={() => void cancel()}>
+        <Button
+          type="button"
+          variant="ghost"
+          className="rounded-full"
+          disabled={saving}
+          onClick={() => void cancel()}
+        >
           取消
         </Button>
         <Button
           type="button"
           disabled={!canCreate}
-          className="h-9 px-4"
+          className="h-9 rounded-full px-4"
           onClick={() => void handleCreate()}
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           创建
         </Button>
       </div>
-      <div className="grid gap-3 border-b bg-card px-4 py-3 md:grid-cols-[minmax(0,1fr)_240px]">
-        <label className="flex flex-col gap-1.5 text-sm text-foreground">
+      <div className="grid gap-3.5 border-b bg-card px-5 py-3.5 md:grid-cols-[minmax(0,1fr)_280px]">
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           项目名
           <Input value={title} onChange={(event) => setTitle(event.target.value)} />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm text-foreground">
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           流程模板
           <Select
             value={templateId}
             onValueChange={(value: string | null) => void changeTemplate(value || "")}
           >
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="选择流程模板" />
+              <SelectValue placeholder="选择流程模板">{selectedTemplate?.name}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {templates.map((template) => (
                 <SelectItem key={template.id} value={template.id}>
-                  {template.name}
+                  <span className="flex w-full items-center justify-between gap-3">
+                    <span className="truncate">{template.name}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                      {template.nodes?.length ?? 0} 节点
+                    </span>
+                  </span>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -204,50 +465,101 @@ function CreateProjectItem({ projectId }: { projectId: string }) {
         </label>
       </div>
       {templateId ? (
-        <div className="flex min-h-0 flex-1 gap-4 overflow-x-clip border-t bg-muted/20 p-4">
-          <WorkflowEditor
-            value={nodes}
-            baseTasks={baseTasks}
-            loadingBaseTasks={baseTasksQuery.isLoading}
-            assigneeNames={assigneeNames()}
-            renderAssignee={(node) => (
-              <div className="flex flex-col gap-2">
-                <MemberOptionField
-                  key={node.localId}
-                  id={`assignee-${node.localId}`}
-                  listId={`assignee-list-${node.localId}`}
-                  label="执行人"
-                  value={assignees[node.localId] ?? ""}
-                  onChange={(userId) =>
-                    setAssignees((current) => ({ ...current, [node.localId]: userId }))
-                  }
+        <>
+          <section
+            aria-label="流程结构预览"
+            className="border-b border-border/80 bg-card/70 px-5 py-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Workflow aria-hidden="true" className="size-4 text-muted-foreground" />
+                <h2 className="text-sm font-medium text-foreground">
+                  {selectedTemplate?.name ?? "流程结构预览"}
+                </h2>
+                <Badge
+                  variant="secondary"
+                  className="rounded-full px-2 py-0.5 text-[11px] font-normal tabular-nums"
+                >
+                  {previewStages.length} 阶段 · {nodes.length} 个任务节点
+                </Badge>
+                {hasDisabledPreviewNode && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-status-warning/35 bg-status-warning-soft px-2 py-0.5 text-[11px] text-status-warning">
+                    <AlertTriangle aria-hidden="true" className="size-3 shrink-0" />
+                    包含已停用原子任务，仍可正常创建
+                  </span>
+                )}
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-expanded={previewExpanded}
+                className="h-7 gap-1 rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                onClick={() => setPreviewExpanded((expanded) => !expanded)}
+              >
+                {previewExpanded ? "收起预览" : "展开预览"}
+                <ChevronDown
+                  aria-hidden="true"
+                  className={cn(
+                    "size-3.5 transition-transform motion-reduce:transition-none",
+                    previewExpanded && "rotate-180",
+                  )}
                 />
-                {assignees[node.localId] ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="self-start"
-                    onClick={() =>
-                      setAssignees((current) => {
-                        const next = { ...current };
-                        delete next[node.localId];
-                        return next;
-                      })
-                    }
-                  >
-                    取消指定
-                  </Button>
-                ) : null}
+              </Button>
+            </div>
+            {previewExpanded && (
+              <div className="mt-2">
+                <TemplateFlowDiagram stages={previewStages} />
               </div>
             )}
-            onChange={setNodes}
-          />
-        </div>
+          </section>
+          <div className="flex min-h-[480px] flex-1 gap-4 overflow-x-clip bg-muted/20 p-4">
+            <WorkflowEditor
+              value={nodes}
+              baseTasks={baseTasks}
+              loadingBaseTasks={baseTasksQuery.isLoading}
+              assigneeNames={resolvedAssigneeNames}
+              renderAssignee={(node) => (
+                <div className="flex flex-col gap-2">
+                  <MemberOptionField
+                    key={node.localId}
+                    id={`assignee-${node.localId}`}
+                    listId={`assignee-list-${node.localId}`}
+                    label="执行人"
+                    value={assignees[node.localId] ?? ""}
+                    onChange={(userId) =>
+                      setAssignees((current) => ({ ...current, [node.localId]: userId }))
+                    }
+                  />
+                  {assignees[node.localId] ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="self-start rounded-full"
+                      onClick={() =>
+                        setAssignees((current) => {
+                          const next = { ...current };
+                          delete next[node.localId];
+                          return next;
+                        })
+                      }
+                    >
+                      取消指定
+                    </Button>
+                  ) : null}
+                </div>
+              )}
+              onChange={setNodes}
+            />
+          </div>
+        </>
       ) : (
-        <div className="flex flex-1 items-center justify-center border-t bg-muted/20 px-6 text-center text-sm text-muted-foreground">
-          先选择流程模板
-        </div>
+        <TemplatePickerGallery
+          templates={templates}
+          baseTasks={baseTasks}
+          onSelect={(nextId) => void changeTemplate(nextId)}
+        />
       )}
     </div>
   );

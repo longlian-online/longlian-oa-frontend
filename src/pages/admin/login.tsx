@@ -7,6 +7,7 @@ import { Eye, EyeOff } from "lucide-react";
 
 import { useApiMutation } from "@/hooks/queries/useApiQuery";
 import { adminLogin } from "@/api/auth";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,9 +47,12 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-[380px]">
-        <div className="mb-8 flex flex-col items-center">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="fixed right-5 top-5 z-10 rounded-full border border-border bg-card/85 p-1 shadow-[0_1px_3px_rgb(0_0_0/0.04)] backdrop-blur-sm dark:shadow-none">
+        <ThemeToggle className="rounded-full" />
+      </div>
+      <div className="w-full max-w-[420px]">
+        <div className="mb-7 flex flex-col items-center">
           <img
             src="/logo-full.webp"
             alt="白箱"
@@ -56,18 +60,20 @@ export default function AdminLoginPage() {
             height={48}
             className="mb-4 h-12 w-12 object-contain"
           />
-          <h1 className="text-xl font-semibold text-foreground">管理员登录</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">管理员登录</h1>
         </div>
 
-        <div className="rounded-xl border bg-card p-6">
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="admin-username" className="text-xs text-muted-foreground">
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-username" className="text-xs font-medium text-foreground/80">
                 管理员账号
               </Label>
               <Input
                 id="admin-username"
+                autoComplete="username"
                 placeholder="请输入管理员账号"
+                className="h-10"
                 {...form.register("username")}
               />
               {form.formState.errors.username && (
@@ -75,24 +81,30 @@ export default function AdminLoginPage() {
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="admin-password" className="text-xs text-muted-foreground">
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-password" className="text-xs font-medium text-foreground/80">
                 密码
               </Label>
               <div className="relative">
                 <Input
                   id="admin-password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   placeholder="请输入密码"
-                  className="pr-10"
+                  className="h-10 pr-10"
                   {...form.register("password")}
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? "隐藏密码" : "显示密码"}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
+                  className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? (
+                    <EyeOff aria-hidden="true" className="size-4" />
+                  ) : (
+                    <Eye aria-hidden="true" className="size-4" />
+                  )}
                 </button>
               </div>
               {form.formState.errors.password && (
@@ -100,16 +112,16 @@ export default function AdminLoginPage() {
               )}
             </div>
 
-            <Button type="submit" className="mt-2 h-11 w-full" disabled={isLoading}>
+            <Button type="submit" className="mt-2 h-10 w-full rounded-full" disabled={isLoading}>
               {isLoading ? "登录中..." : "登录管理端"}
             </Button>
           </form>
 
-          <div className="mt-6 border-t pt-4 text-center text-sm text-muted-foreground">
+          <div className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">
             <button
               type="button"
               onClick={() => void navigate("/login")}
-              className="cursor-pointer text-primary hover:underline"
+              className="cursor-pointer font-medium text-primary underline-offset-4 hover:underline"
             >
               返回用户端登录
             </button>

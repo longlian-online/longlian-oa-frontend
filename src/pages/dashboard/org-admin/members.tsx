@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps, type ComponentType } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { useListQueryState, useListSearchDraft } from "@/hooks/useListQueryState";
 import {
@@ -88,8 +88,16 @@ import {
   type MemberListFilters,
 } from "./memberListFilters";
 
+const ClearableKeywordSearch: ComponentType<
+  ComponentProps<typeof KeywordSearch> & { onClear?: () => void }
+> = KeywordSearch;
+
 function memberName(member: OrganizationMemberVO): string {
   return member.nickname || member.username || member.userId;
+}
+
+function submitTaskDisplayName(baseTaskName: string | undefined, baseTaskId: string): string {
+  return baseTaskName?.trim() || baseTaskId;
 }
 
 function OrganizationMembersContent() {
@@ -136,6 +144,13 @@ function OrganizationMembersContent() {
   });
   const submitCounts = detailQuery.data?.list ?? [];
   const detailLoading = detailQuery.isLoading;
+  const totalSubmitCount = detailQuery.data?.totalSubmitCount ?? detailMember?.submitCount ?? 0;
+  const enabledBreakdownTotal = submitCounts.reduce((sum, item) => sum + item.submitCount, 0);
+  const submitTaskNameCounts = new Map<string, number>();
+  for (const item of submitCounts) {
+    const label = submitTaskDisplayName(item.baseTaskName, item.baseTaskId);
+    submitTaskNameCounts.set(label, (submitTaskNameCounts.get(label) ?? 0) + 1);
+  }
   const [claimedTaskMember, setClaimedTaskMember] = useState<OrganizationMemberVO | null>(null);
   const [claimedTaskTab, setClaimedTaskTab] = useState<ClaimedTaskTab>("ALL");
   const claimedTasksQuery = useApiQuery(memberClaimedTasksQuery(claimedTaskMember?.id ?? null));
@@ -214,15 +229,19 @@ function OrganizationMembersContent() {
   }
 
   return (
-    <ListPageLayout className="gap-4">
+    <ListPageLayout className="gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-foreground">成员管理</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">成员管理</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <KeywordSearch
+          <ClearableKeywordSearch
             value={filters.keyword}
             placeholder="搜索成员"
             onChange={(value) => setFilters((current) => ({ ...current, keyword: value }))}
             onSearch={() => setFilters((current) => ({ ...current }))}
+            onClear={() => {
+              setFilters((current) => ({ ...current, keyword: "" }));
+              update({ keyword: "" });
+            }}
           />
           <DateTimeField
             id="member-start-joined"
@@ -262,7 +281,7 @@ function OrganizationMembersContent() {
       </div>
 
       {listQuery.isError && !listQuery.data ? (
-        <Button variant="outline" onClick={() => void listQuery.refetch()}>
+        <Button variant="outline" className="w-fit" onClick={() => void listQuery.refetch()}>
           加载失败，重试
         </Button>
       ) : loading ? (
@@ -275,40 +294,52 @@ function OrganizationMembersContent() {
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border bg-card">
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>成员</TableHead>
-                  <TableHead>角色</TableHead>
-                  <TableHead>入组时间</TableHead>
-                  <TableHead>最近活跃</TableHead>
-                  <TableHead>任务提交数</TableHead>
-                  <TableHead>接取任务</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
+                <TableRow className="bg-muted/35 hover:bg-muted/35">
+                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                    成员
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">角色</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    入组时间
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    最近活跃
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    任务提交数
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    接取任务
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
+                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                    操作
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {members.map((member) => {
                   const disabled = member.status === "DISABLED";
                   return (
-                    <TableRow key={member.id}>
-                      <TableCell>
+                    <TableRow key={member.id} className="hover:bg-muted/25">
+                      <TableCell className="py-3.5 pl-5">
                         <div className="flex items-center gap-3">
                           {member.avatarUrl ? (
                             <RemoteImage
                               src={member.avatarUrl}
                               alt=""
-                              className="size-6 rounded-full"
+                              className="size-7 rounded-full ring-1 ring-border"
                               fallback={
-                                <span className="text-sm font-medium">
+                                <span className="text-xs font-medium">
                                   {memberName(member).slice(0, 1)}
                                 </span>
                               }
                             />
                           ) : (
-                            <div className="flex size-6 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground">
+                            <div className="flex size-7 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
                               {memberName(member).slice(0, 1)}
                             </div>
                           )}
@@ -322,20 +353,24 @@ function OrganizationMembersContent() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>{organizationMemberRoleLabel(member.orgRole)}</TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell className="py-3.5 text-muted-foreground">
+                        {organizationMemberRoleLabel(member.orgRole)}
+                      </TableCell>
+                      <TableCell className="py-3.5 text-muted-foreground tabular-nums">
                         {formatDate(member.joinedAt)}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell className="py-3.5 text-muted-foreground tabular-nums">
                         {formatDate(member.lastSubmittedAt)}
                       </TableCell>
-                      <TableCell>{member.submitCount}</TableCell>
-                      <TableCell>
+                      <TableCell className="py-3.5 font-medium tabular-nums text-foreground">
+                        {member.submitCount}
+                      </TableCell>
+                      <TableCell className="py-3.5">
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="min-w-24 justify-between gap-2"
+                          className="min-w-24 justify-between gap-2 rounded-full"
                           aria-label={`查看${memberName(member)}的 ${member.claimedTaskCount} 项接取任务`}
                           aria-haspopup="dialog"
                           aria-expanded={claimedTaskMember?.id === member.id}
@@ -346,12 +381,19 @@ function OrganizationMembersContent() {
                           <ChevronRight data-icon="inline-end" aria-hidden="true" />
                         </Button>
                       </TableCell>
-                      <TableCell>
-                        <Badge variant={disabled ? "secondary" : "outline"}>
+                      <TableCell className="py-3.5">
+                        <Badge
+                          variant="outline"
+                          className={
+                            disabled
+                              ? "border-border bg-muted/70 text-muted-foreground"
+                              : "border-status-success/20 bg-status-success-soft text-status-success"
+                          }
+                        >
                           {disabled ? "已禁用" : "已启用"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="py-3.5 pr-5 text-right">
                         <div className="flex justify-end gap-1">
                           {canEditOrganizationMemberRole(
                             getSessionSnapshot().role,
@@ -425,28 +467,80 @@ function OrganizationMembersContent() {
             <DialogTitle>
               {detailMember ? `${memberName(detailMember)}的提交统计` : "提交统计"}
             </DialogTitle>
+            <DialogDescription>
+              统计当前组织内仍有效的提交（已打回或已重置不计入）；分项仅含当前已启用的原子任务。
+            </DialogDescription>
           </DialogHeader>
           {detailQuery.isError && !detailQuery.data ? (
-            <Button onClick={() => void detailQuery.refetch()}>加载失败，重试</Button>
+            <Button variant="outline" className="w-fit" onClick={() => void detailQuery.refetch()}>
+              加载失败，重试
+            </Button>
           ) : detailLoading ? (
             <div className="flex min-h-24 items-center justify-center text-sm text-muted-foreground">
               <Loader2 className="mr-2 size-4 animate-spin" />
               正在加载统计...
             </div>
-          ) : submitCounts.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">暂无提交记录</p>
           ) : (
-            <div className="flex max-h-80 flex-col gap-2 overflow-y-auto">
-              {submitCounts.map((item) => (
-                <div key={item.baseTaskId} className="grid grid-cols-2 items-center gap-3 text-sm">
-                  <span className="truncate text-foreground">
-                    {item.baseTaskName || item.baseTaskId}
-                  </span>
-                  <span className="text-right tabular-nums text-muted-foreground">
-                    {item.submitCount} 次
-                  </span>
+            <div className="flex flex-col gap-3">
+              <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-muted/35 px-3.5 py-2.5 text-sm">
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-xs text-muted-foreground">总有效提交</dt>
+                  <dd className="font-semibold text-foreground tabular-nums">
+                    {totalSubmitCount} 次
+                  </dd>
                 </div>
-              ))}
+                <div className="flex flex-col gap-0.5 border-l border-border pl-3">
+                  <dt className="text-xs text-muted-foreground">已启用分项合计</dt>
+                  <dd className="font-semibold text-foreground tabular-nums">
+                    {enabledBreakdownTotal} 次
+                  </dd>
+                </div>
+              </dl>
+              {totalSubmitCount !== enabledBreakdownTotal ? (
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {totalSubmitCount > enabledBreakdownTotal
+                    ? `差额 ${totalSubmitCount - enabledBreakdownTotal} 次来自已停用或已删除的原子任务。`
+                    : "总计与当前分项存在差异，以总有效提交为准。"}
+                </p>
+              ) : null}
+              {submitCounts.length === 0 ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                  暂无已启用原子任务的提交记录
+                </p>
+              ) : (
+                <ul className="max-h-80 divide-y divide-border/70 overflow-y-auto rounded-xl border border-border bg-card">
+                  {submitCounts.map((item) => {
+                    const label = submitTaskDisplayName(item.baseTaskName, item.baseTaskId);
+                    const hasDuplicateName = (submitTaskNameCounts.get(label) ?? 0) > 1;
+                    return (
+                      <li
+                        key={item.baseTaskId}
+                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="truncate text-foreground" title={label}>
+                            {label}
+                          </span>
+                          {hasDuplicateName ? (
+                            <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+                              #{item.baseTaskId}
+                            </span>
+                          ) : null}
+                        </div>
+                        <span
+                          className={
+                            item.submitCount > 0
+                              ? "shrink-0 font-medium text-foreground tabular-nums"
+                              : "shrink-0 text-muted-foreground tabular-nums"
+                          }
+                        >
+                          {item.submitCount} 次
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           )}
         </DialogContent>
@@ -502,7 +596,7 @@ function OrganizationMembersContent() {
                               key={task.instanceId}
                               to={claimedTaskPath(task)}
                               state={{ listReturnTo: location.pathname + location.search }}
-                              className="flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              className="group flex min-w-0 items-center gap-3 rounded-xl border border-border px-3 py-2.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
                               aria-label={`查看任务：${claimedTaskTitle(task)}，${task.projectName ?? ""}`}
                             >
                               <div className="min-w-0 flex-1">
@@ -558,7 +652,7 @@ function OrganizationMembersContent() {
               }}
             >
               <SelectTrigger id="member-role" className="w-full">
-                <SelectValue />
+                <SelectValue>{organizationMemberRoleLabel(selectedRole)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ORG_ADMIN">组织管理员</SelectItem>

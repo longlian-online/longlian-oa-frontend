@@ -31,6 +31,14 @@ interface WorkflowForm {
   description: string;
 }
 
+function workflowDraftSignature(form: WorkflowForm, nodes: WorkflowEditorNode[]): string {
+  return JSON.stringify({
+    name: form.name,
+    description: form.description,
+    nodes: toCreateNodes(nodes),
+  });
+}
+
 function CreateWorkflowPageContent() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -44,6 +52,15 @@ function CreateWorkflowPageContent() {
   const [nodes, setNodes] = useState<WorkflowEditorNode[]>(() =>
     buildEditorNodes(editingTemplate?.nodes),
   );
+  const [initialSignature] = useState(() =>
+    workflowDraftSignature(
+      {
+        name: editingTemplate?.name ?? "",
+        description: editingTemplate?.description ?? "",
+      },
+      buildEditorNodes(editingTemplate?.nodes),
+    ),
+  );
   const baseTasksQuery = useApiQuery(baseTaskOptionsQuery());
   const baseTasks = baseTasksQuery.data ?? [];
   const loadingBaseTasks = baseTasksQuery.isLoading;
@@ -56,6 +73,7 @@ function CreateWorkflowPageContent() {
   });
   const [saveSucceeded, setSaveSucceeded] = useState(false);
   const saving = saveMutation.isPending || saveSucceeded;
+  const isDirty = workflowDraftSignature(formData, nodes) !== initialSignature;
   const canSave = Boolean(
     formData.name.trim() && nodes.length > 0 && !saving && baseTasksQuery.data,
   );
@@ -115,47 +133,66 @@ function CreateWorkflowPageContent() {
   return (
     <div className="-mx-4 -mb-4 flex min-h-[calc(100svh-6.25rem)] flex-col bg-background md:-mx-6 md:-mb-6 lg:-mx-8 lg:-mb-7">
       {baseTasksQuery.isError && !baseTasksQuery.data && (
-        <div role="alert">
-          {baseTasksQuery.error.message}
-          <Button onClick={() => void baseTasksQuery.refetch()}>重试</Button>
+        <div
+          role="alert"
+          className="flex items-center gap-3 border-b bg-card px-4 py-2.5 text-sm text-destructive md:px-6 lg:px-8"
+        >
+          <span>{baseTasksQuery.error.message}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-full"
+            onClick={() => void baseTasksQuery.refetch()}
+          >
+            重试
+          </Button>
         </div>
       )}
-      <div className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4">
-        <h1 className="text-lg font-semibold leading-6 text-foreground">
+      <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card px-4 md:px-6 lg:px-8">
+        <h1 className="text-base font-semibold leading-6 text-foreground">
           {isEditing ? "编辑工作流程" : "创建工作流程"}
         </h1>
         <div className="flex-1" />
-        <Button type="button" disabled={!canSave} className="h-9 px-4" onClick={handleSave}>
+        <Button
+          type="button"
+          disabled={!canSave}
+          className="h-9 rounded-full px-4"
+          onClick={handleSave}
+        >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {isEditing ? "更新" : "创建"}
         </Button>
       </div>
 
-      <div className="grid gap-3 border-b px-4 py-3 md:grid-cols-[280px_minmax(0,1fr)]">
-        <label className="flex flex-col gap-1.5 text-sm text-foreground">
+      <div className="grid gap-3 border-b border-border bg-card px-4 py-3 md:grid-cols-[280px_minmax(0,1fr)] md:px-6 lg:px-8">
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           流程名
           <Input
             value={formData.name}
             onChange={(event) => setFormData({ ...formData, name: event.target.value })}
             placeholder="请输入流程名"
+            className="h-10 rounded-xl"
           />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm text-foreground">
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           简介
           <Textarea
+            rows={1}
             value={formData.description}
             onChange={(event) => setFormData({ ...formData, description: event.target.value })}
             placeholder="描述流程适用场景"
-            className="min-h-10 resize-none"
+            className="h-10 min-h-10 resize-none rounded-xl py-2 leading-5"
           />
         </label>
       </div>
 
-      <div className="flex flex-1 gap-4 overflow-x-clip p-4">
+      <div className="flex flex-1 gap-4 overflow-x-clip bg-muted/20 px-4 py-4 md:px-6 lg:px-8">
         <WorkflowEditor
           value={nodes}
           baseTasks={baseTasks}
           loadingBaseTasks={loadingBaseTasks}
+          dirty={isDirty}
+          bypassLeaveGuard={saveSucceeded}
           onChange={setNodes}
         />
       </div>

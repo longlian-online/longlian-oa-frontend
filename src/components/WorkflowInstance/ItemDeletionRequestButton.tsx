@@ -107,18 +107,25 @@ export default function ItemDeletionRequestButton({
             <DialogTitle>删除项目？</DialogTitle>
             <DialogDescription>由于项目存在提交记录，删除需要管理员审核</DialogDescription>
           </DialogHeader>
-          <Textarea
-            value={reason}
-            maxLength={500}
-            aria-label={`删除${itemTitle}的原因`}
-            onChange={(event) => setReason(event.target.value)}
-          />
+          <div className="flex flex-col gap-1.5">
+            <Textarea
+              value={reason}
+              maxLength={500}
+              aria-label={`删除${itemTitle}的原因`}
+              className="min-h-24 resize-none"
+              onChange={(event) => setReason(event.target.value)}
+            />
+            <span className="text-right text-xs tabular-nums text-muted-foreground">
+              {reason.trim().length} / 500
+            </span>
+          </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button variant="outline" className="rounded-full" onClick={() => setOpen(false)}>
               取消
             </Button>
             <Button
               variant="destructive"
+              className="rounded-full"
               disabled={!reason.trim() || pending}
               onClick={() => void handleSubmit()}
             >

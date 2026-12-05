@@ -217,7 +217,7 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
               >
                 <Popover.Popup
                   initialFocus={false}
-                  className="motion-floating-popup w-56 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-lg outline-none"
+                  className="motion-floating-popup w-56 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-[0_10px_28px_rgb(0_0_0/0.08)] outline-none dark:shadow-none"
                 >
                   <div className="flex items-center gap-3 px-2 py-2.5">
                     <Avatar>

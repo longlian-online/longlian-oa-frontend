@@ -80,12 +80,6 @@ afterEach((): void => {
   vi.restoreAllMocks();
 });
 
-async function flush(): Promise<void> {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-}
-
 function findButton(label: string): HTMLButtonElement {
   const found = Array.from(document.querySelectorAll("button")).find(
     (btn) => btn.textContent?.trim() === label,
@@ -120,17 +114,19 @@ test("渲染端点列表并支持新建与一次性展示密钥", async (): Prom
     .mockResolvedValue({ id: "102", secret: "whsec_created_secret_123" });
 
   renderPage();
-  await flush();
-
-  expect(document.body.textContent).toContain("QQ 群播报机器人");
+  await vi.waitFor(() => {
+    expect(document.body.textContent).toContain("QQ 群播报机器人");
+  });
   expect(document.body.textContent).toContain("https://bot.example.com/hook");
 
   act(() => {
     findButton("新建端点").click();
   });
-  await flush();
-
-  const nameInput = document.getElementById("webhook-name") as HTMLInputElement;
+  const nameInput = await vi.waitFor(() => {
+    const node = document.getElementById("webhook-name");
+    if (!(node instanceof HTMLInputElement)) throw new Error("Missing webhook-name input");
+    return node;
+  });
   const urlInput = document.getElementById("webhook-url") as HTMLInputElement;
   act(() => {
     setInputValue(nameInput, "Discord Bot");
@@ -139,15 +135,15 @@ test("渲染端点列表并支持新建与一次性展示密钥", async (): Prom
   act(() => {
     findButton("创建").click();
   });
-  await flush();
-
-  expect(createSpy).toHaveBeenCalledWith({
-    name: "Discord Bot",
-    url: "https://discord.example.com/hook",
-    allowHttp: false,
-    events: ["*"],
+  await vi.waitFor(() => {
+    expect(createSpy).toHaveBeenCalledWith({
+      name: "Discord Bot",
+      url: "https://discord.example.com/hook",
+      allowHttp: false,
+      events: ["*"],
+    });
+    expect(document.body.textContent).toContain("whsec_created_secret_123");
   });
-  expect(document.body.textContent).toContain("whsec_created_secret_123");
 });
 
 test("支持测试连通性与查看/重放投递日志", async (): Promise<void> => {
@@ -166,23 +162,42 @@ test("支持测试连通性与查看/重放投递日志", async (): Promise<void
   const replaySpy = vi.spyOn(orgWebhookApi, "replayOrgWebhookDelivery").mockResolvedValue();
 
   renderPage();
-  await flush();
+  const testButton = await vi.waitFor(() => findButton("测试"));
 
   act(() => {
-    findButton("测试").click();
+    testButton.click();
   });
-  await flush();
-  expect(testSpy).toHaveBeenCalledWith("101");
+  await vi.waitFor(() => {
+    expect(testSpy).toHaveBeenCalledWith("101");
+  });
 
+  const logsButton = await vi.waitFor(() => findButton("日志"));
   act(() => {
-    findButton("日志").click();
+    logsButton.click();
   });
-  await flush();
-  expect(document.body.textContent).toContain("evt_9001");
+  await vi.waitFor(() => {
+    expect(document.body.textContent).toContain("evt_9001");
+  });
+  const statusTrigger = document.querySelector<HTMLButtonElement>(
+    'button[aria-label="按投递状态筛选"]',
+  );
+  const eventTrigger = document.querySelector<HTMLButtonElement>(
+    'button[aria-label="按事件类型筛选"]',
+  );
+  expect(statusTrigger?.querySelector('[data-slot="select-value"]')?.textContent?.trim()).toBe(
+    "全部状态",
+  );
+  expect(eventTrigger?.querySelector('[data-slot="select-value"]')?.textContent?.trim()).toBe(
+    "全部事件",
+  );
+  expect(statusTrigger?.textContent).not.toContain("ALL");
+  expect(eventTrigger?.textContent).not.toContain("ALL");
 
+  const replayButton = await vi.waitFor(() => findButton("重放"));
   act(() => {
-    findButton("重放").click();
+    replayButton.click();
   });
-  await flush();
-  expect(replaySpy).toHaveBeenCalledWith("501");
+  await vi.waitFor(() => {
+    expect(replaySpy).toHaveBeenCalledWith("501");
+  });
 });

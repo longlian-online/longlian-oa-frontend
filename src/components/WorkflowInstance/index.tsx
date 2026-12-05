@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Copy } from "lucide-react";
+import { Check, ChevronRight, Copy, Layers2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 
 import {
@@ -14,6 +14,7 @@ import {
   submitTaskDraft,
 } from "@/api/workflowInstance";
 import { completeItem } from "@/api/projectItem";
+import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +27,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useConfirm } from "@/hooks/useConfirm";
 import { getUserId } from "@/lib/session";
-import { formatTaskTitle, slotPosition } from "@/lib/slotLabel";
+import { formatSlotLabel, formatTaskTitle, slotPosition } from "@/lib/slotLabel";
+import { cn } from "@/lib/utils";
 import { itemFlowQuery, itemInstancesQuery } from "@/queries/planning";
 import { buildParticipantRoster } from "./participantRoster";
 import ItemDeletionRequestButton from "./ItemDeletionRequestButton";
@@ -43,9 +45,159 @@ import type {
   ItemTaskInstanceVO,
   ItemTaskNodeVO,
   TaskClaimResultVO,
+  TaskInstanceStatus,
   TaskProxySubmitDTO,
   TaskSubmitDTO,
 } from "@/types/workflowInstance";
+
+const OVERVIEW_STATUS_META: Record<
+  TaskInstanceStatus | "LOCKED",
+  { label: string; pillClassName: string }
+> = {
+  LOCKED: { label: "未解锁", pillClassName: "bg-muted text-muted-foreground" },
+  PENDING: { label: "待接取", pillClassName: "bg-secondary text-foreground/80" },
+  CLAIMED: { label: "已接取", pillClassName: "bg-status-info-soft text-status-info" },
+  COMPLETED: { label: "已完成", pillClassName: "bg-status-success-soft text-status-success" },
+};
+
+function TaskSlotOverviewPanel({
+  nodes,
+  instances,
+  currentUserId,
+  onSelectNode,
+}: {
+  nodes: ItemTaskNodeVO[];
+  instances: ItemTaskInstanceVO[];
+  currentUserId?: string | null;
+  onSelectNode: (nodeId: string) => void;
+}) {
+  const stageGroups = useMemo(() => {
+    const grouped = new Map<number, ItemTaskNodeVO[]>();
+    nodes.forEach((node) => {
+      const stage = grouped.get(node.sort) ?? [];
+      stage.push(node);
+      grouped.set(node.sort, stage);
+    });
+    return Array.from(grouped.entries())
+      .sort(([prev], [next]) => prev - next)
+      .map(([sort, stageNodes]) => ({
+        sort,
+        nodes: [...stageNodes].sort((prev, next) => prev.parallelSort - next.parallelSort),
+      }));
+  }, [nodes]);
+
+  const completedCount = nodes.filter((node) => node.taskStatus === "COMPLETED").length;
+
+  return (
+    <section
+      aria-label="任务槽位速览"
+      className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
+    >
+      <div className="border-b border-border/80 px-5 py-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Layers2 className="size-4 text-muted-foreground" />
+            任务槽位速览
+          </div>
+          {nodes.length > 0 && (
+            <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+              {completedCount}/{nodes.length}
+            </span>
+          )}
+        </div>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          点击流程节点查看任务详情和操作。
+        </p>
+      </div>
+
+      {stageGroups.length > 0 && (
+        <div className="max-h-[clamp(360px,calc(100svh-24rem),640px)] divide-y divide-border/60 overflow-y-auto">
+          {stageGroups.map((group) => {
+            const stageCompleted = group.nodes.filter(
+              (node) => node.taskStatus === "COMPLETED",
+            ).length;
+            return (
+              <div key={group.sort} className="px-4 py-3">
+                <div className="mb-2 flex items-center justify-between gap-2 text-[11px] font-medium text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="tabular-nums text-foreground">阶段 {group.sort}</span>
+                    {group.nodes.length > 1 && (
+                      <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] leading-none tabular-nums text-muted-foreground">
+                        {group.nodes.length} 槽并行
+                      </span>
+                    )}
+                  </span>
+                  <span className="tabular-nums">
+                    {stageCompleted}/{group.nodes.length}
+                  </span>
+                </div>
+                <div className="space-y-1.5">
+                  {group.nodes.map((node) => {
+                    const instance = node.taskInstanceId
+                      ? instances.find((item) => item.id === node.taskInstanceId)
+                      : instances.find(
+                          (item) =>
+                            item.sort === node.sort && item.parallelSort === node.parallelSort,
+                        );
+                    const statusKey: TaskInstanceStatus | "LOCKED" =
+                      node.taskStatus === undefined
+                        ? (instance?.status ?? "LOCKED")
+                        : (node.taskStatus ?? "LOCKED");
+                    const statusMeta = OVERVIEW_STATUS_META[statusKey];
+                    const label = formatSlotLabel(slotPosition(node, nodes));
+                    const isMine = Boolean(
+                      instance?.assigneeId && instance.assigneeId === currentUserId,
+                    );
+                    const assigneeText = instance?.assigneeNickname
+                      ? `${instance.assigneeNickname}${isMine ? "（我）" : ""}`
+                      : statusKey === "PENDING"
+                        ? "等待成员接取"
+                        : "暂无执行人";
+
+                    return (
+                      <button
+                        key={node.id}
+                        type="button"
+                        aria-label={`${label}，${statusMeta.label}，${assigneeText}`}
+                        className="group flex w-full items-center gap-2.5 rounded-xl border border-border/60 bg-background/60 px-2.5 py-2 text-left transition-colors duration-150 hover:border-foreground/20 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                        onClick={() => onSelectNode(node.id)}
+                      >
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-foreground">
+                          <WorkflowTaskIcon
+                            taskName={node.name}
+                            iconName={node.baseTaskIcon}
+                            className="size-3.5"
+                          />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-foreground">
+                            {label}
+                          </span>
+                          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                            {assigneeText}
+                          </span>
+                        </span>
+                        <span
+                          className={cn(
+                            "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium leading-4",
+                            statusMeta.pillClassName,
+                          )}
+                        >
+                          {statusMeta.label}
+                        </span>
+                        <ChevronRight className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:text-foreground motion-safe:group-hover:translate-x-0.5" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
 
 interface WorkflowInstanceProps {
   itemId: string;
@@ -161,10 +313,19 @@ function ItemWorkflowInstance({
   } | null>(null);
   const [rejectTarget, setRejectTarget] = useState<ItemTaskInstanceVO | null>(null);
   const [rejectComment, setRejectComment] = useState("");
+  const [rosterCopied, setRosterCopied] = useState(false);
+  const rosterCopiedTimer = useRef<number | null>(null);
   const [ownerTarget, setOwnerTarget] = useState<{
     instance: ItemTaskInstanceVO;
     title: string;
   } | null>(null);
+
+  useEffect(
+    () => () => {
+      if (rosterCopiedTimer.current !== null) window.clearTimeout(rosterCopiedTimer.current);
+    },
+    [],
+  );
   const sortedInstances = useMemo(() => getSortedInstances(instances), [instances]);
   const participantRoster = useMemo(
     () => (taskFlow ? buildParticipantRoster(instances) : ""),
@@ -443,6 +604,9 @@ function ItemWorkflowInstance({
     if (!participantRoster || !taskFlow) return;
     try {
       await navigator.clipboard.writeText(participantRoster);
+      setRosterCopied(true);
+      if (rosterCopiedTimer.current !== null) window.clearTimeout(rosterCopiedTimer.current);
+      rosterCopiedTimer.current = window.setTimeout(() => setRosterCopied(false), 1600);
       $tip(`${taskFlow.itemTitle} · 参与名单已复制`, "success");
     } catch {
       $tip("复制失败，请手动复制", "error");
@@ -467,6 +631,7 @@ function ItemWorkflowInstance({
           <Button
             variant="outline"
             size="sm"
+            className="rounded-full"
             onClick={() => void Promise.all([flowQuery.refetch(), instancesQuery.refetch()])}
           >
             重新加载
@@ -480,9 +645,16 @@ function ItemWorkflowInstance({
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
       <header className="flex flex-wrap items-start justify-between gap-4 xl:col-span-2">
         <div className="min-w-0">
-          <h1 className="break-words text-xl font-semibold tracking-tight text-foreground">
-            {taskFlow.itemTitle}
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="break-words text-xl font-semibold tracking-tight text-foreground">
+              {taskFlow.itemTitle}
+            </h1>
+            {taskFlow.status === "COMPLETED" && (
+              <span className="inline-flex shrink-0 items-center rounded-full bg-status-success-soft px-2.5 py-0.5 text-xs font-medium text-status-success">
+                已完成
+              </span>
+            )}
+          </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted-foreground">
             <span>流程模板：{taskFlow.name}</span>
             {taskFlow.description && (
@@ -534,7 +706,11 @@ function ItemWorkflowInstance({
             title={participantRoster ? "复制参与名单" : "暂无参与人"}
             onClick={() => void handleCopyParticipantRoster()}
           >
-            <Copy data-icon="inline-start" />
+            {rosterCopied ? (
+              <Check data-icon="inline-start" className="text-status-success" />
+            ) : (
+              <Copy data-icon="inline-start" />
+            )}
             复制参与名单
           </Button>
         </div>
@@ -543,7 +719,7 @@ function ItemWorkflowInstance({
       {entryError && (
         <p
           role="alert"
-          className="rounded-lg border px-4 py-3 text-sm text-muted-foreground xl:col-span-2"
+          className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none xl:col-span-2"
         >
           {entryError}
         </p>
@@ -566,7 +742,7 @@ function ItemWorkflowInstance({
         />
       </div>
 
-      <div ref={detailPanelRef} className="min-w-0 xl:sticky xl:top-0">
+      <div ref={detailPanelRef} className="min-w-0 xl:sticky xl:top-4">
         {selectedNode ? (
           <div>
             <TaskDetailPanel
@@ -629,9 +805,12 @@ function ItemWorkflowInstance({
             />
           </div>
         ) : (
-          <div className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-            点击流程节点查看任务详情和操作。
-          </div>
+          <TaskSlotOverviewPanel
+            nodes={taskFlow.nodes}
+            instances={sortedInstances}
+            currentUserId={currentUserId}
+            onSelectNode={selectNode}
+          />
         )}
       </div>
 
@@ -726,21 +905,29 @@ function ItemWorkflowInstance({
       <Dialog open={Boolean(rejectTarget)} onOpenChange={(open) => !open && setRejectTarget(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>打回任务{rejectTarget ? `：${rejectTarget.name}` : ""}</DialogTitle>
+            <DialogTitle className="break-words">
+              打回任务{rejectTarget ? `：${rejectTarget.name}` : ""}
+            </DialogTitle>
           </DialogHeader>
-          <Textarea
-            value={rejectComment}
-            aria-label="打回意见"
-            maxLength={500}
-            className="min-h-28 resize-none"
-            onChange={(event) => setRejectComment(event.target.value)}
-          />
+          <div className="flex flex-col gap-1.5">
+            <Textarea
+              value={rejectComment}
+              aria-label="打回意见"
+              maxLength={500}
+              className="min-h-28 resize-none"
+              onChange={(event) => setRejectComment(event.target.value)}
+            />
+            <span className="text-right text-xs tabular-nums text-muted-foreground">
+              {rejectComment.trim().length} / 500
+            </span>
+          </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setRejectTarget(null)}>
+            <Button variant="ghost" className="rounded-full" onClick={() => setRejectTarget(null)}>
               取消
             </Button>
             <Button
               variant="destructive"
+              className="rounded-full"
               disabled={
                 !rejectComment.trim() ||
                 rejectComment.trim().length > 500 ||

@@ -117,14 +117,15 @@ export default function PaginationBar({
                 key={item}
                 type="button"
                 variant="ghost"
+                aria-current={item === normalizedPage ? "page" : undefined}
                 disabled={disabled}
                 onClick={() => onPageChange(item)}
                 onMouseEnter={() => prefetch(item)}
                 onFocus={() => prefetch(item)}
                 className={
                   item === normalizedPage
-                    ? "h-9 min-w-9 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary hover:text-primary-foreground"
-                    : "h-9 min-w-9 rounded-full px-3 text-sm font-normal text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "h-9 min-w-9 rounded-full bg-primary px-3 text-sm font-medium tabular-nums text-primary-foreground hover:bg-primary hover:text-primary-foreground"
+                    : "h-9 min-w-9 rounded-full px-3 text-sm font-normal tabular-nums text-muted-foreground hover:bg-accent-soft hover:text-accent-soft-foreground"
                 }
               >
                 {item}
@@ -162,11 +163,11 @@ export default function PaginationBar({
           </span>
           <span aria-hidden="true" className="h-3 w-px bg-border" />
           {totalPages <= 1 ? (
-            <span className="rounded-full bg-secondary/80 px-2.5 py-0.5 text-xs text-muted-foreground">
+            <span className="rounded-full bg-secondary/70 px-2.5 py-0.5 text-xs text-muted-foreground ring-1 ring-border/70">
               已显示全部
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-secondary/80 px-2.5 py-0.5 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1 rounded-full bg-secondary/70 px-2.5 py-0.5 text-xs text-muted-foreground ring-1 ring-border/70">
               <span>第</span>
               <span className="font-medium text-foreground">{normalizedPage}</span>
               <span>/</span>

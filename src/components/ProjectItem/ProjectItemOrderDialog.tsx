@@ -269,7 +269,7 @@ export default function ProjectItemOrderDialog({
         ) : loadState === "error" ? (
           <div className="flex min-h-48 flex-col items-center justify-center gap-3">
             <p role="alert">项目顺序加载失败</p>
-            <Button variant="outline" onClick={() => void reloadOrder()}>
+            <Button variant="outline" className="rounded-full" onClick={() => void reloadOrder()}>
               重新加载
             </Button>
           </div>
@@ -312,6 +312,7 @@ export default function ProjectItemOrderDialog({
                 <Button
                   size="sm"
                   variant="outline"
+                  className="rounded-full"
                   disabled={busy || draft.length < 2}
                   onClick={moveToDestination}
                 >
@@ -350,7 +351,7 @@ export default function ProjectItemOrderDialog({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    className="shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing"
+                    className="shrink-0 cursor-grab rounded-full text-muted-foreground active:cursor-grabbing"
                     draggable={!busy}
                     disabled={busy}
                     aria-label={`拖动项目：${item.title}`}
@@ -378,6 +379,7 @@ export default function ProjectItemOrderDialog({
                     <Button
                       variant="ghost"
                       size="icon-sm"
+                      className="rounded-full"
                       aria-label={`上移项目：${item.title}`}
                       disabled={busy || index === 0}
                       onClick={() => moveTo(item.id, index - 1)}
@@ -387,6 +389,7 @@ export default function ProjectItemOrderDialog({
                     <Button
                       variant="ghost"
                       size="icon-sm"
+                      className="rounded-full"
                       aria-label={`下移项目：${item.title}`}
                       disabled={busy || index === draft.length - 1}
                       onClick={() => moveTo(item.id, index + 1)}
@@ -404,7 +407,13 @@ export default function ProjectItemOrderDialog({
             <p role="alert" className="text-xs text-destructive">
               未能确认保存结果。可重试，或重新加载最新顺序。
             </p>
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => void reloadOrder()}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              disabled={busy}
+              onClick={() => void reloadOrder()}
+            >
               <RotateCcw className="size-3.5" />
               重新加载
             </Button>
@@ -413,12 +422,17 @@ export default function ProjectItemOrderDialog({
         <DialogFooter>
           <Button
             variant="outline"
+            className="rounded-full"
             disabled={mutation.isPending || saved}
             onClick={() => void requestClose()}
           >
             取消
           </Button>
-          <Button disabled={busy || !dirty || draft.length < 2} onClick={() => void saveOrder()}>
+          <Button
+            className="rounded-full"
+            disabled={busy || !dirty || draft.length < 2}
+            onClick={() => void saveOrder()}
+          >
             {mutation.isPending && <Loader2 className="size-4 animate-spin" />}
             {mutation.isPending ? "保存中…" : "保存"}
           </Button>
