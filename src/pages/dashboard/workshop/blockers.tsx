@@ -22,7 +22,7 @@ import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useProjectTypes } from "@/hooks/useProjectTypes";
-import { isOrganizationManagerRole } from "@/lib/organizationRole";
+import { hasOrgPlanningOverrideAccess } from "@/lib/organizationRole";
 import { formatSlotLabel } from "@/lib/slotLabel";
 import { cn } from "@/lib/utils";
 import {
@@ -93,7 +93,7 @@ function slotStaleClassName(staleDays: number): string {
 export default function WorkshopBlockersPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { role } = useCurrentUser();
+  const { role, permissions } = useCurrentUser();
   const { projectTypes } = useProjectTypes();
   const [searchParams, setSearchParams] = useSearchParams();
   const { scope, blockerType, minDays, onlyRejected, selectedType, keyword, sortBy, page } =
@@ -106,8 +106,8 @@ export default function WorkshopBlockersPage() {
 
   useEffect(() => setSearchText(keyword), [keyword]);
 
-  const roleAllowsOrg = isOrganizationManagerRole(role);
-  const effectiveScope: WorkshopBlockerScope = roleAllowsOrg ? scope : "MINE";
+  const permissionAllowsOrg = hasOrgPlanningOverrideAccess(role, permissions);
+  const effectiveScope: WorkshopBlockerScope = permissionAllowsOrg ? scope : "MINE";
 
   const listQuery = useApiQuery(
     workshopBlockersQuery(
@@ -123,7 +123,7 @@ export default function WorkshopBlockersPage() {
   );
 
   const data = listQuery.data;
-  const canViewOrg = data?.canViewOrg ?? roleAllowsOrg;
+  const canViewOrg = data?.canViewOrg ?? permissionAllowsOrg;
   const projects = data?.list ?? [];
   const total = data?.total ?? 0;
   const summary = data?.summary ?? {
@@ -237,7 +237,7 @@ export default function WorkshopBlockersPage() {
   }
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-x-hidden">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-5">
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2.5">
           <Button

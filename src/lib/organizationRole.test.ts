@@ -5,6 +5,7 @@ import {
   hasAnyOrgAdminAccess,
   hasOrgFileManageAccess,
   hasOrgPermission,
+  hasOrgPlanningOverrideAccess,
   isOrganizationManagerRole,
   isOrganizationOwnerRole,
   organizationMemberRoleLabel,
@@ -25,6 +26,10 @@ test("permission-driven org admin access checks permissions when present", (): v
   expect(hasOrgPermission(["org:files"], "org:projects", "ORG_USER")).toBe(false);
   expect(hasOrgFileManageAccess("ORG_USER", ["org:files"])).toBe(true);
   expect(hasOrgFileManageAccess("ORG_USER", ["org:projects"])).toBe(false);
+  expect(hasOrgPlanningOverrideAccess("ORG_USER", ["org:planning-override"])).toBe(true);
+  expect(hasOrgPlanningOverrideAccess("ORG_ADMIN", ["org:files"])).toBe(false);
+  expect(hasOrgPlanningOverrideAccess("ORG_ADMIN", undefined)).toBe(true);
+  expect(hasOrgPlanningOverrideAccess("ORG_USER", undefined)).toBe(false);
 });
 
 test("only an owner can edit another member role", (): void => {

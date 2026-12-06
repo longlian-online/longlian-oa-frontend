@@ -151,7 +151,10 @@ beforeEach(() => {
   getWorkshopBlockersMock.mockReset();
   fetchApiQueryMock.mockReset();
   useApiQueryMock.mockReset();
-  useCurrentUserMock.mockReturnValue({ role: "ORG_ADMIN" });
+  useCurrentUserMock.mockReturnValue({
+    role: "ORG_ADMIN",
+    permissions: ["org:planning-override"],
+  });
   useProjectTypesMock.mockReturnValue({ projectTypes: [{ id: "1", name: "漫画" }] });
 });
 
@@ -261,8 +264,8 @@ test("renders formatted slot labels, draft hover hint, and navigates with return
   expect(probe).toContain("/dashboard/workshop?mine=1");
 });
 
-test("filter change resets page to 1 atomically and hides org scope for normal member", () => {
-  useCurrentUserMock.mockReturnValue({ role: "USER" });
+test("filter change resets page to 1 atomically and hides org scope without planning override permission", () => {
+  useCurrentUserMock.mockReturnValue({ role: "ORG_ADMIN", permissions: ["org:files"] });
   useApiQueryMock.mockReturnValue({
     data: samplePage({ canViewOrg: false }),
     isLoading: false,
@@ -288,6 +291,28 @@ test("filter change resets page to 1 atomically and hides org scope for normal m
   const probe = container.querySelector('[data-testid="location-probe"]')?.textContent ?? "";
   expect(probe).toContain("days=7");
   expect(probe).not.toContain("page=3");
+});
+
+test("allows org scope for normal member with org:planning-override permission and does not clip card rings", () => {
+  useCurrentUserMock.mockReturnValue({
+    role: "ORG_USER",
+    permissions: ["org:planning-override"],
+  });
+  useApiQueryMock.mockReturnValue({
+    data: samplePage({ canViewOrg: true }),
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  });
+
+  renderBlockers("/dashboard/workshop/blockers?scope=ORG");
+
+  expect(container.querySelector('[aria-label="查看范围"]')).not.toBeNull();
+  const lastOptions = useApiQueryMock.mock.calls.at(-1)?.[0] as {
+    key: [string, string, WorkshopBlockerListDTO];
+  };
+  expect(lastOptions.key[2].scope).toBe("ORG");
+  expect(container.firstElementChild?.className).not.toContain("overflow-x-hidden");
 });
 
 test("renders error state with retry button when request fails", () => {
