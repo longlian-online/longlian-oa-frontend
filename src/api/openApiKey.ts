@@ -17,7 +17,7 @@ export async function createOpenApiKey(
   });
 }
 
-export async function revokeOpenApiKey(id: number, orgId?: string): Promise<void> {
+export async function revokeOpenApiKey(id: string, orgId?: string): Promise<void> {
   await request(`/openapi-keys/${id}`, {
     method: "DELETE",
     orgId,
