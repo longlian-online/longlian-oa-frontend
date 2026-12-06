@@ -29,15 +29,16 @@ X-Api-Key: oa_xxxxxxxxxxxxxxxxxxxxxxxx
 
 ## 接口一览
 
-| 能力             | 接口                                                                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 企划、成员、附件 | `GET /open/v1/projects`、`GET /open/v1/projects/{id}`、`GET /open/v1/projects/{id}/members`、`GET /open/v1/projects/{id}/attachments`            |
-| 项目与任务流     | `GET /open/v1/projects/{id}/items`、`GET /open/v1/items/{id}/flow`                                                                               |
-| 任务             | `GET /open/v1/tasks/{id}/detail`、`GET /open/v1/tasks/{id}/submissions`、`GET /open/v1/my-tasks`、`GET /open/v1/task-plaza`                      |
-| 文件             | `POST /open/v1/files`、`GET /open/v1/tasks/{id}/attachments/{fileId}/read-url`、`GET /open/v1/projects/{id}/attachments/{attachmentId}/read-url` |
-| 任务流转         | `POST /open/v1/tasks/{id}/claim`、`POST /open/v1/tasks/{id}/abandon`、`POST /open/v1/tasks/{id}/submit`                                          |
+| 能力             | 接口                                                                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 身份自省         | `GET /open/v1/me`                                                                                                                                                        |
+| 企划、成员、附件 | `GET /open/v1/projects`、`GET /open/v1/projects/types`、`GET /open/v1/projects/{id}`、`GET /open/v1/projects/{id}/members`、`GET /open/v1/projects/{id}/attachments`     |
+| 项目与任务流     | `GET /open/v1/projects/{id}/items`、`GET /open/v1/items/{id}/flow`                                                                                                       |
+| 任务与提交历史   | `GET /open/v1/tasks/{id}/detail`、`GET /open/v1/tasks/{id}/submissions`、`GET /open/v1/my-tasks`、`GET /open/v1/my-submissions`、`GET /open/v1/task-plaza`、`GET /open/v1/task-plaza/task-types` |
+| 文件             | `POST /open/v1/files`、`GET /open/v1/tasks/{id}/attachments/{fileId}/read-url`、`GET /open/v1/projects/{id}/attachments/{fileId}/read-url`                               |
+| 任务流转         | `POST /open/v1/tasks/{id}/claim`、`POST /open/v1/tasks/{id}/abandon`、`POST /open/v1/tasks/{id}/submit`                                                                  |
 
-完整参数和字段以接口文档为准：开启文档服务的环境访问 `/swagger-ui.html`，选择「开放接口」分组。
+完整参数和字段以接口文档为准：开启文档服务的环境访问 `/swagger-ui.html`，选择「开放接口」分组（或直接拉取 `/v3/api-docs/开放接口`）。响应中的所有资源 ID（如 `id`、`projectId`、`itemId`、`taskInstanceId`、`fileId`、`userId`）统一序列化为字符串，避免 JavaScript 等客户端精度丢失。
 
 ## 列表翻页
 
@@ -50,13 +51,21 @@ GET /open/v1/projects?limit=50
 GET /open/v1/projects?limit=50&cursor=djE6MTIz...
 ```
 
-`limit` 默认 50，最大 200。定时同步时用 `updatedSince` 只拉增量：
+`limit` 默认 50，最大 200。定时同步时用 `updatedSince` 只拉增量（企划、项目和我的提交历史均支持）：
 
 ```
-GET /open/v1/projects?updatedSince=2026-11-01 00:00:00
+GET /open/v1/projects?updatedSince=2026-11-01 00:00:00&status=IN_PROGRESS
 ```
 
-时间格式为 `yyyy-MM-dd HH:mm:ss`，与站内展示一致。
+时间格式为 `yyyy-MM-dd HH:mm:ss`，与站内展示一致。企划列表支持 `keyword`、`status`、`typeId` 筛选；项目列表支持 `keyword`、`status` 筛选；我的提交历史支持 `keyword` 筛选。
+
+## 限流与响应头
+
+每个密钥默认每分钟 60 次请求。每次通过认证的响应均携带限流头：
+
+- `X-RateLimit-Limit`：当前时间窗口内的配额上限
+- `X-RateLimit-Remaining`：当前窗口剩余可用次数
+- `Retry-After`：触发限流（`code: 12`）时返回建议等待的秒数
 
 ## 写请求的幂等键
 
