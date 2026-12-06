@@ -27,6 +27,38 @@ export interface OrganizationMemberListDTO {
   orderDir?: "DESC" | "ASC";
 }
 
+export interface OrgRoleBriefVO {
+  id: string;
+  name: string;
+}
+
+export interface OrgPermissionVO {
+  code: string;
+  name: string;
+  groupName: string;
+  description?: string | null;
+}
+
+export interface OrgRoleVO {
+  id: string;
+  name: string;
+  description?: string | null;
+  permissions: OrgPermissionVO[];
+  memberCount: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface OrgRoleSaveDTO {
+  name: string;
+  description?: string;
+  permissionCodes: string[];
+}
+
+export interface OrgMemberAssignRolesDTO {
+  roleIds: string[];
+}
+
 export interface OrganizationMemberVO {
   id: string;
   userId: string;
@@ -34,6 +66,7 @@ export interface OrganizationMemberVO {
   nickname?: string;
   avatarUrl?: string;
   orgRole?: OrganizationMemberRole;
+  roles?: OrgRoleBriefVO[];
   status: OrganizationResourceStatus;
   joinedAt?: string;
   lastSubmittedAt?: string;

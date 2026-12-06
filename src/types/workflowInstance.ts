@@ -70,11 +70,13 @@ export interface TaskInstanceDetailVO {
     state: "not_submitted" | "submitted";
     submittedAt?: string;
     fields: TaskDetailField[];
+    handoverNote?: string | null;
   };
   draft?: {
     updatedAt?: string | null;
     fields: TaskDetailField[];
     unreadable: boolean;
+    handoverNote?: string | null;
   } | null;
 }
 
@@ -94,6 +96,7 @@ export interface ItemTaskFlowUpdateDTO {
 
 export interface TaskSubmitDTO {
   values: Record<string, TaskSubmitValue>;
+  handoverNote?: string;
 }
 
 export interface TaskProxySubmitDTO {
@@ -101,6 +104,15 @@ export interface TaskProxySubmitDTO {
   submittedAt: string;
   expectedRevision: string;
   values: Record<string, TaskSubmitValue>;
+  handoverNote?: string;
+}
+
+export interface TaskHandoverNoteVO {
+  taskInstanceId: string;
+  taskName: string;
+  submitter?: TaskSubmissionPerson | null;
+  submittedAt?: string | null;
+  handoverNote: string;
 }
 
 export type TaskSubmissionStatus = "SUBMITTED" | "REJECTED" | "RESET";
@@ -119,6 +131,7 @@ export interface TaskSubmissionVersionVO {
   reviewedAt?: string | null;
   reviewer?: TaskSubmissionPerson | null;
   reviewComment?: string | null;
+  handoverNote?: string | null;
   fields: TaskDetailField[];
   unreadable: boolean;
 }

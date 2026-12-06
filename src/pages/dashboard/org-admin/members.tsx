@@ -8,6 +8,7 @@ import {
 } from "./orgAdminListView";
 import {
   Ban,
+  Check,
   CheckCircle2,
   ChevronRight,
   ClipboardList,
@@ -17,15 +18,20 @@ import {
 } from "lucide-react";
 
 import CenteredLoading from "@/components/CenteredLoading";
-import { canEditOrganizationMemberRole, organizationMemberRoleLabel } from "@/lib/organizationRole";
+import {
+  canEditOrganizationMemberRole,
+  isOrganizationOwnerRole,
+  organizationMemberRoleLabel,
+} from "@/lib/organizationRole";
 import { getSessionSnapshot, saveCurrentOrganization } from "@/lib/session";
+import { cn } from "@/lib/utils";
 import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
 import { usePageQuery } from "@/hooks/usePageQuery";
 import {
-  changeMemberRole,
+  assignOrganizationMemberRoles,
   changeMemberStatus,
   getMemberSubmitCounts,
-  type OrgMemberRole,
+  listOrgRoles,
 } from "@/api/organizationAdmin";
 import DateTimeField from "@/components/DateTimeField";
 import KeywordSearch from "@/components/KeywordSearch";
@@ -48,13 +54,7 @@ import {
 } from "@/components/ui/dialog";
 
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -118,12 +118,12 @@ function OrganizationMembersContent() {
     setSearchText(values.keyword);
     setDraft({ source, values });
   }
-  const changeMemberRoleMutation = useApiMutation<
-    Awaited<ReturnType<typeof changeMemberRole>>,
-    Parameters<typeof changeMemberRole>
+  const assignMemberRolesMutation = useApiMutation<
+    Awaited<ReturnType<typeof assignOrganizationMemberRoles>>,
+    Parameters<typeof assignOrganizationMemberRoles>
   >({
-    mutationFn: (args) => changeMemberRole(...args),
-    invalidate: [["members"], ["applications"], ["memberSubmitCounts"], ["currentUser"]],
+    mutationFn: (args) => assignOrganizationMemberRoles(...args),
+    invalidate: [["members"], ["orgRoles"], ["organizations"], ["currentUser"]],
   });
   const changeMemberStatusMutation = useApiMutation<
     Awaited<ReturnType<typeof changeMemberStatus>>,
@@ -162,8 +162,14 @@ function OrganizationMembersContent() {
   };
   const claimedTasksLoading = claimedTasksQuery.isLoading;
   const [roleMember, setRoleMember] = useState<OrganizationMemberVO | null>(null);
-  const [selectedRole, setSelectedRole] = useState<OrgMemberRole>("ORG_USER");
-  const savingRole = changeMemberRoleMutation.isPending;
+  const [selectedRoleIds, setSelectedRoleIds] = useState<Set<string>>(new Set());
+  const orgRolesQuery = useApiQuery({
+    key: ["orgRoles"],
+    queryFn: listOrgRoles,
+    enabled: Boolean(roleMember),
+  });
+  const orgRoles = orgRolesQuery.data ?? [];
+  const savingRole = assignMemberRolesMutation.isPending;
 
   useEffect(() => {
     const next = commitMemberListFilters(appliedFilters, filters);
@@ -212,15 +218,25 @@ function OrganizationMembersContent() {
 
   function openRoleDialog(member: OrganizationMemberVO): void {
     setRoleMember(member);
-    setSelectedRole(member.orgRole === "ORG_ADMIN" ? "ORG_ADMIN" : "ORG_USER");
+    setSelectedRoleIds(new Set((member.roles ?? []).map((r) => r.id)));
+  }
+
+  function toggleRoleSelection(roleId: string): void {
+    setSelectedRoleIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(roleId)) next.delete(roleId);
+      else next.add(roleId);
+      return next;
+    });
   }
 
   async function handleRoleChange(): Promise<void> {
     try {
       if (!roleMember) return;
-      await changeMemberRoleMutation.mutateAsync([roleMember.id, selectedRole]);
-      if (roleMember.userId === getSessionSnapshot().userId)
-        saveCurrentOrganization(getSessionSnapshot().orgId ?? "", selectedRole);
+      await assignMemberRolesMutation.mutateAsync([
+        roleMember.id,
+        { roleIds: Array.from(selectedRoleIds) },
+      ]);
       $tip("角色已修改", "success");
       setRoleMember(null);
     } catch {
@@ -354,7 +370,21 @@ function OrganizationMembersContent() {
                         </div>
                       </TableCell>
                       <TableCell className="py-3.5 text-muted-foreground">
-                        {organizationMemberRoleLabel(member.orgRole)}
+                        {isOrganizationOwnerRole(member.orgRole) ? (
+                          <Badge variant="secondary">
+                            {organizationMemberRoleLabel(member.orgRole)}
+                          </Badge>
+                        ) : member.roles && member.roles.length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {member.roles.map((r) => (
+                              <Badge key={r.id} variant="outline">
+                                {r.name}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          organizationMemberRoleLabel(member.orgRole)
+                        )}
                       </TableCell>
                       <TableCell className="py-3.5 text-muted-foreground tabular-nums">
                         {formatDate(member.joinedAt)}
@@ -637,28 +667,80 @@ function OrganizationMembersContent() {
       <Dialog open={roleMember !== null} onOpenChange={(open) => !open && setRoleMember(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>调整成员角色</DialogTitle>
+            <DialogTitle>分配成员角色</DialogTitle>
             <DialogDescription>
-              {roleMember ? `为「${memberName(roleMember)}」设置当前组织内的角色。` : ""}
+              {roleMember
+                ? `为「${memberName(roleMember)}」勾选当前组织内的自定义角色（可多选，权限取并集）。`
+                : ""}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
-            <Label htmlFor="member-role">组织角色</Label>
-            <Select
-              value={selectedRole}
-              onValueChange={(value) => {
-                if (!value) return;
-                setSelectedRole(value as OrgMemberRole);
-              }}
-            >
-              <SelectTrigger id="member-role" className="w-full">
-                <SelectValue>{organizationMemberRoleLabel(selectedRole)}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ORG_ADMIN">组织管理员</SelectItem>
-                <SelectItem value="ORG_USER">普通用户</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="grid gap-3">
+            <Label>组织角色</Label>
+            {orgRolesQuery.isLoading ? (
+              <div className="flex min-h-20 items-center justify-center text-sm text-muted-foreground">
+                <Loader2 className="mr-2 size-4 animate-spin" />
+                正在加载角色列表...
+              </div>
+            ) : orgRoles.length === 0 ? (
+              <div className="rounded-lg border border-border bg-muted/40 p-4 text-center text-sm text-muted-foreground">
+                当前组织还没有自定义角色，请先前往{" "}
+                <Link
+                  to="/dashboard/org-admin/roles"
+                  className="font-medium text-foreground underline underline-offset-4"
+                  onClick={() => setRoleMember(null)}
+                >
+                  角色管理
+                </Link>{" "}
+                创建。
+              </div>
+            ) : (
+              <div className="flex max-h-72 flex-col gap-2 overflow-y-auto pr-1">
+                {orgRoles.map((roleItem) => {
+                  const checked = selectedRoleIds.has(roleItem.id);
+                  return (
+                    <button
+                      key={roleItem.id}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={checked}
+                      onClick={() => toggleRoleSelection(roleItem.id)}
+                      className={cn(
+                        "flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors",
+                        checked
+                          ? "border-primary/40 bg-accent-soft/60"
+                          : "border-border bg-card hover:bg-muted/50",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border transition-colors",
+                          checked
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-background",
+                        )}
+                      >
+                        {checked ? <Check className="size-3" aria-hidden="true" /> : null}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-medium text-foreground">
+                            {roleItem.name}
+                          </span>
+                          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                            {roleItem.permissions.length} 项权限
+                          </span>
+                        </span>
+                        {roleItem.description ? (
+                          <span className="mt-0.5 block text-xs text-muted-foreground">
+                            {roleItem.description}
+                          </span>
+                        ) : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button

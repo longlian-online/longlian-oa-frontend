@@ -2,7 +2,7 @@ import { getBaseTaskOptions } from "@/api/baseTask";
 import { getMySubmissions } from "@/api/mySubmission";
 import { getMyTasks } from "@/api/myTask";
 import { getOrganizationBaseTaskList } from "@/api/organizationAdmin";
-import { getWorkshopList } from "@/api/workshop";
+import { getWorkshopBlockers, getWorkshopList } from "@/api/workshop";
 import { getWorkshopTaskTemplateList } from "@/api/workflowTemplate";
 
 import type { ApiQueryOptions } from "@/lib/apiQuery";
@@ -12,10 +12,17 @@ import type { OrganizationBaseTaskVO, OrganizationPageResult } from "@/types/org
 import type { PageResult } from "@/types/planning";
 import type { BaseTaskOption, BaseTaskVO, WorkshopTaskTemplateVO } from "@/types/workflowTemplate";
 import type { WorkshopProjectInfoVO, WorkshopSortBy } from "@/types/workshop";
+import type {
+  WorkshopBlockerPageVO,
+  WorkshopBlockerScope,
+  WorkshopBlockerSortBy,
+  WorkshopBlockerType,
+} from "@/types/workshopBlocker";
 
 export const WORKSHOP_PAGE_SIZE = 12;
 export const MY_TASK_PAGE_SIZE = 5;
 export const MY_SUBMISSION_PAGE_SIZE = 10;
+export const WORKSHOP_BLOCKER_PAGE_SIZE = 8;
 export const BASE_TASK_PAGE_SIZE = 12;
 export const WORKFLOW_PAGE_SIZE = 12;
 export const DEFAULT_TASK_SORT: MyTaskSortDirection = "ASC";
@@ -64,7 +71,39 @@ export function mySubmissionsQuery(
     keyword: keyword || undefined,
     sortDirection,
   };
-  return { key: ["mySubmissions", params], queryFn: () => getMySubmissions(params) };
+  return {
+    key: ["mySubmissions", params],
+    queryFn: () => getMySubmissions(params),
+    keepPreviousData: true,
+  };
+}
+
+export function workshopBlockersQuery(
+  pageNum = 1,
+  scope: WorkshopBlockerScope = "MINE",
+  blockerType: WorkshopBlockerType = "ALL",
+  minStaleDays = 0,
+  onlyRejected = false,
+  selectedType = "all",
+  keyword = "",
+  sortBy: WorkshopBlockerSortBy = "STALE_DESC",
+): ApiQueryOptions<WorkshopBlockerPageVO> {
+  const params = {
+    pageNum,
+    pageSize: WORKSHOP_BLOCKER_PAGE_SIZE,
+    scope,
+    blockerType,
+    minStaleDays,
+    onlyRejected,
+    projectType: selectedType === "all" ? undefined : selectedType,
+    keyword: keyword || undefined,
+    sortBy,
+  };
+  return {
+    key: ["workshop", "blockers", params],
+    queryFn: () => getWorkshopBlockers(params),
+    keepPreviousData: true,
+  };
 }
 
 export function workflowListQuery(

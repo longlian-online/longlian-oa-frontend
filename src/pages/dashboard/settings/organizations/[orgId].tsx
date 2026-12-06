@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useApiQuery, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
-import { isOrganizationManagerRole, organizationMemberRoleLabel } from "@/lib/organizationRole";
+import { hasOrgFileManageAccess, organizationMemberRoleLabel } from "@/lib/organizationRole";
 import {
   DirectoryAccessError,
   loadOrgDirectory,
@@ -27,7 +27,7 @@ export default function OrganizationSettingsPage(): ReactElement {
   const currentOrgId = useSessionSnapshot().orgId;
   const memberOrgs = orgsQuery.data ?? [];
   const organization = orgId ? memberOrgs.find((org) => org.id === orgId) : undefined;
-  const isManager = isOrganizationManagerRole(organization?.role);
+  const isManager = hasOrgFileManageAccess(organization?.role, organization?.permissions);
   const [directory, setDirectory] = useState<SavedDownloadDirectory | null>(null);
   const [pickingDirectory, setPickingDirectory] = useState(false);
 

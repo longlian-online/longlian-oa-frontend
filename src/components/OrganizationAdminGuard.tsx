@@ -1,6 +1,6 @@
 import { Navigate } from "react-router";
 
-import { isOrganizationManagerRole } from "@/lib/organizationRole";
+import { hasAnyOrgAdminAccess } from "@/lib/organizationRole";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 
 interface OrganizationAdminGuardProps {
@@ -8,11 +8,11 @@ interface OrganizationAdminGuardProps {
 }
 
 export default function OrganizationAdminGuard({ children }: OrganizationAdminGuardProps) {
-  const { role, isLoading } = useCurrentUser();
+  const { role, permissions, isLoading } = useCurrentUser();
 
   if (isLoading) return null;
 
-  if (!isOrganizationManagerRole(role)) {
+  if (!hasAnyOrgAdminAccess(role, permissions)) {
     return <Navigate to="/dashboard/workshop" replace />;
   }
 

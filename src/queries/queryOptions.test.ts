@@ -32,6 +32,7 @@ import {
 } from "@/queries/planning";
 import {
   baseTaskOptionsQuery,
+  mySubmissionsQuery,
   myTasksQuery,
   organizationBaseTasksQuery,
   workflowListQuery,
@@ -46,6 +47,7 @@ test("分页列表查询统一启用 keepPreviousData，避免翻页与筛选时
     plazaListQuery("ALL", 2),
     workshopListQuery(2),
     myTasksQuery("SUBMITTABLE", 2),
+    mySubmissionsQuery(2),
     workflowListQuery(2),
     organizationBaseTasksQuery(2),
     organizationMembersQuery(undefined, 2),

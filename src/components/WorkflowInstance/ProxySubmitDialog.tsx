@@ -13,6 +13,8 @@ interface ProxySubmitDialogProps {
   taskName: string;
   expectedRevision: string;
   submitFields: TaskFormField[];
+  showHandoverNoteInput?: boolean;
+  loadHandoverNotes?: boolean;
   submitting: boolean;
   onClose: () => void;
   onSubmit: (submission: TaskProxySubmitDTO) => Promise<boolean>;
@@ -23,6 +25,8 @@ export default function ProxySubmitDialog({
   taskName,
   expectedRevision,
   submitFields,
+  showHandoverNoteInput = true,
+  loadHandoverNotes = true,
   submitting,
   onClose,
   onSubmit,
@@ -38,6 +42,8 @@ export default function ProxySubmitDialog({
       taskInstanceId={taskInstanceId}
       taskName={taskName}
       submitFields={submitFields}
+      showHandoverNoteInput={showHandoverNoteInput}
+      loadHandoverNotes={loadHandoverNotes}
       submitting={submitting}
       title={`代提交：${taskName}`}
       confirmLabel="确认代提交"
@@ -52,6 +58,7 @@ export default function ProxySubmitDialog({
           submittedAt: timestamp,
           expectedRevision,
           values: submission.values,
+          ...(submission.handoverNote ? { handoverNote: submission.handoverNote } : {}),
         });
       }}
       extra={

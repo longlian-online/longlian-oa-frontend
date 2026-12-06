@@ -3,6 +3,7 @@ const LIST_PATHS = new Set([
   "/dashboard/task-plaza",
   "/dashboard/updates",
   "/dashboard/workshop",
+  "/dashboard/workshop/blockers",
   "/dashboard/workshop/submissions",
   "/dashboard/workshop/tasks",
   "/dashboard/workshop/workflows",

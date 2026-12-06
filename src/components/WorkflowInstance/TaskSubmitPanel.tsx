@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 
-import { getTaskDraft } from "@/api/workflowInstance";
+import { getTaskDraft, getTaskHandoverNotes } from "@/api/workflowInstance";
 import { Loader2 } from "lucide-react";
 
 import FileUpload from "@/components/FileUpload";
@@ -26,7 +26,10 @@ import { Textarea } from "@/components/ui/textarea";
 
 import type { UploadedFileInfo } from "@/types/file";
 import type { TaskFormField, TaskSubmitValue } from "@/types/task";
-import type { TaskSubmitDTO } from "@/types/workflowInstance";
+import type { TaskHandoverNoteVO, TaskSubmitDTO } from "@/types/workflowInstance";
+import PreviousStageHandoverNotes from "./PreviousStageHandoverNotes";
+
+export const HANDOVER_NOTE_MAX_LENGTH = 500;
 
 interface TaskSubmitPanelProps {
   open: boolean;
@@ -40,6 +43,8 @@ interface TaskSubmitPanelProps {
   confirmLabel?: string;
   skipRequired?: boolean;
   restoreDraft?: boolean;
+  showHandoverNoteInput?: boolean;
+  loadHandoverNotes?: boolean;
   onSecondary?: (submission: TaskSubmitDTO) => Promise<boolean>;
   secondaryLabel?: string;
   extra?: ReactNode;
@@ -91,12 +96,16 @@ export default function TaskSubmitPanel({
   confirmLabel = "提交",
   skipRequired = false,
   restoreDraft = false,
+  showHandoverNoteInput = true,
+  loadHandoverNotes = true,
   onSecondary,
   secondaryLabel,
   extra,
   extraValid = true,
 }: TaskSubmitPanelProps) {
   const [values, setValues] = useState<Record<string, TaskSubmitValue>>({});
+  const [handoverNote, setHandoverNote] = useState("");
+  const [previousNotes, setPreviousNotes] = useState<TaskHandoverNoteVO[]>([]);
   const [uploads, setUploads] = useState<Record<string, UploadedFileInfo | null>>({});
   const [restoring, setRestoring] = useState(restoreDraft);
   const submittingLock = useRef(false);
@@ -109,6 +118,7 @@ export default function TaskSubmitPanel({
         if (!alive) return;
         const restored = draft?.values ?? {};
         setValues(restored);
+        setHandoverNote(draft?.handoverNote ?? "");
         setUploads(uploadsFromDraft(restored));
       })
       .finally(() => {
@@ -118,6 +128,32 @@ export default function TaskSubmitPanel({
       alive = false;
     };
   }, [restoreDraft, taskInstanceId]);
+
+  useEffect(() => {
+    if (!open || !loadHandoverNotes) {
+      setPreviousNotes([]);
+      return;
+    }
+    const controller = new AbortController();
+    void getTaskHandoverNotes(taskInstanceId, controller.signal)
+      .then((notes) => {
+        if (!controller.signal.aborted) setPreviousNotes(notes ?? []);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPreviousNotes([]);
+      });
+    return () => {
+      controller.abort();
+    };
+  }, [open, loadHandoverNotes, taskInstanceId]);
+
+  function buildSubmission(): TaskSubmitDTO {
+    const trimmedNote = handoverNote.trim();
+    if (showHandoverNoteInput && trimmedNote) {
+      return { values, handoverNote: trimmedNote };
+    }
+    return { values };
+  }
 
   async function handleSubmit(): Promise<void> {
     if (submittingLock.current) return;
@@ -131,7 +167,7 @@ export default function TaskSubmitPanel({
 
     submittingLock.current = true;
     try {
-      const succeeded = await onSubmit({ values });
+      const succeeded = await onSubmit(buildSubmission());
       if (succeeded) onOpenChange(false);
     } finally {
       submittingLock.current = false;
@@ -147,7 +183,7 @@ export default function TaskSubmitPanel({
     }
     submittingLock.current = true;
     try {
-      const succeeded = await onSecondary({ values });
+      const succeeded = await onSecondary(buildSubmission());
       if (succeeded) onOpenChange(false);
     } finally {
       submittingLock.current = false;
@@ -170,95 +206,121 @@ export default function TaskSubmitPanel({
           <DialogTitle className="break-words">{title ?? `提交任务：${taskName}`}</DialogTitle>
         </DialogHeader>
 
-        {/* fieldset 默认 min-inline-size: min-content，超长文件名会把弹窗撑出边界 */}
-        <fieldset
-          disabled={submitting || restoring}
-          className="min-w-0 max-h-[60vh] space-y-4 overflow-y-auto pr-0.5"
-        >
-          {restoring && (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
-              正在读取暂存
-            </p>
-          )}
-          {extra}
-          {submitFields.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              该任务没有额外提交字段，确认后会直接提交。
-            </p>
-          ) : (
-            submitFields.map((field) => {
-              const value = values[field.key];
-              const textValue = typeof value === "string" ? value : "";
-              return (
-                <div
-                  key={field.key}
-                  className="flex min-w-0 flex-col gap-1.5 text-sm text-foreground"
-                >
-                  <label htmlFor={`task-field-${field.key}`} className="font-medium">
-                    {field.label}
-                    {field.required && <span className="ml-1 text-destructive">*</span>}
+        <div className="min-w-0 max-h-[60vh] space-y-4 overflow-y-auto pr-0.5">
+          <PreviousStageHandoverNotes notes={previousNotes} />
+
+          {/* fieldset 默认 min-inline-size: min-content，超长文件名会把弹窗撑出边界 */}
+          <fieldset disabled={submitting || restoring} className="min-w-0 space-y-4">
+            {restoring && (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" />
+                正在读取暂存
+              </p>
+            )}
+            {extra}
+            {submitFields.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                该任务没有额外提交字段，确认后会直接提交。
+              </p>
+            ) : (
+              submitFields.map((field) => {
+                const value = values[field.key];
+                const textValue = typeof value === "string" ? value : "";
+                return (
+                  <div
+                    key={field.key}
+                    className="flex min-w-0 flex-col gap-1.5 text-sm text-foreground"
+                  >
+                    <label htmlFor={`task-field-${field.key}`} className="font-medium">
+                      {field.label}
+                      {field.required && <span className="ml-1 text-destructive">*</span>}
+                    </label>
+                    {field.type === "textarea" ? (
+                      <Textarea
+                        id={`task-field-${field.key}`}
+                        value={textValue}
+                        className="min-h-24 resize-none"
+                        onChange={(event) =>
+                          setValues((current) => ({ ...current, [field.key]: event.target.value }))
+                        }
+                      />
+                    ) : field.type === "file" ? (
+                      <FileUpload
+                        bizType="task_submit"
+                        bizId={taskInstanceId}
+                        value={uploads[field.key] ?? null}
+                        title={`上传${field.label}`}
+                        description="图片、文档、视频和音频不超过 50MB，压缩包不超过 500MB"
+                        onChange={(file) => {
+                          if (submittingLock.current) return;
+                          setUploads((current) => ({ ...current, [field.key]: file }));
+                          setValues((current) => ({
+                            ...current,
+                            [field.key]: file ? { fileId: file.fileId } : null,
+                          }));
+                        }}
+                      />
+                    ) : field.type === "select" ? (
+                      <Select
+                        disabled={submitting}
+                        value={textValue}
+                        onValueChange={(nextValue: string | null) =>
+                          setValues((current) => ({ ...current, [field.key]: nextValue ?? "" }))
+                        }
+                      >
+                        <SelectTrigger id={`task-field-${field.key}`} className="w-full">
+                          <SelectValue placeholder={`选择${field.label}`} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {field.options.map((option) => (
+                            <SelectItem key={option} value={option}>
+                              {option}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input
+                        id={`task-field-${field.key}`}
+                        type={field.type === "number" ? "number" : "text"}
+                        step={field.type === "number" ? "any" : undefined}
+                        value={textValue}
+                        onChange={(event) =>
+                          setValues((current) => ({ ...current, [field.key]: event.target.value }))
+                        }
+                      />
+                    )}
+                  </div>
+                );
+              })
+            )}
+            {showHandoverNoteInput && (
+              <div className="flex min-w-0 flex-col gap-1.5 border-t border-border/80 pt-4 text-sm text-foreground">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="task-handover-note"
+                    className="flex items-center gap-1.5 font-medium"
+                  >
+                    <span>交接备注</span>
+                    <span className="rounded-full bg-secondary px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
+                      选填
+                    </span>
                   </label>
-                  {field.type === "textarea" ? (
-                    <Textarea
-                      id={`task-field-${field.key}`}
-                      value={textValue}
-                      className="min-h-24 resize-none"
-                      onChange={(event) =>
-                        setValues((current) => ({ ...current, [field.key]: event.target.value }))
-                      }
-                    />
-                  ) : field.type === "file" ? (
-                    <FileUpload
-                      bizType="task_submit"
-                      bizId={taskInstanceId}
-                      value={uploads[field.key] ?? null}
-                      title={`上传${field.label}`}
-                      description="图片、文档、视频和音频不超过 50MB，压缩包不超过 500MB"
-                      onChange={(file) => {
-                        if (submittingLock.current) return;
-                        setUploads((current) => ({ ...current, [field.key]: file }));
-                        setValues((current) => ({
-                          ...current,
-                          [field.key]: file ? { fileId: file.fileId } : null,
-                        }));
-                      }}
-                    />
-                  ) : field.type === "select" ? (
-                    <Select
-                      disabled={submitting}
-                      value={textValue}
-                      onValueChange={(nextValue: string | null) =>
-                        setValues((current) => ({ ...current, [field.key]: nextValue ?? "" }))
-                      }
-                    >
-                      <SelectTrigger id={`task-field-${field.key}`} className="w-full">
-                        <SelectValue placeholder={`选择${field.label}`} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {field.options.map((option) => (
-                          <SelectItem key={option} value={option}>
-                            {option}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Input
-                      id={`task-field-${field.key}`}
-                      type={field.type === "number" ? "number" : "text"}
-                      step={field.type === "number" ? "any" : undefined}
-                      value={textValue}
-                      onChange={(event) =>
-                        setValues((current) => ({ ...current, [field.key]: event.target.value }))
-                      }
-                    />
-                  )}
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {handoverNote.length}/{HANDOVER_NOTE_MAX_LENGTH}
+                  </span>
                 </div>
-              );
-            })
-          )}
-        </fieldset>
+                <Textarea
+                  id="task-handover-note"
+                  maxLength={HANDOVER_NOTE_MAX_LENGTH}
+                  value={handoverNote}
+                  className="min-h-20 resize-none"
+                  onChange={(event) => setHandoverNote(event.target.value)}
+                />
+              </div>
+            )}
+          </fieldset>
+        </div>
 
         <DialogFooter>
           {onSecondary && (
