@@ -41,6 +41,11 @@ import type {
   OrganizationPresetTagListDTO,
   OrganizationPresetTagVO,
   OrganizationPresetTagWriteDTO,
+  OrgMemberAssignRolesDTO,
+  OrgPermissionVO,
+  OrgRoleBriefVO,
+  OrgRoleSaveDTO,
+  OrgRoleVO,
 } from "@/types/organizationAdmin";
 
 export type { OrganizationResourceStatus } from "@/types/organizationAdmin";
@@ -81,6 +86,44 @@ export async function getMemberSubmitCounts(memberId: string): Promise<MemberSub
 
 export async function getMemberClaimedTasks(memberId: string): Promise<MemberClaimedTaskVO> {
   return orgAdminRequest(`/orgadmin/members/${memberId}/claimed-tasks`);
+}
+
+export async function assignOrganizationMemberRoles(
+  memberId: string,
+  dto: OrgMemberAssignRolesDTO,
+): Promise<OrgRoleBriefVO[]> {
+  return orgAdminRequest(`/orgadmin/members/${memberId}/roles`, {
+    method: "PUT",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function listOrgAssignablePermissions(): Promise<OrgPermissionVO[]> {
+  return orgAdminRequest("/orgadmin/roles/permissions");
+}
+
+export async function listOrgRoles(): Promise<OrgRoleVO[]> {
+  return orgAdminRequest("/orgadmin/roles");
+}
+
+export async function createOrgRole(dto: OrgRoleSaveDTO): Promise<OrgRoleVO> {
+  return orgAdminRequest("/orgadmin/roles", {
+    method: "POST",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function updateOrgRole(roleId: string, dto: OrgRoleSaveDTO): Promise<OrgRoleVO> {
+  return orgAdminRequest(`/orgadmin/roles/${roleId}`, {
+    method: "PUT",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function deleteOrgRole(roleId: string): Promise<void> {
+  return orgAdminRequest(`/orgadmin/roles/${roleId}`, {
+    method: "DELETE",
+  });
 }
 
 export async function getJoinApplications(

@@ -7,6 +7,35 @@ export function isOrganizationOwnerRole(role: string | null | undefined): boolea
   return role?.trim().toUpperCase() === "ORG_OWNER";
 }
 
+export function hasOrgPermission(
+  permissions: readonly string[] | null | undefined,
+  code: string,
+  role?: string | null,
+): boolean {
+  if (permissions !== undefined && permissions !== null) {
+    return permissions.includes(code);
+  }
+  return isOrganizationManagerRole(role);
+}
+
+export function hasAnyOrgAdminAccess(
+  role: string | null | undefined,
+  permissions?: readonly string[] | null,
+): boolean {
+  if (isOrganizationOwnerRole(role)) return true;
+  if (permissions !== undefined && permissions !== null) {
+    return permissions.length > 0;
+  }
+  return isOrganizationManagerRole(role);
+}
+
+export function hasOrgFileManageAccess(
+  role: string | null | undefined,
+  permissions?: readonly string[] | null,
+): boolean {
+  return hasOrgPermission(permissions, "org:files", role);
+}
+
 export function organizationMemberRoleLabel(role: string | null | undefined): string {
   const normalized = role?.trim().toUpperCase();
   if (normalized === "ORG_OWNER") return "组织所有者";

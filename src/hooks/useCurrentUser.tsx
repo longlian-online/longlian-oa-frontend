@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 
-import { currentUserQuery } from "@/queries/session";
+import { currentUserQuery, organizationsQuery } from "@/queries/session";
 import { useApiQuery, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
 
 import type { UserInfoVO } from "@/types/user";
@@ -8,6 +8,7 @@ import type { UserInfoVO } from "@/types/user";
 interface UseCurrentUserResult {
   user: UserInfoVO | null;
   role: string | null;
+  permissions: string[] | undefined;
   isLoading: boolean;
   isAuthenticated: boolean;
   error: string | null;
@@ -18,20 +19,38 @@ const CurrentUserContext = createContext<UseCurrentUserResult | null>(null);
 export function CurrentUserProvider({ children }: { children: ReactNode }) {
   const session = useSessionSnapshot();
   const query = useApiQuery(currentUserQuery);
+  const orgsQuery = useApiQuery(organizationsQuery);
   const { data, isLoading, error, refetch } = query;
   const refresh = useCallback(async (): Promise<void> => {
-    await refetch();
-  }, [refetch]);
+    await Promise.all([refetch(), orgsQuery.refetch()]);
+  }, [refetch, orgsQuery]);
+  const currentOrg = useMemo(() => {
+    const list = orgsQuery.data;
+    if (!list || !session.orgId) return undefined;
+    return list.find((item) => item.id === session.orgId);
+  }, [orgsQuery.data, session.orgId]);
   const value = useMemo<UseCurrentUserResult>(
     () => ({
       user: data ?? null,
-      role: session.role,
-      isLoading,
+      role: currentOrg?.role ?? session.role,
+      permissions: currentOrg?.permissions,
+      isLoading: isLoading || (Boolean(session.token) && orgsQuery.isLoading && !orgsQuery.data),
       isAuthenticated: Boolean(session.token),
       error: error?.message ?? null,
       refresh,
     }),
-    [data, error?.message, isLoading, refresh, session.role, session.token],
+    [
+      currentOrg?.permissions,
+      currentOrg?.role,
+      data,
+      error?.message,
+      isLoading,
+      orgsQuery.data,
+      orgsQuery.isLoading,
+      refresh,
+      session.role,
+      session.token,
+    ],
   );
   return <CurrentUserContext.Provider value={value}>{children}</CurrentUserContext.Provider>;
 }

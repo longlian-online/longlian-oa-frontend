@@ -7,6 +7,7 @@ import {
   ListChecks,
   Magnet,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   Tag,
   Tags,
@@ -19,7 +20,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 
-import { isOrganizationManagerRole } from "@/lib/organizationRole";
+import { hasOrgPermission, isOrganizationOwnerRole } from "@/lib/organizationRole";
 import { prefetchApiQuery } from "@/lib/routeQuery";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { usePendingPathname } from "@/hooks/usePendingPathname";
@@ -37,6 +38,8 @@ interface SidebarItem {
   label: string;
   icon?: LucideIcon;
   activePrefixes: readonly string[];
+  permission?: string;
+  ownerOnly?: boolean;
 }
 
 interface SidebarSection {
@@ -68,30 +71,35 @@ const orgAdminSections: readonly SidebarSection[] = [
         label: "企划",
         icon: FolderKanban,
         activePrefixes: ["/dashboard/org-admin/projects"],
+        permission: "org:projects",
       },
       {
         to: "/dashboard/org-admin/files",
         label: "文件",
         icon: FolderOpen,
         activePrefixes: ["/dashboard/org-admin/files"],
+        permission: "org:files",
       },
       {
         to: "/dashboard/org-admin/project-types",
         label: "企划类型",
         icon: Tags,
         activePrefixes: ["/dashboard/org-admin/project-types"],
+        permission: "org:project-types",
       },
       {
         to: "/dashboard/org-admin/preset-tags",
         label: "标签",
         icon: Tag,
         activePrefixes: ["/dashboard/org-admin/preset-tags"],
+        permission: "org:preset-tags",
       },
       {
         to: "/dashboard/org-admin/preset-fields",
         label: "表单字段",
         icon: SlidersHorizontal,
         activePrefixes: ["/dashboard/org-admin/preset-fields"],
+        permission: "org:preset-fields",
       },
     ],
   },
@@ -103,24 +111,35 @@ const orgAdminSections: readonly SidebarSection[] = [
         label: "成员",
         icon: Users,
         activePrefixes: ["/dashboard/org-admin/members"],
+        permission: "org:members",
+      },
+      {
+        to: "/dashboard/org-admin/roles",
+        label: "角色",
+        icon: ShieldCheck,
+        activePrefixes: ["/dashboard/org-admin/roles"],
+        ownerOnly: true,
       },
       {
         to: "/dashboard/org-admin/invites",
         label: "邀请码",
         icon: Ticket,
         activePrefixes: ["/dashboard/org-admin/invites"],
+        permission: "org:invites",
       },
       {
         to: "/dashboard/org-admin/applications",
         label: "入组申请",
         icon: UserPlus,
         activePrefixes: ["/dashboard/org-admin/applications"],
+        permission: "org:applications",
       },
       {
         to: "/dashboard/org-admin/deletion-requests",
         label: "删除请求",
         icon: Trash2,
         activePrefixes: ["/dashboard/org-admin/deletion-requests"],
+        permission: "org:deletion-requests",
       },
     ],
   },
@@ -132,30 +151,66 @@ const orgAdminSections: readonly SidebarSection[] = [
         label: "任务",
         icon: ListChecks,
         activePrefixes: ["/dashboard/org-admin/tasks"],
+        permission: "org:tasks",
       },
       {
         to: "/dashboard/org-admin/workflows",
         label: "工作流",
         icon: GitBranch,
         activePrefixes: ["/dashboard/org-admin/workflows", "/dashboard/org-admin/create"],
+        permission: "org:workflows",
       },
       {
         to: "/dashboard/org-admin/webhooks",
         label: "Webhook",
         icon: Webhook,
         activePrefixes: ["/dashboard/org-admin/webhooks"],
+        permission: "org:webhooks",
       },
       {
         to: "/dashboard/org-admin/settings",
         label: "组织设置",
         icon: Settings,
         activePrefixes: ["/dashboard/org-admin/settings"],
+        permission: "org:settings",
       },
     ],
   },
 ];
 
-const orgAdminItems: readonly SidebarItem[] = orgAdminSections.flatMap((section) => section.items);
+function isOrgAdminItemAccessible(
+  item: SidebarItem,
+  role: string | null | undefined,
+  permissions: readonly string[] | undefined,
+): boolean {
+  if (item.ownerOnly) {
+    return isOrganizationOwnerRole(role);
+  }
+  if (item.permission) {
+    return hasOrgPermission(permissions, item.permission, role);
+  }
+  return true;
+}
+
+function visibleOrgAdminSections(
+  role: string | null | undefined,
+  permissions: readonly string[] | undefined,
+): readonly SidebarSection[] {
+  return orgAdminSections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => isOrgAdminItemAccessible(item, role, permissions)),
+    }))
+    .filter((section) => section.items.length > 0);
+}
+
+export function firstAccessibleOrgAdminPath(
+  role: string | null | undefined,
+  permissions: readonly string[] | undefined,
+): string | null {
+  const sections = visibleOrgAdminSections(role, permissions);
+  return sections[0]?.items[0]?.to ?? null;
+}
 
 function isSidebarItemActive(pathname: string, item: SidebarItem): boolean {
   const matched = item.activePrefixes.some(
@@ -168,18 +223,25 @@ function isSidebarItemActive(pathname: string, item: SidebarItem): boolean {
   return pathname === "/dashboard/org-admin" && item.to === "/dashboard/org-admin/projects";
 }
 
-function sidebarSections(pathname: string, isOrgAdmin: boolean): readonly SidebarSection[] {
+function sidebarSections(
+  pathname: string,
+  role: string | null | undefined,
+  permissions: readonly string[] | undefined,
+): readonly SidebarSection[] {
   if (pathname.startsWith("/dashboard/workshop")) return [];
   if (pathname === "/dashboard/settings" || pathname.startsWith("/dashboard/settings/")) return [];
-  if (pathname.startsWith("/dashboard/org-admin")) return isOrgAdmin ? orgAdminSections : [];
+  if (pathname.startsWith("/dashboard/org-admin")) {
+    return visibleOrgAdminSections(role, permissions);
+  }
   return [{ items: planningItems }];
 }
 
-function sidebarItems(pathname: string, isOrgAdmin: boolean): readonly SidebarItem[] {
-  if (pathname.startsWith("/dashboard/workshop")) return [];
-  if (pathname === "/dashboard/settings" || pathname.startsWith("/dashboard/settings/")) return [];
-  if (pathname.startsWith("/dashboard/org-admin")) return isOrgAdmin ? orgAdminItems : [];
-  return planningItems;
+function sidebarItems(
+  pathname: string,
+  role: string | null | undefined,
+  permissions: readonly string[] | undefined,
+): readonly SidebarItem[] {
+  return sidebarSections(pathname, role, permissions).flatMap((section) => section.items);
 }
 
 function prefetchSidebarTarget(target: string): void {
@@ -195,10 +257,9 @@ function prefetchSidebarTarget(target: string): void {
 
 export default function AppSidebar() {
   const pathname = usePendingPathname();
-  const { role } = useCurrentUser();
-  const isOrgAdmin = isOrganizationManagerRole(role);
-  const sections = sidebarSections(pathname, isOrgAdmin);
-  const items = sidebarItems(pathname, isOrgAdmin);
+  const { role, permissions } = useCurrentUser();
+  const sections = sidebarSections(pathname, role, permissions);
+  const items = sidebarItems(pathname, role, permissions);
   const activeItemTo = items.find((item) => isSidebarItemActive(pathname, item))?.to ?? null;
   const {
     containerRef: sidebarNavRef,
@@ -280,8 +341,8 @@ export default function AppSidebar() {
 
 export function MobileSubNav(): ReactElement | null {
   const pathname = usePendingPathname();
-  const { role } = useCurrentUser();
-  const items = sidebarItems(pathname, isOrganizationManagerRole(role));
+  const { role, permissions } = useCurrentUser();
+  const items = sidebarItems(pathname, role, permissions);
   const activeRef = useRef<HTMLAnchorElement>(null);
   const activeItemTo = items.find((item) => isSidebarItemActive(pathname, item))?.to ?? null;
   const {
