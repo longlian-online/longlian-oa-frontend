@@ -61,7 +61,7 @@ vi.mock("@/api/auth", () => ({
 
 vi.mock("@/api/openApiKey", () => ({
   listOpenApiKeys: vi.fn(async () => []),
-  createOpenApiKey: vi.fn(async () => ({ id: 1, key: "oa_new" })),
+  createOpenApiKey: vi.fn(async () => ({ id: "1", key: "oa_new" })),
   revokeOpenApiKey: vi.fn(async () => undefined),
 }));
 

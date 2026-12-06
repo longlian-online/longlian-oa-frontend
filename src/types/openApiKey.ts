@@ -1,19 +1,19 @@
 export interface OpenApiKeyVO {
-  id: number;
+  id: string;
   name: string;
   createdAt: string;
   lastUsedAt: string | null;
 }
 
 export interface OpenApiKeyGroupVO {
-  orgId: number;
+  orgId: string;
   orgName: string;
   maxKeys: number;
   keys: OpenApiKeyVO[];
 }
 
 export interface OpenApiKeyCreatedVO {
-  id: number;
+  id: string;
   key: string;
 }
 

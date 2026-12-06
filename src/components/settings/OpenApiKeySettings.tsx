@@ -95,7 +95,7 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
   });
   const revokeMutation = useApiMutation({
     key: OPEN_API_KEYS_KEY,
-    mutationFn: (id: number) => revokeOpenApiKey(id, orgId),
+    mutationFn: (id: string) => revokeOpenApiKey(id, orgId),
     invalidate: [OPEN_API_KEYS_KEY],
     scope: "account",
   });
@@ -106,7 +106,7 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
   const [created, setCreated] = useState<CreatedKey | null>(null);
   const busy = createMutation.isPending || revokeMutation.isPending;
 
-  const group = groupsQuery.data?.find((entry) => String(entry.orgId) === orgId);
+  const group = groupsQuery.data?.find((entry) => entry.orgId === orgId);
   const atLimit = group !== undefined && group.keys.length >= group.maxKeys;
 
   function closeDialog(): void {

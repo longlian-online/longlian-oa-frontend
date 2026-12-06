@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Download,
   Eye,
-  FileText,
   FolderOpen,
   History,
   Loader2,
@@ -17,6 +16,7 @@ import {
 
 import { ApiError } from "@/api/apiError";
 import { getTaskAttachmentDownload } from "@/api/workflowInstance";
+import FileTypeIcon from "@/components/AttachmentPreview/FileTypeIcon";
 import {
   archiveBytesFromSizeText,
   isArchiveFile,
@@ -24,6 +24,7 @@ import {
 import {
   closeAttachmentPreview,
   openAttachmentPreview,
+  type AttachmentPreviewItem,
 } from "@/components/AttachmentPreview/previewSession";
 import EmptyState from "@/components/EmptyState";
 import FilterSelectContent from "@/components/FilterSelectContent";
@@ -72,17 +73,39 @@ function SubmissionAttachmentCard({
   const available = attachment.availability === "available";
   return (
     <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border/80 bg-background p-3 transition-colors duration-200 ease-smooth hover:border-foreground/18">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-        <FileText className="size-4" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block break-words text-sm font-medium text-foreground">
-          {attachment.name}
-        </span>
-        <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
-          {available ? attachment.sizeText : "附件暂不可用，请联系任务提交人"}
-        </span>
-      </span>
+      {available ? (
+        <button
+          type="button"
+          onClick={onPreview}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <FileTypeIcon fileName={attachment.name} className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block break-words text-sm font-medium text-foreground">
+              {attachment.name}
+            </span>
+            <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
+              {attachment.sizeText}
+            </span>
+          </span>
+        </button>
+      ) : (
+        <>
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <FileTypeIcon fileName={attachment.name} className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block break-words text-sm font-medium text-foreground">
+              {attachment.name}
+            </span>
+            <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
+              附件暂不可用，请联系任务提交人
+            </span>
+          </span>
+        </>
+      )}
       {available && (
         <span className="flex shrink-0 items-center gap-1">
           <Button
@@ -114,7 +137,11 @@ interface SubmissionFieldsProps {
   fields: TaskDetailField[];
   openingKey: string | null;
   instanceId: string;
-  onPreviewAttachment: (instanceId: string, attachment: TaskAttachment) => void;
+  onPreviewAttachment: (
+    instanceId: string,
+    attachment: TaskAttachment,
+    peerAttachments: TaskAttachment[],
+  ) => void;
   onDownloadAttachment: (instanceId: string, attachment: TaskAttachment) => void;
 }
 
@@ -128,6 +155,11 @@ function SubmissionFields({
   if (fields.length === 0) {
     return <p className="text-sm text-muted-foreground">该次提交未填写其他内容。</p>;
   }
+  const availableFiles = fields.flatMap((field) =>
+    field.type === "file" && field.file && field.file.availability === "available"
+      ? [field.file]
+      : [],
+  );
   return (
     <dl className="divide-y divide-border/60">
       {fields.map((field) => (
@@ -140,7 +172,9 @@ function SubmissionFields({
                   attachment={field.file}
                   opening={openingKey === `${instanceId}:${field.file.id}`}
                   disabled={openingKey !== null}
-                  onPreview={() => field.file && onPreviewAttachment(instanceId, field.file)}
+                  onPreview={() =>
+                    field.file && onPreviewAttachment(instanceId, field.file, availableFiles)
+                  }
                   onDownload={() => field.file && onDownloadAttachment(instanceId, field.file)}
                 />
               ) : (
@@ -237,20 +271,40 @@ export default function WorkshopSubmissionsPage() {
     updateView({ keyword: null, page: 1 });
   }
 
-  function handlePreviewAttachment(instanceId: string, attachment: TaskAttachment): void {
+  function handlePreviewAttachment(
+    submissionId: string,
+    instanceId: string,
+    attachment: TaskAttachment,
+    peerAttachments: TaskAttachment[] = [attachment],
+  ): void {
     if (attachment.availability !== "available") return;
-    openAttachmentPreview({
-      owner: previewOwner.current,
-      fileName: attachment.name,
-      fileSize: isArchiveFile(attachment.name)
-        ? archiveBytesFromSizeText(attachment.sizeText)
-        : undefined,
+    const list = peerAttachments.length > 0 ? peerAttachments : [attachment];
+    const items: AttachmentPreviewItem[] = list.map((item) => ({
+      key: `${submissionId}:${item.id}`,
+      fileName: item.name,
+      fileSize:
+        item.availability === "available" && isArchiveFile(item.name)
+          ? archiveBytesFromSizeText(item.sizeText)
+          : undefined,
       resolveUrl: async (signal) => {
         if (!mountedRef.current || signal.aborted) throw new DOMException("已取消", "AbortError");
-        const { readUrl } = await getTaskAttachmentDownload(instanceId, attachment.id, signal);
+        const { readUrl } = await getTaskAttachmentDownload(instanceId, item.id, signal);
         if (!mountedRef.current || signal.aborted) throw new DOMException("已取消", "AbortError");
         return readUrl;
       },
+      onDownload: () => void handleDownloadAttachment(submissionId, instanceId, item),
+    }));
+    const initialIndex = Math.max(
+      0,
+      list.findIndex((item) => item.id === attachment.id),
+    );
+    const active = items[initialIndex];
+    if (!active) return;
+    openAttachmentPreview({
+      owner: previewOwner.current,
+      ...active,
+      items,
+      initialIndex,
     });
   }
 
@@ -527,7 +581,14 @@ export default function WorkshopSubmissionsPage() {
                                       fields={entry.fields}
                                       openingKey={openingKey}
                                       instanceId={item.instanceId}
-                                      onPreviewAttachment={handlePreviewAttachment}
+                                      onPreviewAttachment={(instanceId, attachment, peers) =>
+                                        handlePreviewAttachment(
+                                          entry.submissionId,
+                                          instanceId,
+                                          attachment,
+                                          peers,
+                                        )
+                                      }
                                       onDownloadAttachment={(instanceId, attachment) =>
                                         void handleDownloadAttachment(
                                           entry.submissionId,
