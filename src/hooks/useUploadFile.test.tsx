@@ -493,3 +493,57 @@ test("调用方传入的更小上限仍然限制压缩包", async () => {
   ).rejects.toThrow("文件大小不能超过");
   expect(create).not.toHaveBeenCalled();
 });
+
+test.each([
+  ["backup.rar", "application/x-rar", "application/vnd.rar"],
+  ["backup.rar", "application/rar", "application/vnd.rar"],
+  ["backup.rar", "application/x-compressed", "application/vnd.rar"],
+  ["backup.rar", "application/octet-stream", "application/vnd.rar"],
+  ["backup.rar", "APPLICATION/X-RAR; charset=binary", "application/vnd.rar"],
+  ["pack.zip", "application/x-zip", "application/zip"],
+  ["pack.zip", "application/zip-compressed", "application/zip"],
+  ["pack.zip", "multipart/x-zip", "application/zip"],
+  ["pack.zip", "application/x-compressed", "application/zip"],
+  ["pack.zip", "application/octet-stream", "application/zip"],
+  ["archive.7z", "application/7z", "application/x-7z-compressed"],
+  ["archive.7z", "application/x-7z", "application/x-7z-compressed"],
+  ["archive.7z", "application/x-compressed", "application/x-7z-compressed"],
+  ["archive.7z", "application/octet-stream", "application/x-7z-compressed"],
+])(
+  "压缩包 %s 使用系统常见 MIME %s 时归一化为 %s 并通过上传",
+  async (name, rawMime, expectedMime) => {
+    create.mockClear();
+    const transfer = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", transfer);
+    create.mockResolvedValue({ fileId: "archive-id", uploadUrl: "https://storage.example/upload" });
+    const upload = mountUpload();
+    const file = new File(["archive"], name, { type: rawMime });
+
+    const result = await upload(file, { bizType: "task_submit", bizId: "task" });
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ fileMime: expectedMime }));
+    expect(transfer).toHaveBeenCalledWith("https://storage.example/upload", {
+      method: "PUT",
+      headers: { "Content-Type": expectedMime },
+      body: file,
+    });
+    expect(result.fileMime).toBe(expectedMime);
+  },
+);
+
+test.each([
+  ["backup.rar", "image/png"],
+  ["pack.zip", "application/pdf"],
+  ["archive.7z", "text/plain"],
+])("压缩包 %s 遇到不相关 MIME %s 时仍拒绝上传", async (name, mismatchMime) => {
+  create.mockClear();
+  const upload = mountUpload();
+
+  await expect(
+    upload(new File(["fake"], name, { type: mismatchMime }), {
+      bizType: "task_submit",
+      bizId: "task",
+    }),
+  ).rejects.toThrow("文件类型与扩展名不匹配");
+  expect(create).not.toHaveBeenCalled();
+});

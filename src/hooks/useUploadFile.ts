@@ -91,6 +91,28 @@ const MIME_BY_EXT: Record<string, string[]> = {
   weba: ["audio/webm"],
 };
 
+const ARCHIVE_MIME_ALIASES: Record<string, string[]> = {
+  zip: [
+    "application/x-zip",
+    "application/zip-compressed",
+    "multipart/x-zip",
+    "application/x-compressed",
+    "application/octet-stream",
+  ],
+  rar: [
+    "application/x-rar",
+    "application/rar",
+    "application/x-compressed",
+    "application/octet-stream",
+  ],
+  "7z": [
+    "application/7z",
+    "application/x-7z",
+    "application/x-compressed",
+    "application/octet-stream",
+  ],
+};
+
 interface UploadFileOptions extends FileValidationOptions {
   bizType: UploadBizType;
   bizId: string;
@@ -110,8 +132,14 @@ export function getFileExt(fileName: string): string {
 }
 
 function normalizeMimeType(file: File, fileExt: string): string {
-  if (file.type === "image/jpg") return "image/jpeg";
-  if (file.type) return file.type;
+  const rawMime = file.type.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  if (rawMime === "image/jpg") return "image/jpeg";
+  if (rawMime) {
+    if (ARCHIVE_MIME_ALIASES[fileExt]?.includes(rawMime)) {
+      return MIME_BY_EXT[fileExt]?.[0] ?? rawMime;
+    }
+    return rawMime;
+  }
   return MIME_BY_EXT[fileExt]?.[0] ?? "application/octet-stream";
 }
 
