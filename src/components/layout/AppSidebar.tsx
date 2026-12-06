@@ -4,6 +4,7 @@ import {
   FolderKanban,
   FolderOpen,
   GitBranch,
+  Globe,
   ListChecks,
   Magnet,
   Settings,
@@ -32,6 +33,7 @@ import {
   projectListQuery,
   projectTypesQuery,
 } from "@/queries/planning";
+import { organizationSitesQuery } from "@/queries/site";
 
 interface SidebarItem {
   to: string;
@@ -59,6 +61,12 @@ const planningItems: readonly SidebarItem[] = [
     label: "任务大厅",
     icon: Magnet,
     activePrefixes: ["/dashboard/task-plaza"],
+  },
+  {
+    to: "/dashboard/sites",
+    label: "站点导航",
+    icon: Globe,
+    activePrefixes: ["/dashboard/sites"],
   },
 ];
 
@@ -100,6 +108,13 @@ const orgAdminSections: readonly SidebarSection[] = [
         icon: SlidersHorizontal,
         activePrefixes: ["/dashboard/org-admin/preset-fields"],
         permission: "org:preset-fields",
+      },
+      {
+        to: "/dashboard/org-admin/sites",
+        label: "站点导航",
+        icon: Globe,
+        activePrefixes: ["/dashboard/org-admin/sites"],
+        permission: "org:sites",
       },
     ],
   },
@@ -252,6 +267,8 @@ function prefetchSidebarTarget(target: string): void {
     prefetchApiQuery(plazaListQuery("ALL"));
     prefetchApiQuery(projectTypesQuery());
     prefetchApiQuery(plazaTaskTypesQuery());
+  } else if (target === "/dashboard/sites") {
+    prefetchApiQuery(organizationSitesQuery());
   }
 }
 

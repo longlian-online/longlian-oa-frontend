@@ -98,6 +98,17 @@ test("任务大厅路由下高亮广场底部 Tab 与任务大厅子导航，工
   expect(subNav).not.toBeNull();
   expect(subNav?.querySelector("a[aria-current='page']")?.textContent?.trim()).toBe("任务大厅");
 
+  currentState.pathname = "/dashboard/sites";
+  await mount();
+  expect(
+    container
+      .querySelector("nav[aria-label='底部主导航'] a[aria-current='page']")
+      ?.textContent?.trim(),
+  ).toBe("广场");
+  expect(
+    container.querySelector("nav[aria-label='子导航'] a[aria-current='page']")?.textContent?.trim(),
+  ).toBe("站点导航");
+
   currentState.pathname = "/dashboard/workshop";
   await mount();
   expect(container.querySelector("nav[aria-label='子导航']")).toBeNull();

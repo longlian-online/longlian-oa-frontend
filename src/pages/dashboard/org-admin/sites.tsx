@@ -1,0 +1,748 @@
+import {
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ComponentType,
+  type ReactElement,
+} from "react";
+import type { LucideIcon } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  Edit3,
+  ExternalLink,
+  Globe,
+  Loader2,
+  Pin,
+  Plus,
+  Search,
+  Trash2,
+  XCircle,
+} from "lucide-react";
+import { Navigate } from "react-router";
+
+import {
+  changeOrganizationSiteStatus,
+  createOrganizationSite,
+  deleteOrganizationSite,
+  updateOrganizationSite,
+} from "@/api/organizationAdmin";
+import CenteredLoading from "@/components/CenteredLoading";
+import EmptyState from "@/components/EmptyState";
+import KeywordSearch from "@/components/KeywordSearch";
+import { firstAccessibleOrgAdminPath } from "@/components/layout/AppSidebar";
+import ListPageLayout from "@/components/ListPageLayout";
+import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
+import PaginationBar from "@/components/PaginationBar";
+import SiteLucideIcon from "@/components/SiteLucideIcon";
+import { $tip } from "@/components/tip";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
+import { useConfirm } from "@/hooks/useConfirm";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useListQueryState, useListSearchDraft } from "@/hooks/useListQueryState";
+import { usePageQuery } from "@/hooks/usePageQuery";
+import { readInt32 } from "@/lib/int32";
+import { loadLucideIconCatalog } from "@/lib/lucideIconCatalog";
+import { hasOrgSiteManageAccess } from "@/lib/organizationRole";
+import { formatSiteHost, isSafeHttpUrl } from "@/lib/siteListView";
+import { cn } from "@/lib/utils";
+import {
+  ORGANIZATION_ADMIN_PAGE_SIZE as PAGE_SIZE,
+  organizationAdminSitesQuery,
+  organizationSiteGroupsQuery,
+} from "@/queries/organizationAdmin";
+
+import type {
+  OrganizationResourceStatus,
+  OrganizationSiteAdminVO,
+  OrganizationSiteSaveDTO,
+} from "@/types/organizationAdmin";
+
+type LucideIconEntry = [string, LucideIcon];
+
+const VALID_ICON_NAME_PATTERN = /^[A-Z][A-Za-z0-9]*$/;
+
+const ClearableKeywordSearch: ComponentType<
+  ComponentProps<typeof KeywordSearch> & { onClear?: () => void }
+> = KeywordSearch;
+
+interface SiteFormState {
+  name: string;
+  url: string;
+  groupName: string;
+  icon: string;
+  description: string;
+  resident: boolean;
+  priority: string;
+}
+
+const EMPTY_FORM: SiteFormState = {
+  name: "",
+  url: "",
+  groupName: "",
+  icon: "",
+  description: "",
+  resident: false,
+  priority: "0",
+};
+
+function OrganizationSitesAdminContent(): ReactElement | null {
+  const { role, permissions, isLoading: userLoading } = useCurrentUser();
+  const confirm = useConfirm();
+  const [{ keyword }, updateQuery] = useListQueryState({ keyword: "" });
+  const [searchText, setSearchText] = useListSearchDraft(keyword);
+  const [page, setPage] = usePageQuery();
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingSite, setEditingSite] = useState<OrganizationSiteAdminVO | null>(null);
+  const [form, setForm] = useState<SiteFormState>(EMPTY_FORM);
+
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  const [iconKeyword, setIconKeyword] = useState("");
+  const [iconEntries, setIconEntries] = useState<LucideIconEntry[]>([]);
+  const [loadingIcons, setLoadingIcons] = useState(false);
+
+  const hasAccess = hasOrgSiteManageAccess(role, permissions);
+
+  const listQuery = useApiQuery({
+    ...organizationAdminSitesQuery(keyword, page),
+    enabled: !userLoading && hasAccess,
+  });
+  const groupsQuery = useApiQuery({
+    ...organizationSiteGroupsQuery(),
+    enabled: !userLoading && hasAccess && dialogOpen,
+  });
+
+  const createMutation = useApiMutation<void, [OrganizationSiteSaveDTO]>({
+    mutationFn: (args) => createOrganizationSite(...args),
+    invalidate: [["sites"], ["siteGroups"]],
+  });
+  const updateMutation = useApiMutation<void, [string, OrganizationSiteSaveDTO]>({
+    mutationFn: (args) => updateOrganizationSite(...args),
+    invalidate: [["sites"], ["siteGroups"]],
+  });
+  const statusMutation = useApiMutation<void, [string, OrganizationResourceStatus]>({
+    mutationFn: (args) => changeOrganizationSiteStatus(...args),
+    invalidate: [["sites"]],
+  });
+  const deleteMutation = useApiMutation<void, [string]>({
+    mutationFn: (args) => deleteOrganizationSite(...args),
+    invalidate: [["sites"], ["siteGroups"]],
+  });
+
+  const filteredIcons = useMemo(() => {
+    const query = iconKeyword.trim().toLowerCase();
+    return query ? iconEntries.filter(([name]) => name.toLowerCase().includes(query)) : iconEntries;
+  }, [iconEntries, iconKeyword]);
+
+  if (userLoading) return null;
+
+  if (!hasAccess) {
+    return (
+      <Navigate
+        to={firstAccessibleOrgAdminPath(role, permissions) ?? "/dashboard/planning"}
+        replace
+      />
+    );
+  }
+
+  const sites = listQuery.data?.list ?? [];
+  const total = listQuery.data?.total ?? 0;
+  const loading = listQuery.isLoading;
+  const groupSuggestions = groupsQuery.data ?? [];
+
+  const savingForm = createMutation.isPending || updateMutation.isPending;
+  const mutatingId =
+    (statusMutation.isPending ? String(statusMutation.variables?.[0] ?? "") : null) ??
+    (deleteMutation.isPending ? String(deleteMutation.variables?.[0] ?? "") : null) ??
+    (updateMutation.isPending ? String(updateMutation.variables?.[0] ?? "") : null);
+
+  function handleSearch(): void {
+    updateQuery({ keyword: searchText.trim() });
+  }
+
+  function handleClearSearch(): void {
+    setSearchText("");
+    updateQuery({ keyword: "" });
+  }
+
+  async function handleIconPickerToggle(): Promise<void> {
+    const nextOpen = !iconPickerOpen;
+    setIconPickerOpen(nextOpen);
+    if (nextOpen && iconEntries.length === 0 && !loadingIcons) {
+      setLoadingIcons(true);
+      try {
+        const catalog = await loadLucideIconCatalog();
+        const sorted = Object.entries(catalog).sort(([a], [b]) => a.localeCompare(b));
+        setIconEntries(sorted);
+      } catch {
+        $tip("加载图标目录失败", "error");
+      } finally {
+        setLoadingIcons(false);
+      }
+    }
+  }
+
+  function openCreateDialog(): void {
+    setEditingSite(null);
+    setForm(EMPTY_FORM);
+    setIconPickerOpen(false);
+    setIconKeyword("");
+    setDialogOpen(true);
+  }
+
+  function openEditDialog(site: OrganizationSiteAdminVO): void {
+    setEditingSite(site);
+    setForm({
+      name: site.name,
+      url: site.url,
+      groupName: site.groupName ?? "",
+      icon: site.icon ?? "",
+      description: site.description ?? "",
+      resident: Boolean(site.resident),
+      priority: String(site.priority ?? 0),
+    });
+    setIconPickerOpen(false);
+    setIconKeyword("");
+    setDialogOpen(true);
+  }
+
+  async function handleSave(): Promise<void> {
+    const normalizedName = form.name.trim();
+    if (!normalizedName) {
+      $tip("请输入站点名称", "error");
+      return;
+    }
+    const normalizedUrl = form.url.trim();
+    if (!normalizedUrl) {
+      $tip("请输入跳转地址", "error");
+      return;
+    }
+    if (!isSafeHttpUrl(normalizedUrl)) {
+      $tip("跳转地址必须以 http:// 或 https:// 开头", "error");
+      return;
+    }
+    const normalizedIcon = form.icon.trim();
+    if (normalizedIcon && !VALID_ICON_NAME_PATTERN.test(normalizedIcon)) {
+      $tip("图标名称必须为合法的 Lucide 组件名（如 Languages、Globe）", "error");
+      return;
+    }
+    const normalizedPriority = readInt32(form.priority);
+    if (normalizedPriority === null) {
+      $tip("排序权重必须为 32 位整数", "error");
+      return;
+    }
+
+    const payload: OrganizationSiteSaveDTO = {
+      name: normalizedName,
+      url: normalizedUrl,
+      groupName: form.groupName.trim() || undefined,
+      icon: normalizedIcon || undefined,
+      description: form.description.trim() || undefined,
+      resident: form.resident,
+      priority: normalizedPriority,
+    };
+
+    try {
+      if (editingSite) {
+        await updateMutation.mutateAsync([editingSite.id, payload]);
+        $tip("站点已更新", "success");
+      } else {
+        await createMutation.mutateAsync([payload]);
+        $tip("站点已新增", "success");
+      }
+      setDialogOpen(false);
+    } catch {
+      /* QueryClient 统一提示最终接口错误并保留表单内容。 */
+    }
+  }
+
+  async function handleToggleResident(site: OrganizationSiteAdminVO): Promise<void> {
+    try {
+      const nextResident = !site.resident;
+      await updateMutation.mutateAsync([
+        site.id,
+        {
+          name: site.name,
+          url: site.url,
+          groupName: site.groupName ?? undefined,
+          icon: site.icon ?? undefined,
+          description: site.description ?? undefined,
+          resident: nextResident,
+          priority: site.priority,
+        },
+      ]);
+      $tip(nextResident ? "已设为常驻" : "已移出常驻", "success");
+    } catch {
+      /* QueryClient 统一提示最终接口错误。 */
+    }
+  }
+
+  async function handleToggleStatus(site: OrganizationSiteAdminVO): Promise<void> {
+    try {
+      const nextStatus: OrganizationResourceStatus =
+        site.status === "ENABLED" ? "DISABLED" : "ENABLED";
+      await statusMutation.mutateAsync([site.id, nextStatus]);
+      $tip(nextStatus === "ENABLED" ? "站点已启用" : "站点已停用", "success");
+    } catch {
+      /* QueryClient 统一提示最终接口错误。 */
+    }
+  }
+
+  async function handleDelete(site: OrganizationSiteAdminVO): Promise<void> {
+    try {
+      const confirmed = await confirm({
+        title: "删除站点？",
+        description: `确定要删除「${site.name}」吗？删除后将不再在广场站点导航中显示。`,
+        confirmText: "删除",
+        variant: "destructive",
+      });
+      if (!confirmed) return;
+      await deleteMutation.mutateAsync([site.id]);
+      $tip("站点已删除", "success");
+      if (sites.length === 1 && page > 1) {
+        setPage((currentPage) => currentPage - 1);
+      }
+    } catch {
+      /* QueryClient 统一提示最终接口错误。 */
+    }
+  }
+
+  return (
+    <ListPageLayout className="gap-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">站点导航</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <ClearableKeywordSearch
+            value={searchText}
+            placeholder="搜索站点"
+            onChange={setSearchText}
+            onSearch={handleSearch}
+            onClear={handleClearSearch}
+          />
+          <Button type="button" onClick={openCreateDialog}>
+            <Plus className="size-4" />
+            新增站点
+          </Button>
+        </div>
+      </div>
+
+      {listQuery.isError && !listQuery.data ? (
+        <Button variant="outline" className="w-fit" onClick={() => void listQuery.refetch()}>
+          加载失败，重试
+        </Button>
+      ) : loading ? (
+        <CenteredLoading message="正在加载站点..." />
+      ) : sites.length === 0 ? (
+        <EmptyState
+          icon={<Globe className="size-5 text-muted-foreground" />}
+          title={keyword ? "没有匹配的站点" : "暂无站点导航"}
+          description={keyword ? "换个关键词试试。" : "新增后，成员可在广场站点导航中快速访问。"}
+          action={
+            keyword ? undefined : (
+              <Button type="button" onClick={openCreateDialog}>
+                <Plus className="size-4" />
+                新增站点
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <>
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/35 hover:bg-muted/35">
+                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                    站点
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">分组</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">席位</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">权重</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
+                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                    操作
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {sites.map((site) => {
+                  const isMutating = mutatingId === site.id;
+                  const isEnabled = site.status === "ENABLED";
+                  return (
+                    <TableRow
+                      key={site.id}
+                      className={cn("hover:bg-muted/25", !isEnabled && "opacity-65")}
+                    >
+                      <TableCell className="max-w-xs py-3.5 pl-5">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+                            <SiteLucideIcon
+                              iconName={site.icon}
+                              aria-hidden="true"
+                              className="size-4"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-medium text-foreground">
+                              {site.name}
+                            </div>
+                            <div className="truncate font-mono text-xs text-muted-foreground">
+                              {formatSiteHost(site.url)}
+                            </div>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-3.5">
+                        {site.groupName ? (
+                          <Badge variant="outline" className="rounded-full font-normal">
+                            {site.groupName}
+                          </Badge>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">其他</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="py-3.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          disabled={isMutating}
+                          aria-label={
+                            site.resident ? `取消常驻：${site.name}` : `设为常驻：${site.name}`
+                          }
+                          onClick={() => void handleToggleResident(site)}
+                          className={cn(
+                            "rounded-full px-2.5",
+                            site.resident
+                              ? "border border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground hover:bg-accent-soft/80"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          <Pin className="size-3" />
+                          <span>{site.resident ? "常驻" : "普通"}</span>
+                        </Button>
+                      </TableCell>
+                      <TableCell className="py-3.5 text-muted-foreground tabular-nums">
+                        {site.priority}
+                      </TableCell>
+                      <TableCell className="py-3.5">
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            "rounded-full font-normal",
+                            isEnabled
+                              ? "border-status-success/30 bg-status-success-soft text-status-success"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {isEnabled ? "启用中" : "已停用"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="py-3.5 pr-5">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={isMutating}
+                            aria-label={`编辑站点：${site.name}`}
+                            onClick={() => openEditDialog(site)}
+                          >
+                            <Edit3 className="size-4" />
+                            <span>编辑</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={isMutating}
+                            aria-label={
+                              isEnabled ? `停用站点：${site.name}` : `启用站点：${site.name}`
+                            }
+                            onClick={() => void handleToggleStatus(site)}
+                          >
+                            {isEnabled ? (
+                              <XCircle className="size-4" />
+                            ) : (
+                              <CheckCircle2 className="size-4" />
+                            )}
+                            <span>{isEnabled ? "停用" : "启用"}</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={isMutating}
+                            aria-label={`删除站点：${site.name}`}
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            onClick={() => void handleDelete(site)}
+                          >
+                            {isMutating ? (
+                              <Loader2 className="size-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="size-4" />
+                            )}
+                            <span>删除</span>
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+
+          <PaginationBar
+            variant="page"
+            unit="个站点"
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={total}
+            disabled={loading}
+            onPageChange={setPage}
+          />
+        </>
+      )}
+
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          if (!savingForm) setDialogOpen(open);
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editingSite ? "编辑站点" : "新增站点"}</DialogTitle>
+          </DialogHeader>
+
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+                <span>
+                  站点名称 <span className="text-destructive">*</span>
+                </span>
+                <Input
+                  value={form.name}
+                  maxLength={50}
+                  autoFocus
+                  onChange={(event) => setForm({ ...form, name: event.target.value })}
+                />
+              </label>
+
+              <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+                <span>分组</span>
+                <Input
+                  value={form.groupName}
+                  maxLength={32}
+                  list="org-site-group-options"
+                  onChange={(event) => setForm({ ...form, groupName: event.target.value })}
+                />
+                {groupSuggestions.length > 0 && (
+                  <datalist id="org-site-group-options">
+                    {groupSuggestions.map((group) => (
+                      <option key={group} value={group} />
+                    ))}
+                  </datalist>
+                )}
+              </label>
+            </div>
+
+            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+              <span>
+                跳转地址 <span className="text-destructive">*</span>
+              </span>
+              <Input
+                value={form.url}
+                maxLength={500}
+                placeholder="https://"
+                className="font-mono"
+                onChange={(event) => setForm({ ...form, url: event.target.value })}
+              />
+            </label>
+
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-medium text-foreground">站点图标</span>
+              <div className="flex gap-2">
+                <Input
+                  aria-label="图标组件名"
+                  value={form.icon}
+                  maxLength={64}
+                  onChange={(event) => setForm({ ...form, icon: event.target.value })}
+                />
+                <a
+                  href="https://lucide.dev/icons"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-3 text-sm text-muted-foreground transition-colors hover:border-primary/45 hover:text-foreground"
+                >
+                  图标库
+                  <ExternalLink className="size-3.5" />
+                </a>
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-expanded={iconPickerOpen}
+                  aria-haspopup="listbox"
+                  className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 text-sm transition-colors hover:border-primary/45"
+                  onClick={() => void handleIconPickerToggle()}
+                >
+                  <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
+                    <SiteLucideIcon iconName={form.icon} className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-left text-foreground">
+                    {form.icon.trim() || "选择图标"}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop",
+                      iconPickerOpen && "rotate-180",
+                    )}
+                  />
+                </button>
+
+                {iconPickerOpen && (
+                  <div className="motion-panel-enter absolute inset-x-0 z-50 mt-2 origin-top rounded-xl border border-border bg-popover p-3 shadow-[0_8px_24px_rgb(0_0_0/0.08)] dark:shadow-none">
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        aria-label="搜索图标"
+                        autoFocus
+                        value={iconKeyword}
+                        placeholder="搜索图标..."
+                        className="h-9 pl-9"
+                        onChange={(event) => setIconKeyword(event.target.value)}
+                      />
+                    </div>
+                    <div
+                      role="listbox"
+                      aria-label="图标列表"
+                      className="mt-2.5 grid max-h-48 grid-cols-5 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-6"
+                    >
+                      {loadingIcons ? (
+                        <div className="col-span-full flex items-center justify-center py-6 text-xs text-muted-foreground">
+                          <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                          正在加载图标...
+                        </div>
+                      ) : filteredIcons.length === 0 ? (
+                        <div className="col-span-full py-6 text-center text-xs text-muted-foreground">
+                          没有匹配的图标
+                        </div>
+                      ) : (
+                        filteredIcons.slice(0, 120).map(([iconName, IconComponent]) => {
+                          const selected = form.icon.trim() === iconName;
+                          return (
+                            <button
+                              key={iconName}
+                              type="button"
+                              role="option"
+                              aria-selected={selected}
+                              title={iconName}
+                              onClick={() => {
+                                setForm({ ...form, icon: iconName });
+                                setIconPickerOpen(false);
+                              }}
+                              className={cn(
+                                "flex cursor-pointer flex-col items-center gap-1 rounded-lg border p-2 text-center transition-colors",
+                                selected
+                                  ? "border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground"
+                                  : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+                              )}
+                            >
+                              <IconComponent className="size-4 shrink-0" aria-hidden="true" />
+                              <span className="w-full truncate text-[11px]">{iconName}</span>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+              <span>站点说明</span>
+              <Textarea
+                value={form.description}
+                maxLength={200}
+                rows={2}
+                onChange={(event) => setForm({ ...form, description: event.target.value })}
+              />
+            </label>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/35 px-3.5 py-2.5">
+              <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-foreground">
+                <Switch
+                  checked={form.resident}
+                  onCheckedChange={(checked) => setForm({ ...form, resident: checked })}
+                  aria-label="设为常驻"
+                />
+                <span>设为常驻</span>
+              </label>
+
+              <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <span>权重</span>
+                <Input
+                  type="number"
+                  step={1}
+                  min={-2147483648}
+                  max={2147483647}
+                  value={form.priority}
+                  className="w-24 tabular-nums"
+                  onChange={(event) => setForm({ ...form, priority: event.target.value })}
+                />
+              </label>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={savingForm}
+              onClick={() => setDialogOpen(false)}
+            >
+              取消
+            </Button>
+            <Button type="button" disabled={savingForm} onClick={() => void handleSave()}>
+              {savingForm ? <Loader2 className="size-4 animate-spin" /> : null}
+              保存
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </ListPageLayout>
+  );
+}
+
+export default function OrganizationSitesAdminPage(): ReactElement {
+  return (
+    <OrganizationAdminGuard>
+      <OrganizationSitesAdminContent />
+    </OrganizationAdminGuard>
+  );
+}
