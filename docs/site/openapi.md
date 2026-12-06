@@ -29,14 +29,14 @@ X-Api-Key: oa_xxxxxxxxxxxxxxxxxxxxxxxx
 
 ## 接口一览
 
-| 能力             | 接口                                                                                                                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 身份自省         | `GET /open/v1/me`                                                                                                                                                                                |
-| 企划、成员、附件 | `GET /open/v1/projects`、`GET /open/v1/projects/types`、`GET /open/v1/projects/{id}`、`GET /open/v1/projects/{id}/members`、`GET /open/v1/projects/{id}/attachments`                             |
-| 项目与任务流     | `GET /open/v1/projects/{id}/items`、`GET /open/v1/items/{id}/flow`                                                                                                                               |
-| 任务与提交历史   | `GET /open/v1/tasks/{id}/detail`、`GET /open/v1/tasks/{id}/submissions`、`GET /open/v1/my-tasks`、`GET /open/v1/my-submissions`、`GET /open/v1/task-plaza`、`GET /open/v1/task-plaza/task-types` |
-| 文件             | `POST /open/v1/files`、`GET /open/v1/tasks/{id}/attachments/{fileId}/read-url`、`GET /open/v1/projects/{id}/attachments/{fileId}/read-url`                                                       |
-| 任务流转         | `POST /open/v1/tasks/{id}/claim`、`POST /open/v1/tasks/{id}/abandon`、`POST /open/v1/tasks/{id}/submit`                                                                                          |
+| 能力               | 接口                                                                                                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 身份自省           | `GET /open/v1/me`                                                                                                                                                                                |
+| 企划、成员、附件   | `GET /open/v1/projects`、`POST /open/v1/projects`、`GET /open/v1/projects/types`、`GET /open/v1/projects/{id}`、`GET /open/v1/projects/{id}/members`、`GET /open/v1/projects/{id}/attachments`   |
+| 项目、模板与任务流 | `GET /open/v1/projects/{id}/items`、`POST /open/v1/projects/{id}/items`、`GET /open/v1/task-templates`、`GET /open/v1/items/{id}/flow`                                                           |
+| 任务与提交历史     | `GET /open/v1/tasks/{id}/detail`、`GET /open/v1/tasks/{id}/submissions`、`GET /open/v1/my-tasks`、`GET /open/v1/my-submissions`、`GET /open/v1/task-plaza`、`GET /open/v1/task-plaza/task-types` |
+| 文件               | `POST /open/v1/files`（支持 `task_submit`/`cover`/`thumbnail`）、`GET /open/v1/tasks/{id}/attachments/{fileId}/read-url`、`GET /open/v1/projects/{id}/attachments/{fileId}/read-url`             |
+| 任务流转           | `POST /open/v1/tasks/{id}/claim`、`POST /open/v1/tasks/{id}/abandon`、`POST /open/v1/tasks/{id}/submit`                                                                                          |
 
 完整参数和字段以接口文档为准：开启文档服务的环境访问 `/swagger-ui.html`，选择「开放接口」分组（或直接拉取 `/v3/api-docs/开放接口`）。响应中的所有资源 ID（如 `id`、`projectId`、`itemId`、`taskInstanceId`、`fileId`、`userId`）统一序列化为字符串，避免 JavaScript 等客户端精度丢失。
 
