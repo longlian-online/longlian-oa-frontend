@@ -10,6 +10,7 @@ import CreateProjectItemPage from "@/pages/dashboard/planning/[projectId]/items/
 import { clearSession, saveSession } from "@/lib/session";
 
 import type WorkflowCanvas from "@/components/WorkflowEditor/WorkflowCanvas";
+import type { ProjectWorkflowPresetVO } from "@/types/planning";
 
 vi.mock("@/components/WorkflowEditor/WorkflowCanvas", () => ({
   default: (props: ComponentProps<typeof WorkflowCanvas>): ReactElement => (
@@ -30,18 +31,30 @@ let root: Root;
 let container: HTMLDivElement;
 const calls: { method: string; path: string; body: string }[] = [];
 let templateOptionsOverride: unknown[] | null = null;
+let workflowPresetOverride: ProjectWorkflowPresetVO | null = null;
 
 beforeEach((): void => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   saveSession({ token: "token", userId: "1", defaultOrgId: "11" });
   calls.length = 0;
   templateOptionsOverride = null;
+  workflowPresetOverride = null;
   vi.stubGlobal("fetch", async (input: string, init?: RequestInit): Promise<Response> => {
     const path = new URL(input, "http://localhost").pathname;
     const body = typeof init?.body === "string" ? init.body : "";
     calls.push({ method: init?.method ?? "GET", path, body });
     if (path === "/app/projects/21") {
       return json({ id: "21", title: "示例企划", isCreator: true, canManage: true });
+    }
+    if (path === "/app/projects/21/workflow-preset") {
+      return json(
+        workflowPresetOverride ?? {
+          defaultTaskTemplateId: null,
+          defaultTaskTemplateName: null,
+          templateUsable: false,
+          assignees: [],
+        },
+      );
     }
     if (path === "/app/task-template/options") {
       return json(
@@ -315,4 +328,101 @@ test("选择模板前可预览并行阶段与停用节点，选中后展示内�
   );
 
   expect(calls.some((call) => call.path.includes("/orgadmin"))).toBe(false);
+});
+
+test("配置默认流程与固定分工后进入创建页自动选中并仅预填第 1 槽，未改动时取消不误弹确认框", async (): Promise<void> => {
+  templateOptionsOverride = [
+    {
+      id: "8",
+      name: "双人翻译流",
+      nodes: [
+        {
+          baseTaskId: "1",
+          baseTaskName: "翻译",
+          baseTaskStatus: "ENABLED",
+          sort: 1,
+          parallelSort: 1,
+        },
+        {
+          baseTaskId: "1",
+          baseTaskName: "翻译",
+          baseTaskStatus: "ENABLED",
+          sort: 1,
+          parallelSort: 2,
+        },
+      ],
+    },
+  ];
+  workflowPresetOverride = {
+    defaultTaskTemplateId: "8",
+    defaultTaskTemplateName: "双人翻译流",
+    templateUsable: true,
+    assignees: [
+      {
+        baseTaskId: "1",
+        baseTaskName: "翻译",
+        userId: "8",
+        nickname: "林夏",
+      },
+    ],
+  };
+
+  const router = await mount();
+  const nodeItems = [...container.querySelectorAll('[aria-label="流程节点"] li')];
+  expect(nodeItems).toHaveLength(2);
+  expect(nodeItems[0]?.textContent).toContain("林夏");
+  expect(nodeItems[1]?.textContent).toContain("待接取");
+
+  // 未做任何改动时点击取消，直接返回企划详情，不弹「离开创建？」确认框
+  await act(async () => button("取消").click());
+  await waitFor(() => expect(router.state.location.pathname).toBe("/dashboard/planning/21"));
+  expect(document.body.textContent).not.toContain("离开创建？");
+});
+
+test("自动预填固定分工后支持取消指定并按清空后的节点提交", async (): Promise<void> => {
+  workflowPresetOverride = {
+    defaultTaskTemplateId: "7",
+    defaultTaskTemplateName: "漫画汉化",
+    templateUsable: true,
+    assignees: [
+      {
+        baseTaskId: "1",
+        baseTaskName: "翻译",
+        userId: "8",
+        nickname: "林夏",
+      },
+    ],
+  };
+
+  await mount();
+  expect(container.querySelector('[aria-label="流程节点"]')?.textContent).toContain("林夏");
+
+  await act(async () => {
+    document.querySelector<HTMLButtonElement>('[aria-label="流程节点"] button')?.click();
+  });
+  await waitFor(() => expect(document.body.textContent).toContain("取消指定"));
+  await act(async () => button("取消指定").click());
+
+  const title = document.querySelector("input");
+  if (!title) throw new Error("缺少项目名");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+      title,
+      "第二话",
+    );
+    title.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+  await act(async () => button("创建").click());
+  await waitFor(() => expect(container.textContent).toContain("企划详情"));
+
+  const created = calls.find((call) => call.method === "POST");
+  expect(JSON.parse(created?.body ?? "{}")).toEqual({
+    title: "第二话",
+    taskTemplateId: "7",
+    nodes: [
+      { baseTaskId: "1", sort: 1, parallelSort: 1, name: "翻译" },
+      { baseTaskId: "2", sort: 2, parallelSort: 1, name: "校对" },
+    ],
+  });
 });

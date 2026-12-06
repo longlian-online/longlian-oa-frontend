@@ -12,6 +12,7 @@ interface MemberOptionFieldProps {
   value: string;
   onChange: (userId: string) => void;
   label?: string;
+  hideLabel?: boolean;
   excludeUserId?: string;
 }
 
@@ -70,6 +71,7 @@ export default function MemberOptionField({
   value,
   onChange,
   label = "组员",
+  hideLabel = false,
   excludeUserId,
 }: MemberOptionFieldProps) {
   const [memberQuery, setMemberQuery] = useState("");
@@ -91,8 +93,18 @@ export default function MemberOptionField({
   );
 
   return (
-    <div className="flex flex-col gap-2 text-sm text-foreground">
-      <label id={`${id}-label`} onClick={() => memberInputRef.current?.focus()}>
+    <div
+      className={
+        hideLabel
+          ? "flex flex-col text-sm text-foreground"
+          : "flex flex-col gap-2 text-sm text-foreground"
+      }
+    >
+      <label
+        id={`${id}-label`}
+        className={hideLabel ? "sr-only" : undefined}
+        onClick={() => memberInputRef.current?.focus()}
+      >
         {label}
       </label>
       {membersQuery.isLoading ? (

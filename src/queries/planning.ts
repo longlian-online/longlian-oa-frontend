@@ -6,6 +6,7 @@ import {
   getProjectList,
   getProjectMembers,
   getProjectTypes,
+  getProjectWorkflowPreset,
 } from "@/api/planning";
 import { getPlazaTaskTypes, getTaskPlaza } from "@/api/plaza";
 import { getProjectItemList, getTaskTemplateOptions } from "@/api/projectItem";
@@ -23,6 +24,7 @@ import type {
   PresetFieldVO,
   ProjectTypeInfoVO,
   PresetTagVO,
+  ProjectWorkflowPresetVO,
 } from "@/types/planning";
 import type { ProjectAttachmentVO } from "@/types/projectAttachment";
 import type { PlazaProjectGroup, PlazaSortBy, PlazaTaskTypeOption } from "@/types/plaza";
@@ -118,6 +120,18 @@ export function projectAttachmentsQuery(
     queryFn: () => readPlanningResource("project", () => getProjectAttachments(projectId!)),
     throwOnError: isPlanningResourceNotFound,
     enabled: Boolean(projectId),
+  };
+}
+
+export function projectWorkflowPresetQuery(
+  projectId: string | undefined,
+  enabled = true,
+): ApiQueryOptions<ProjectWorkflowPresetVO> {
+  return {
+    key: ["projects", "workflowPreset", projectId],
+    queryFn: () => readPlanningResource("project", () => getProjectWorkflowPreset(projectId!)),
+    throwOnError: isPlanningResourceNotFound,
+    enabled: Boolean(projectId) && enabled,
   };
 }
 
