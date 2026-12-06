@@ -33,16 +33,10 @@ export interface OrgRoleBriefVO {
 }
 
 export interface OrgPermissionVO {
-  id: string;
   code: string;
   name: string;
   groupName: string;
   description?: string | null;
-  sortOrder: number;
-  status: OrganizationResourceStatus;
-  usedRoleCount?: number | null;
-  createdAt?: string;
-  updatedAt?: string;
 }
 
 export interface OrgRoleVO {
@@ -58,7 +52,7 @@ export interface OrgRoleVO {
 export interface OrgRoleSaveDTO {
   name: string;
   description?: string;
-  permissionIds: string[];
+  permissionCodes: string[];
 }
 
 export interface OrgMemberAssignRolesDTO {

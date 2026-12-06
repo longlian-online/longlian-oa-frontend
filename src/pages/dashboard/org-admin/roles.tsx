@@ -61,7 +61,7 @@ function OrganizationRolesContent(): ReactElement {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [selectedPermissionIds, setSelectedPermissionIds] = useState<Set<string>>(new Set());
+  const [selectedPermissionCodes, setSelectedPermissionCodes] = useState<Set<string>>(new Set());
 
   const selectedRole: OrgRoleVO | null = useMemo(
     () =>
@@ -76,7 +76,7 @@ function OrganizationRolesContent(): ReactElement {
     if (selectedRole) {
       setName(selectedRole.name);
       setDescription(selectedRole.description ?? "");
-      setSelectedPermissionIds(new Set(selectedRole.permissions.map((p) => p.id)));
+      setSelectedPermissionCodes(new Set(selectedRole.permissions.map((p) => p.code)));
       return;
     }
     if (roles.length > 0 && selectedKey === null) {
@@ -84,7 +84,7 @@ function OrganizationRolesContent(): ReactElement {
       setSelectedKey(first.id);
       setName(first.name);
       setDescription(first.description ?? "");
-      setSelectedPermissionIds(new Set(first.permissions.map((p) => p.id)));
+      setSelectedPermissionCodes(new Set(first.permissions.map((p) => p.code)));
     }
   }, [roles, selectedKey, selectedRole]);
 
@@ -106,32 +106,32 @@ function OrganizationRolesContent(): ReactElement {
     setSelectedKey(NEW_ROLE_KEY);
     setName("");
     setDescription("");
-    setSelectedPermissionIds(new Set());
+    setSelectedPermissionCodes(new Set());
   }
 
   function selectExistingRole(item: OrgRoleVO): void {
     setSelectedKey(item.id);
     setName(item.name);
     setDescription(item.description ?? "");
-    setSelectedPermissionIds(new Set(item.permissions.map((p) => p.id)));
+    setSelectedPermissionCodes(new Set(item.permissions.map((p) => p.code)));
   }
 
-  function togglePermission(permissionId: string): void {
-    setSelectedPermissionIds((prev) => {
+  function togglePermission(permissionCode: string): void {
+    setSelectedPermissionCodes((prev) => {
       const next = new Set(prev);
-      if (next.has(permissionId)) next.delete(permissionId);
-      else next.add(permissionId);
+      if (next.has(permissionCode)) next.delete(permissionCode);
+      else next.add(permissionCode);
       return next;
     });
   }
 
   function toggleGroup(items: OrgPermissionVO[]): void {
-    setSelectedPermissionIds((prev) => {
-      const allSelected = items.every((item) => prev.has(item.id));
+    setSelectedPermissionCodes((prev) => {
+      const allSelected = items.every((item) => prev.has(item.code));
       const next = new Set(prev);
       for (const item of items) {
-        if (allSelected) next.delete(item.id);
-        else next.add(item.id);
+        if (allSelected) next.delete(item.code);
+        else next.add(item.code);
       }
       return next;
     });
@@ -147,7 +147,7 @@ function OrganizationRolesContent(): ReactElement {
     const payload = {
       name: trimmedName,
       description: description.trim() || undefined,
-      permissionIds: Array.from(selectedPermissionIds),
+      permissionCodes: Array.from(selectedPermissionCodes),
     };
     try {
       if (selectedKey === NEW_ROLE_KEY || !selectedRole) {
@@ -294,12 +294,14 @@ function OrganizationRolesContent(): ReactElement {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium text-foreground">
-                      页面与管理权限（已选 {selectedPermissionIds.size} / {permissions.length}）
+                      页面与管理权限（已选 {selectedPermissionCodes.size} / {permissions.length}）
                     </span>
                   </div>
 
                   {permissionGroups.map(({ groupName, items }) => {
-                    const allChecked = items.every((item) => selectedPermissionIds.has(item.id));
+                    const allChecked = items.every((item) =>
+                      selectedPermissionCodes.has(item.code),
+                    );
                     return (
                       <div
                         key={groupName}
@@ -321,14 +323,14 @@ function OrganizationRolesContent(): ReactElement {
                         </div>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           {items.map((perm) => {
-                            const checked = selectedPermissionIds.has(perm.id);
+                            const checked = selectedPermissionCodes.has(perm.code);
                             return (
                               <button
-                                key={perm.id}
+                                key={perm.code}
                                 type="button"
                                 role="checkbox"
                                 aria-checked={checked}
-                                onClick={() => togglePermission(perm.id)}
+                                onClick={() => togglePermission(perm.code)}
                                 className={cn(
                                   "flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors",
                                   checked

@@ -84,24 +84,3 @@ export interface StorageStatsVO {
   thumbnail: StorageCategoryStatsVO;
   taskSubmit: StorageCategoryStatsVO;
 }
-
-export interface AdminOrgPermissionQueryDTO {
-  keyword?: string;
-  groupName?: string;
-  status?: OrganizationResourceStatus;
-}
-
-export interface AdminOrgPermissionCreateDTO {
-  code: string;
-  name: string;
-  groupName: string;
-  description?: string;
-  sortOrder?: number;
-}
-
-export interface AdminOrgPermissionUpdateDTO {
-  name: string;
-  groupName: string;
-  description?: string;
-  sortOrder?: number;
-}

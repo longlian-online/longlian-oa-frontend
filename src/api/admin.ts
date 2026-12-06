@@ -6,9 +6,6 @@ import type {
   AdminListDTO,
   AdminOrganizationListDTO,
   AdminOrganizationVO,
-  AdminOrgPermissionCreateDTO,
-  AdminOrgPermissionQueryDTO,
-  AdminOrgPermissionUpdateDTO,
   AdminPageResult,
   AdminVO,
   ScheduleTriggerDTO,
@@ -16,11 +13,7 @@ import type {
   StorageStatsQueryDTO,
   StorageStatsVO,
 } from "@/types/admin";
-import type {
-  GenerateInviteCodeDTO,
-  OrganizationResourceStatus,
-  OrgPermissionVO,
-} from "@/types/organizationAdmin";
+import type { GenerateInviteCodeDTO, OrganizationResourceStatus } from "@/types/organizationAdmin";
 
 export async function getAdminList(dto: AdminListDTO): Promise<AdminPageResult<AdminVO>> {
   return adminRequest(
@@ -102,51 +95,4 @@ export async function getStorageStats(
       pageSize: dto.pageSize,
     }),
   );
-}
-
-export async function listAdminOrgPermissions(
-  dto: AdminOrgPermissionQueryDTO = {},
-): Promise<OrgPermissionVO[]> {
-  return adminRequest(
-    withQuery("/admin/org-permissions/", {
-      keyword: dto.keyword,
-      groupName: dto.groupName,
-      status: dto.status,
-    }),
-  );
-}
-
-export async function createAdminOrgPermission(
-  dto: AdminOrgPermissionCreateDTO,
-): Promise<OrgPermissionVO> {
-  return adminRequest("/admin/org-permissions/", {
-    method: "POST",
-    body: JSON.stringify(dto),
-  });
-}
-
-export async function updateAdminOrgPermission(
-  id: string,
-  dto: AdminOrgPermissionUpdateDTO,
-): Promise<OrgPermissionVO> {
-  return adminRequest(`/admin/org-permissions/${id}`, {
-    method: "PUT",
-    body: JSON.stringify(dto),
-  });
-}
-
-export async function updateAdminOrgPermissionStatus(
-  id: string,
-  status: OrganizationResourceStatus,
-): Promise<void> {
-  return adminRequest(`/admin/org-permissions/${id}/status`, {
-    method: "PATCH",
-    body: JSON.stringify({ status }),
-  });
-}
-
-export async function deleteAdminOrgPermission(id: string): Promise<void> {
-  return adminRequest(`/admin/org-permissions/${id}`, {
-    method: "DELETE",
-  });
 }
