@@ -408,17 +408,30 @@ function ItemWorkflowInstance({
     }
   }
 
+  function hasNextStage(node: ItemTaskNodeVO, nodes: ItemTaskNodeVO[]): boolean {
+    return nodes.some((candidate) => candidate.sort > node.sort);
+  }
+
+  function hasPreviousStage(node: ItemTaskNodeVO, nodes: ItemTaskNodeVO[]): boolean {
+    return nodes.some((candidate) => candidate.sort < node.sort);
+  }
+
   function openSubmit(instance: ItemTaskInstanceVO, node?: ItemTaskNodeVO): void {
-    const targetNode = node ?? findNodeByInstance(instance, taskFlow?.nodes ?? []);
+    const nodes = taskFlow?.nodes ?? [];
+    const targetNode = node ?? findNodeByInstance(instance, nodes);
     if (!targetNode) {
       $tip("任务提交表单尚未加载，请重新加载任务流", "error");
       return;
     }
-    if (!isNodeUnlocked(targetNode, taskFlow?.nodes ?? [])) {
+    if (!isNodeUnlocked(targetNode, nodes)) {
       $tip("请先完成前置阶段", "error");
       return;
     }
-    if (targetNode.submitFields.length === 0) {
+    if (
+      targetNode.submitFields.length === 0 &&
+      !hasNextStage(targetNode, nodes) &&
+      !hasPreviousStage(targetNode, nodes)
+    ) {
       void runInstanceAction(
         instance.id,
         () => submitTask(instance.id, { values: {} }),
@@ -824,6 +837,8 @@ function ItemWorkflowInstance({
             slotPosition(draftTarget.node, taskFlow.nodes),
           )}
           submitFields={draftTarget.node.submitFields}
+          showHandoverNoteInput={hasNextStage(draftTarget.node, taskFlow.nodes)}
+          loadHandoverNotes={hasPreviousStage(draftTarget.node, taskFlow.nodes)}
           title="暂存任务"
           confirmLabel="暂存"
           skipRequired
@@ -851,6 +866,8 @@ function ItemWorkflowInstance({
             slotPosition(submitTarget.node, taskFlow.nodes),
           )}
           submitFields={submitTarget.node.submitFields}
+          showHandoverNoteInput={hasNextStage(submitTarget.node, taskFlow.nodes)}
+          loadHandoverNotes={hasPreviousStage(submitTarget.node, taskFlow.nodes)}
           onOpenChange={(open) => {
             if (!open) {
               setSubmitTarget(null);
@@ -874,6 +891,8 @@ function ItemWorkflowInstance({
           )}
           expectedRevision={proxyTarget.instance.revision}
           submitFields={proxyTarget.node.submitFields}
+          showHandoverNoteInput={hasNextStage(proxyTarget.node, taskFlow.nodes)}
+          loadHandoverNotes={hasPreviousStage(proxyTarget.node, taskFlow.nodes)}
           submitting={
             actionMutation.isPending &&
             actionMutation.variables?.instanceId === proxyTarget.instance.id

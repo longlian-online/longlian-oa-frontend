@@ -6,6 +6,7 @@ import type {
   TaskAbandonDTO,
   TaskAssignDTO,
   TaskClaimResultVO,
+  TaskHandoverNoteVO,
   TaskInstanceDetailVO,
   TaskProxySubmitDTO,
   TaskRejectDTO,
@@ -44,6 +45,13 @@ export async function getTaskSubmissionVersions(
   signal?: AbortSignal,
 ): Promise<TaskSubmissionVersionVO[]> {
   return request(`/task/instance/${instanceId}/submissions`, { signal });
+}
+
+export async function getTaskHandoverNotes(
+  instanceId: string,
+  signal?: AbortSignal,
+): Promise<TaskHandoverNoteVO[]> {
+  return request(`/task/instance/${instanceId}/handover-notes`, { signal });
 }
 
 export async function getTaskAttachmentDownload(
@@ -86,7 +94,7 @@ export async function submitTask(instanceId: string, dto: TaskSubmitDTO): Promis
 
 export async function getTaskDraft(
   instanceId: string,
-): Promise<{ values: Record<string, TaskSubmitValue> }> {
+): Promise<{ values: Record<string, TaskSubmitValue>; handoverNote?: string | null }> {
   return request(`/task/instance/${instanceId}/draft`);
 }
 

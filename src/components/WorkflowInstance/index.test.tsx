@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
   getItemTaskInstances: vi.fn(),
   getTaskInstanceDetail: vi.fn(),
   getTaskSubmissionVersions: vi.fn(),
+  getTaskHandoverNotes: vi.fn(),
   abandonTask: vi.fn(),
   claimTask: vi.fn(),
   assignTask: vi.fn(),
@@ -109,6 +110,7 @@ beforeEach(() => {
     };
   });
   api.getTaskSubmissionVersions.mockResolvedValue([]);
+  api.getTaskHandoverNotes.mockResolvedValue([]);
   api.abandonTask.mockResolvedValue(undefined);
   api.rejectTask.mockResolvedValue(undefined);
   members.listMemberOptions.mockResolvedValue([{ userId: "member", nickname: "小明" }]);
