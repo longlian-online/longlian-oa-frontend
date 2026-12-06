@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { ArrowDownUp, ChevronRight, History, Search, Workflow, X } from "lucide-react";
+import { AlertCircle, ArrowDownUp, ChevronRight, History, Search, Workflow, X } from "lucide-react";
 
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { WORKSHOP_PAGE_SIZE as PAGE_SIZE, workshopListQuery } from "@/queries/workshop";
@@ -93,27 +93,50 @@ export default function WorkshopPage() {
     <div ref={rootRef} className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-x-hidden">
       <div className="flex min-w-0 items-center justify-between gap-3">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">工坊</h1>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="group h-8 shrink-0 rounded-full px-3 text-sm font-normal text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
-          onClick={() =>
-            void navigate("/dashboard/workshop/submissions", {
-              state: { workshopReturnTo: `${location.pathname}${location.search}` },
-            })
-          }
-        >
-          <History
-            className="size-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover:-rotate-12"
-            aria-hidden="true"
-          />
-          历史任务
-          <ChevronRight
-            className="size-3.5 opacity-60 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover:translate-x-0.5"
-            aria-hidden="true"
-          />
-        </Button>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="group h-8 shrink-0 rounded-full px-3 text-sm font-normal text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+            onClick={() =>
+              void navigate("/dashboard/workshop/blockers", {
+                state: { workshopReturnTo: `${location.pathname}${location.search}` },
+              })
+            }
+          >
+            <AlertCircle
+              className="size-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover:scale-110"
+              aria-hidden="true"
+            />
+            阻塞追踪
+            <ChevronRight
+              className="size-3.5 opacity-60 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="group h-8 shrink-0 rounded-full px-3 text-sm font-normal text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+            onClick={() =>
+              void navigate("/dashboard/workshop/submissions", {
+                state: { workshopReturnTo: `${location.pathname}${location.search}` },
+              })
+            }
+          >
+            <History
+              className="size-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover:-rotate-12"
+              aria-hidden="true"
+            />
+            历史任务
+            <ChevronRight
+              className="size-3.5 opacity-60 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Button>
+        </div>
       </div>
 
       <section className="flex min-w-0 flex-col gap-3">

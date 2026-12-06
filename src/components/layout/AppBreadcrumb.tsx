@@ -51,6 +51,7 @@ function getBreadcrumbItems(
 
   if (segments[1] === "workshop") {
     const items: BreadcrumbItem[] = [{ label: "工坊", to: "/dashboard/workshop" }];
+    if (segments[2] === "blockers") items.push({ label: "阻塞追踪" });
     if (segments[2] === "submissions") items.push({ label: "历史任务" });
     if (segments[2] === "tasks") items.push({ label: "任务" });
     if (segments[2] === "workflows") items.push({ label: "工作流" });
@@ -143,6 +144,7 @@ export default function AppBreadcrumb() {
         invites: "邀请码",
         tasks: "任务",
         workflows: "工作流",
+        blockers: "阻塞追踪",
         submissions: "历史任务",
         "task-plaza": "任务广场",
         planning: "企划",
