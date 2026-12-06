@@ -14,6 +14,11 @@ export const DASHBOARD_NAV_ITEMS: readonly PrimaryNavItem[] = [
 ];
 
 export function isPrimaryNavActive(pathname: string, targetPath: string): boolean {
-  if (targetPath === "/dashboard/planning" && pathname === "/dashboard/task-plaza") return true;
+  if (
+    targetPath === "/dashboard/planning" &&
+    (pathname === "/dashboard/task-plaza" || pathname === "/dashboard/sites")
+  ) {
+    return true;
+  }
   return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
 }

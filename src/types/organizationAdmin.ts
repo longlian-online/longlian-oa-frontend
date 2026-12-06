@@ -444,3 +444,33 @@ export interface OrgFileBatchFileVO {
 export interface OrgFileExpansionVO {
   files: OrgFileBatchFileVO[];
 }
+
+export interface OrganizationSiteListDTO {
+  keyword?: string;
+  pageNum?: number;
+  pageSize?: number;
+}
+
+export interface OrganizationSiteSaveDTO {
+  name: string;
+  url: string;
+  groupName?: string;
+  icon?: string;
+  description?: string;
+  resident?: boolean;
+  priority?: number;
+}
+
+export interface OrganizationSiteAdminVO {
+  id: string;
+  name: string;
+  url: string;
+  groupName?: string | null;
+  icon?: string | null;
+  description?: string | null;
+  resident: boolean;
+  priority: number;
+  status: OrganizationResourceStatus;
+  createdAt?: string;
+  updatedAt?: string;
+}
