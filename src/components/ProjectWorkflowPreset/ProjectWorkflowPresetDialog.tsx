@@ -1,0 +1,337 @@
+import { useMemo, useRef, useState, type ReactElement } from "react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
+
+import { updateProjectWorkflowPreset } from "@/api/planning";
+import MemberOptionField from "@/components/WorkflowInstance/MemberOptionField";
+import { $tip } from "@/components/tip";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
+import { taskTemplateOptionsQuery } from "@/queries/planning";
+import { baseTaskOptionsQuery } from "@/queries/workshop";
+
+import type { ProjectWorkflowPresetUpdateDTO, ProjectWorkflowPresetVO } from "@/types/planning";
+
+const UNSET_TEMPLATE_VALUE = "__NONE__";
+
+interface DraftAssigneeRow {
+  rowId: string;
+  baseTaskId: string;
+  userId: string;
+}
+
+interface ProjectWorkflowPresetDialogProps {
+  projectId: string;
+  preset: ProjectWorkflowPresetVO;
+  onClose: () => void;
+}
+
+export default function ProjectWorkflowPresetDialog({
+  projectId,
+  preset,
+  onClose,
+}: ProjectWorkflowPresetDialogProps): ReactElement {
+  const templatesQuery = useApiQuery(taskTemplateOptionsQuery());
+  const baseTasksQuery = useApiQuery(baseTaskOptionsQuery());
+  const nextRowSeq = useRef(preset.assignees.length + 1);
+  const saveLock = useRef(false);
+
+  const [defaultTaskTemplateId, setDefaultTaskTemplateId] = useState(
+    () => preset.defaultTaskTemplateId ?? "",
+  );
+  const [rows, setRows] = useState<DraftAssigneeRow[]>(() =>
+    preset.assignees.map((item, index) => ({
+      rowId: `preset-row-${index + 1}`,
+      baseTaskId: item.baseTaskId,
+      userId: item.userId,
+    })),
+  );
+
+  const saveMutation = useApiMutation({
+    mutationFn: (dto: ProjectWorkflowPresetUpdateDTO) =>
+      updateProjectWorkflowPreset(projectId, dto),
+    invalidate: [["projects", "workflowPreset", projectId]],
+  });
+
+  const templates = templatesQuery.data ?? [];
+  const baseTasks = baseTasksQuery.data ?? [];
+
+  const preservedForeignTemplate = useMemo(() => {
+    if (!preset.defaultTaskTemplateId || !preset.defaultTaskTemplateName) return null;
+    const existsInOptions = templates.some((item) => item.id === preset.defaultTaskTemplateId);
+    if (existsInOptions) return null;
+    return {
+      id: preset.defaultTaskTemplateId,
+      name: preset.defaultTaskTemplateName,
+    };
+  }, [preset.defaultTaskTemplateId, preset.defaultTaskTemplateName, templates]);
+
+  const selectedTemplateName = useMemo(() => {
+    if (!defaultTaskTemplateId) return "不指定";
+    return (
+      templates.find((item) => item.id === defaultTaskTemplateId)?.name ??
+      (preservedForeignTemplate?.id === defaultTaskTemplateId
+        ? preservedForeignTemplate.name
+        : undefined)
+    );
+  }, [defaultTaskTemplateId, preservedForeignTemplate, templates]);
+
+  const enabledBaseTasks = useMemo(() => {
+    const selectedTemplate = templates.find((item) => item.id === defaultTaskTemplateId);
+    const orderedNodes = [...(selectedTemplate?.nodes ?? [])].sort(
+      (prev, next) => prev.sort - next.sort || (prev.parallelSort ?? 1) - (next.parallelSort ?? 1),
+    );
+    const templateTaskOrder = new Map<string, number>();
+    orderedNodes.forEach((node) => {
+      const key = String(node.baseTaskId);
+      if (!templateTaskOrder.has(key)) {
+        templateTaskOrder.set(key, templateTaskOrder.size);
+      }
+    });
+    return baseTasks
+      .filter((task) => task.status !== "DISABLED")
+      .sort((prev, next) => {
+        const prevRank = templateTaskOrder.get(String(prev.id)) ?? Number.MAX_SAFE_INTEGER;
+        const nextRank = templateTaskOrder.get(String(next.id)) ?? Number.MAX_SAFE_INTEGER;
+        return prevRank - nextRank;
+      });
+  }, [baseTasks, defaultTaskTemplateId, templates]);
+
+  const usedTaskIds = useMemo(
+    () => new Set(rows.map((row) => row.baseTaskId).filter(Boolean)),
+    [rows],
+  );
+
+  const canAddRow =
+    !baseTasksQuery.isLoading &&
+    enabledBaseTasks.length > 0 &&
+    rows.length < enabledBaseTasks.length;
+
+  function handleClose(): void {
+    if (!saveLock.current && !saveMutation.isPending) {
+      onClose();
+    }
+  }
+
+  function handleAddRow(): void {
+    const firstUnused = enabledBaseTasks.find((task) => !usedTaskIds.has(task.id));
+    if (!firstUnused) return;
+    const rowId = `preset-row-${nextRowSeq.current}`;
+    nextRowSeq.current += 1;
+    setRows((current) => [...current, { rowId, baseTaskId: firstUnused.id, userId: "" }]);
+  }
+
+  function handleUpdateRowTask(rowId: string, baseTaskId: string): void {
+    setRows((current) =>
+      current.map((row) => (row.rowId === rowId ? { ...row, baseTaskId } : row)),
+    );
+  }
+
+  function handleUpdateRowMember(rowId: string, userId: string): void {
+    setRows((current) => current.map((row) => (row.rowId === rowId ? { ...row, userId } : row)));
+  }
+
+  function handleRemoveRow(rowId: string): void {
+    setRows((current) => current.filter((row) => row.rowId !== rowId));
+  }
+
+  async function handleSave(): Promise<void> {
+    if (saveLock.current || saveMutation.isPending) return;
+    const seen = new Set<string>();
+    for (const row of rows) {
+      if (!row.baseTaskId || !row.userId) {
+        $tip("请补全固定分工的任务与组员", "error");
+        return;
+      }
+      if (seen.has(row.baseTaskId)) {
+        $tip("同一原子任务不能重复配置固定组员", "error");
+        return;
+      }
+      seen.add(row.baseTaskId);
+    }
+
+    saveLock.current = true;
+    try {
+      await saveMutation.mutateAsync({
+        defaultTaskTemplateId: defaultTaskTemplateId || null,
+        assignees: rows.map((row) => ({
+          baseTaskId: row.baseTaskId,
+          userId: row.userId,
+        })),
+      });
+      $tip("默认分工已保存", "success");
+      onClose();
+    } catch {
+      /* 全局 Mutation 错误提示保留当前表单草稿。 */
+    } finally {
+      saveLock.current = false;
+    }
+  }
+
+  const optionsLoading = templatesQuery.isLoading || baseTasksQuery.isLoading;
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && handleClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>默认分工</DialogTitle>
+        </DialogHeader>
+
+        {optionsLoading ? (
+          <p role="status" className="py-4 text-center text-xs text-muted-foreground">
+            正在加载选项...
+          </p>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2 text-sm text-foreground">
+              <span id="preset-default-template-label">默认流程模板</span>
+              <Select
+                value={defaultTaskTemplateId || UNSET_TEMPLATE_VALUE}
+                onValueChange={(value: string | null) =>
+                  setDefaultTaskTemplateId(!value || value === UNSET_TEMPLATE_VALUE ? "" : value)
+                }
+              >
+                <SelectTrigger
+                  className="w-full"
+                  aria-labelledby="preset-default-template-label"
+                  aria-label="默认流程模板"
+                >
+                  <SelectValue placeholder="不指定">{selectedTemplateName}</SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  <SelectItem value={UNSET_TEMPLATE_VALUE}>不指定</SelectItem>
+                  {preservedForeignTemplate && (
+                    <SelectItem value={preservedForeignTemplate.id}>
+                      {preservedForeignTemplate.name}
+                    </SelectItem>
+                  )}
+                  {templates.map((template) => (
+                    <SelectItem key={template.id} value={template.id}>
+                      {template.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm text-foreground">固定组员</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full"
+                  disabled={!canAddRow}
+                  onClick={handleAddRow}
+                >
+                  <Plus data-icon="inline-start" />
+                  添加分工
+                </Button>
+              </div>
+
+              {rows.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-border py-5 text-center text-xs text-muted-foreground">
+                  暂未添加固定组员
+                </p>
+              ) : (
+                <div className="flex max-h-64 flex-col gap-2 overflow-y-auto pr-0.5">
+                  {rows.map((row, index) => {
+                    const selectedTask = enabledBaseTasks.find(
+                      (task) => task.id === row.baseTaskId,
+                    );
+                    return (
+                      <div
+                        key={row.rowId}
+                        className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_auto] items-start gap-2"
+                      >
+                        <Select
+                          value={row.baseTaskId}
+                          onValueChange={(value: string | null) => {
+                            if (value) handleUpdateRowTask(row.rowId, value);
+                          }}
+                        >
+                          <SelectTrigger
+                            className="w-full"
+                            aria-label={`第 ${index + 1} 项原子任务`}
+                          >
+                            <SelectValue placeholder="选择任务">{selectedTask?.name}</SelectValue>
+                          </SelectTrigger>
+                          <SelectContent alignItemWithTrigger={false}>
+                            {enabledBaseTasks.map((task) => {
+                              const disabled =
+                                task.id !== row.baseTaskId && usedTaskIds.has(task.id);
+                              return (
+                                <SelectItem key={task.id} value={task.id} disabled={disabled}>
+                                  {task.name}
+                                </SelectItem>
+                              );
+                            })}
+                          </SelectContent>
+                        </Select>
+
+                        <MemberOptionField
+                          id={`preset-member-${row.rowId}`}
+                          listId={`preset-member-list-${row.rowId}`}
+                          label={`第 ${index + 1} 项固定组员`}
+                          hideLabel
+                          value={row.userId}
+                          onChange={(userId) => handleUpdateRowMember(row.rowId, userId)}
+                        />
+
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="rounded-full text-muted-foreground hover:text-destructive"
+                          aria-label={`删除第 ${index + 1} 项分工`}
+                          onClick={() => handleRemoveRow(row.rowId)}
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-full"
+            disabled={saveMutation.isPending}
+            onClick={handleClose}
+          >
+            取消
+          </Button>
+          <Button
+            type="button"
+            className="rounded-full"
+            disabled={optionsLoading || saveMutation.isPending}
+            onClick={() => void handleSave()}
+          >
+            {saveMutation.isPending && <Loader2 className="animate-spin" />}
+            保存
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

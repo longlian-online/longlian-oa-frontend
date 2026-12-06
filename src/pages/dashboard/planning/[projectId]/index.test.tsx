@@ -69,6 +69,14 @@ beforeEach((): void => {
     if (url.pathname === "/app/projects/21/attachments") {
       return json(attachments);
     }
+    if (url.pathname === "/app/projects/21/workflow-preset") {
+      return json({
+        defaultTaskTemplateId: null,
+        defaultTaskTemplateName: null,
+        templateUsable: false,
+        assignees: [],
+      });
+    }
     throw new Error(`未预期请求：${url.pathname}`);
   });
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -167,6 +175,7 @@ test.each([undefined, "/dashboard/workshop?keyword=百合&page=4&submitPage=2"])
       "GET /app/projects/21",
       "GET /app/projects/21/items",
       "GET /app/projects/21/attachments",
+      "GET /app/projects/21/workflow-preset",
       "GET /app/projects/21/members",
       "DELETE /app/projects/21",
     ]);
@@ -382,4 +391,33 @@ test("已转移的原创建者不再显示负责人标记，且可以退出企�
   const items = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")];
   expect(items.some((item) => item.textContent?.trim() === "退出企划")).toBe(true);
   expect(items.some((item) => item.textContent?.trim() === "转移负责人")).toBe(false);
+});
+
+test("非企划负责人且无代管权限时不展示默认分工卡片，也不请求预设接口", async (): Promise<void> => {
+  isCreator = false;
+  canManage = false;
+  await mount("/dashboard/planning/21");
+  await waitFor(() => expect(container.querySelector("h1")?.textContent).toBe("春季企划"));
+  expect(container.querySelector("#project-workflow-preset")).toBeNull();
+  expect(calls.some((call) => call.includes("/workflow-preset"))).toBe(false);
+});
+
+test("企划负责人或代管用户在右侧栏关于作品与企划成员之间展示默认分工卡片", async (): Promise<void> => {
+  isCreator = false;
+  canManage = true;
+  await mount("/dashboard/planning/21");
+  await waitFor(() =>
+    expect(container.querySelector("#project-workflow-preset")?.textContent).toContain("默认分工"),
+  );
+  const aside = container.querySelector("aside");
+  const about = aside?.querySelector("#project-info");
+  const preset = aside?.querySelector("#project-workflow-preset");
+  const members = aside?.querySelector("#project-members");
+  if (!about || !preset || !members) throw new Error("缺少右侧栏卡片");
+  expect(about.compareDocumentPosition(preset) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+  expect(preset.compareDocumentPosition(members) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
 });

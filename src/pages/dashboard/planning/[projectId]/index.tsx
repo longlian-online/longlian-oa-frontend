@@ -27,6 +27,7 @@ import { projectDetailQuery } from "@/queries/planning";
 import PageLoading from "@/components/PageLoading";
 import ProjectItemSection from "@/components/ProjectItem";
 import ProjectMembers from "@/components/ProjectMembers";
+import ProjectWorkflowPreset from "@/components/ProjectWorkflowPreset";
 import ProjectAttachments from "@/components/ProjectAttachments";
 import ProjectCustomFields from "@/components/ProjectCustomFields";
 import ProjectMetadataTag from "@/components/ProjectMetadataTag";
@@ -531,6 +532,7 @@ export default function ProjectDetail() {
             </div>
           </section>
 
+          {canManage && <ProjectWorkflowPreset projectId={projectId!} />}
           <ProjectMembers projectId={projectId!} />
         </aside>
       </div>

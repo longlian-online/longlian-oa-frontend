@@ -23,15 +23,22 @@ import { useConfirm } from "@/hooks/useConfirm";
 import { getProjectItemsReturnTo } from "@/lib/listReturnTo";
 import {
   buildCreateItemNodes,
+  buildPresetAssignees,
   createItemDraftSignature,
   toCreateItemNodes,
   validateCreateItemNodes,
 } from "@/lib/createItemWorkflow";
 import { formatSlotLabel, slotPosition, type SlotNode } from "@/lib/slotLabel";
 import { cn } from "@/lib/utils";
-import { projectDetailQuery, taskTemplateOptionsQuery } from "@/queries/planning";
+import {
+  projectDetailQuery,
+  projectWorkflowPresetQuery,
+  taskTemplateOptionsQuery,
+} from "@/queries/planning";
 import { baseTaskOptionsQuery } from "@/queries/workshop";
 
+import type { MemberOption } from "@/types/member";
+import type { ProjectWorkflowPresetVO } from "@/types/planning";
 import type { ProjectItemCreateDTO, TaskTemplateOptionVO } from "@/types/projectItem";
 import type { TaskFormField } from "@/types/task";
 import type { BaseTaskVO } from "@/types/workflowTemplate";
@@ -276,23 +283,121 @@ export default function CreateProjectItemPage() {
   return <CreateProjectItem projectId={projectId} />;
 }
 
+interface InitialCreateItemDraft {
+  initialTemplateId: string;
+  nodes: WorkflowEditorNode[];
+  assignees: Record<string, string>;
+  snapshot: string;
+}
+
+function buildInitialCreateItemDraft(
+  templates: TaskTemplateOptionVO[],
+  baseTasks: BaseTaskVO[],
+  preset: ProjectWorkflowPresetVO | undefined,
+  enabledMemberIds: ReadonlySet<string>,
+): InitialCreateItemDraft {
+  const defaultTemplate =
+    preset?.templateUsable && preset.defaultTaskTemplateId
+      ? templates.find((item) => item.id === preset.defaultTaskTemplateId)
+      : undefined;
+  const nodes = defaultTemplate ? buildCreateItemNodes(defaultTemplate.nodes ?? [], baseTasks) : [];
+  const assignees = defaultTemplate
+    ? buildPresetAssignees(nodes, preset?.assignees ?? [], enabledMemberIds)
+    : {};
+  return {
+    initialTemplateId: defaultTemplate?.id ?? "",
+    nodes,
+    assignees,
+    snapshot: createItemDraftSignature(nodes, assignees),
+  };
+}
+
 function CreateProjectItem({ projectId }: { projectId: string }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const confirm = useConfirm();
   const projectQuery = useApiQuery(projectDetailQuery(projectId));
+  const canManage = Boolean(
+    projectQuery.data && (projectQuery.data.canManage ?? projectQuery.data.isCreator),
+  );
   const templatesQuery = useApiQuery(taskTemplateOptionsQuery());
   const baseTasksQuery = useApiQuery(baseTaskOptionsQuery());
+  const presetQuery = useApiQuery(projectWorkflowPresetQuery(projectId, canManage));
   const membersQuery = useApiQuery({
     key: ["memberOptions"],
     queryFn: listMemberOptions,
     staleTime: 0,
+    enabled: canManage,
   });
+
+  function back(): void {
+    void navigate(
+      getProjectItemsReturnTo(location.state, projectId) ?? `/dashboard/planning/${projectId}`,
+      { state: location.state },
+    );
+  }
+
+  if (
+    projectQuery.isLoading ||
+    templatesQuery.isLoading ||
+    baseTasksQuery.isLoading ||
+    (canManage && (presetQuery.isLoading || membersQuery.isLoading))
+  ) {
+    return <div className="py-8 text-center text-sm text-muted-foreground">正在加载...</div>;
+  }
+
+  if (projectQuery.data && !canManage) {
+    return (
+      <div className="py-8 text-center text-sm text-muted-foreground">
+        <p>无权创建项目</p>
+        <Button variant="outline" className="mt-4 rounded-full" onClick={back}>
+          返回企划
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <CreateProjectItemForm
+      projectId={projectId}
+      templates={templatesQuery.data ?? []}
+      baseTasks={baseTasksQuery.data ?? []}
+      members={membersQuery.data ?? []}
+      preset={presetQuery.data}
+      onBack={back}
+    />
+  );
+}
+
+interface CreateProjectItemFormProps {
+  projectId: string;
+  templates: TaskTemplateOptionVO[];
+  baseTasks: BaseTaskVO[];
+  members: MemberOption[];
+  preset: ProjectWorkflowPresetVO | undefined;
+  onBack: () => void;
+}
+
+function CreateProjectItemForm({
+  projectId,
+  templates,
+  baseTasks,
+  members,
+  preset,
+  onBack,
+}: CreateProjectItemFormProps): ReactElement {
+  const confirm = useConfirm();
+  const enabledMemberIds = useMemo(
+    () => new Set(members.map((member) => member.userId)),
+    [members],
+  );
+  const [initialDraft] = useState<InitialCreateItemDraft>(() =>
+    buildInitialCreateItemDraft(templates, baseTasks, preset, enabledMemberIds),
+  );
   const [title, setTitle] = useState("");
-  const [templateId, setTemplateId] = useState("");
-  const [nodes, setNodes] = useState<WorkflowEditorNode[]>([]);
-  const [assignees, setAssignees] = useState<Record<string, string>>({});
-  const [snapshot, setSnapshot] = useState(() => createItemDraftSignature([], {}));
+  const [templateId, setTemplateId] = useState(initialDraft.initialTemplateId);
+  const [nodes, setNodes] = useState<WorkflowEditorNode[]>(initialDraft.nodes);
+  const [assignees, setAssignees] = useState<Record<string, string>>(initialDraft.assignees);
+  const [snapshot, setSnapshot] = useState(initialDraft.snapshot);
   const [previewExpanded, setPreviewExpanded] = useState(true);
   const [saveSucceeded, setSaveSucceeded] = useState(false);
   const saveLock = useRef(false);
@@ -301,9 +406,6 @@ function CreateProjectItem({ projectId }: { projectId: string }) {
     invalidate: [["items"], ["projects"], ["workshop"], ["plaza"]],
   });
   const saving = createMutation.isPending || saveSucceeded;
-  const templates = templatesQuery.data ?? [];
-  const baseTasks = baseTasksQuery.data ?? [];
-  const members = membersQuery.data ?? [];
   const canCreate = Boolean(title.trim() && templateId && nodes.length > 0 && !saving);
   const selectedTemplate = templates.find((item) => item.id === templateId);
 
@@ -329,10 +431,15 @@ function CreateProjectItem({ projectId }: { projectId: string }) {
   function applyTemplate(nextTemplateId: string): void {
     const template = templates.find((item) => item.id === nextTemplateId);
     const nextNodes = buildCreateItemNodes(template?.nodes ?? [], baseTasks);
+    const nextAssignees = buildPresetAssignees(
+      nextNodes,
+      preset?.assignees ?? [],
+      enabledMemberIds,
+    );
     setTemplateId(nextTemplateId);
     setNodes(nextNodes);
-    setAssignees({});
-    setSnapshot(createItemDraftSignature(nextNodes, {}));
+    setAssignees(nextAssignees);
+    setSnapshot(createItemDraftSignature(nextNodes, nextAssignees));
   }
 
   async function changeTemplate(nextTemplateId: string): Promise<void> {
@@ -348,16 +455,11 @@ function CreateProjectItem({ projectId }: { projectId: string }) {
     applyTemplate(nextTemplateId);
   }
 
-  function back(): void {
-    void navigate(
-      getProjectItemsReturnTo(location.state, projectId) ?? `/dashboard/planning/${projectId}`,
-      { state: location.state },
-    );
-  }
-
   async function cancel(): Promise<void> {
     const dirty = Boolean(
-      title.trim() || templateId || createItemDraftSignature(nodes, assignees) !== snapshot,
+      title.trim() ||
+      templateId !== initialDraft.initialTemplateId ||
+      createItemDraftSignature(nodes, assignees) !== snapshot,
     );
     if (dirty) {
       const confirmed = await confirm({
@@ -367,7 +469,7 @@ function CreateProjectItem({ projectId }: { projectId: string }) {
       });
       if (!confirmed) return;
     }
-    back();
+    onBack();
   }
 
   async function handleCreate(): Promise<void> {
@@ -388,27 +490,12 @@ function CreateProjectItem({ projectId }: { projectId: string }) {
       succeeded = true;
       setSaveSucceeded(true);
       $tip("项目已创建", "success");
-      back();
+      onBack();
     } catch {
       /* 失败保留草稿。 */
     } finally {
       if (!succeeded) saveLock.current = false;
     }
-  }
-
-  if (projectQuery.isLoading || templatesQuery.isLoading || baseTasksQuery.isLoading) {
-    return <div className="py-8 text-center text-sm text-muted-foreground">正在加载...</div>;
-  }
-
-  if (projectQuery.data && (projectQuery.data.canManage ?? projectQuery.data.isCreator) !== true) {
-    return (
-      <div className="py-8 text-center text-sm text-muted-foreground">
-        <p>无权创建项目</p>
-        <Button variant="outline" className="mt-4 rounded-full" onClick={back}>
-          返回企划
-        </Button>
-      </div>
-    );
   }
 
   return (
@@ -517,7 +604,7 @@ function CreateProjectItem({ projectId }: { projectId: string }) {
             <WorkflowEditor
               value={nodes}
               baseTasks={baseTasks}
-              loadingBaseTasks={baseTasksQuery.isLoading}
+              loadingBaseTasks={false}
               assigneeNames={resolvedAssigneeNames}
               renderAssignee={(node) => (
                 <div className="flex flex-col gap-2">

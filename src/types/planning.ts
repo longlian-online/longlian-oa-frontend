@@ -77,6 +77,32 @@ export interface ProjectMemberVO {
   completedCount?: number;
 }
 
+export interface ProjectTaskAssigneeVO {
+  baseTaskId: string;
+  baseTaskName: string;
+  baseTaskIcon?: string | null;
+  userId: string;
+  nickname: string;
+  avatarUrl?: string | null;
+}
+
+export interface ProjectWorkflowPresetVO {
+  defaultTaskTemplateId?: string | null;
+  defaultTaskTemplateName?: string | null;
+  templateUsable?: boolean;
+  assignees: ProjectTaskAssigneeVO[];
+}
+
+export interface ProjectTaskAssigneeDTO {
+  baseTaskId: string;
+  userId: string;
+}
+
+export interface ProjectWorkflowPresetUpdateDTO {
+  defaultTaskTemplateId?: string | null;
+  assignees: ProjectTaskAssigneeDTO[];
+}
+
 export interface ProjectListDTO {
   keyword?: string;
   projectType?: string;
