@@ -9,10 +9,10 @@ import { clearSession, saveSession } from "@/lib/session";
 import OpenApiKeySettings from "./OpenApiKeySettings";
 
 interface Group {
-  orgId: number;
+  orgId: string;
   orgName: string;
   maxKeys: number;
-  keys: { id: number; name: string; createdAt: string; lastUsedAt: string | null }[];
+  keys: { id: string; name: string; createdAt: string; lastUsedAt: string | null }[];
 }
 
 const { tip } = vi.hoisted(() => ({ tip: vi.fn() }));
@@ -20,19 +20,19 @@ vi.mock("@/components/tip", () => ({ $tip: tip }));
 
 const groups: Group[] = [
   {
-    orgId: 1,
+    orgId: "1",
     orgName: "甲组",
     maxKeys: 2,
-    keys: [{ id: 11, name: "旧密钥", createdAt: "2026-01-02 03:04:05", lastUsedAt: null }],
+    keys: [{ id: "11", name: "旧密钥", createdAt: "2026-01-02 03:04:05", lastUsedAt: null }],
   },
-  { orgId: 2, orgName: "乙组", maxKeys: 2, keys: [] },
+  { orgId: "2", orgName: "乙组", maxKeys: 2, keys: [] },
 ];
 
 let root: Root;
 let container: HTMLDivElement;
 let client: QueryClient;
 let writeText: (text: string) => Promise<void>;
-let revokedId: number | null;
+let revokedId: string | null;
 let createFailed: boolean;
 let lastPostOrgId: string | null;
 let lastDeleteOrgId: string | null;
@@ -40,7 +40,9 @@ let lastDeleteOrgId: string | null;
 beforeEach((): void => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   saveSession({ token: "session-token", userId: "1", defaultOrgId: "1" });
-  groups[0].keys = [{ id: 11, name: "旧密钥", createdAt: "2026-01-02 03:04:05", lastUsedAt: null }];
+  groups[0].keys = [
+    { id: "11", name: "旧密钥", createdAt: "2026-01-02 03:04:05", lastUsedAt: null },
+  ];
   revokedId = null;
   createFailed = false;
   lastPostOrgId = null;
@@ -57,11 +59,11 @@ beforeEach((): void => {
     if (url.pathname === "/app/openapi-keys" && init?.method === "POST") {
       lastPostOrgId = reqHeaders["X-Org-Id"] ?? null;
       if (createFailed) return json(null, 3, "超出上限");
-      return json({ id: 21, key: "oa_plain_secret" }, 0);
+      return json({ id: "21", key: "oa_plain_secret" }, 0);
     }
     if (url.pathname.startsWith("/app/openapi-keys/") && init?.method === "DELETE") {
       lastDeleteOrgId = reqHeaders["X-Org-Id"] ?? null;
-      revokedId = Number(url.pathname.split("/").pop());
+      revokedId = url.pathname.split("/").pop() ?? null;
       return json(null, 0);
     }
     const visible = groups.map((group) => ({
@@ -142,7 +144,7 @@ test("跟随页签组织渲染密钥，创建入口收敛为按钮", async (): P
 test("达到上限时新建按钮禁用并提示先吊销", async (): Promise<void> => {
   groups[0].keys = [
     ...groups[0].keys,
-    { id: 12, name: "第二个", createdAt: "2026-02-03 04:05:06", lastUsedAt: null },
+    { id: "12", name: "第二个", createdAt: "2026-02-03 04:05:06", lastUsedAt: null },
   ];
   await mount("1");
   await vi.waitFor(() => {
@@ -288,7 +290,7 @@ test("吊销需确认且确认后从列表移除", async (): Promise<void> => {
   if (!confirm) throw new Error("缺少确认按钮");
   await click(confirm);
   await vi.waitFor(() => {
-    expect(revokedId).toBe(11);
+    expect(revokedId).toBe("11");
   });
   await vi.waitFor(() => {
     expect(document.body.textContent).not.toContain("旧密钥");
