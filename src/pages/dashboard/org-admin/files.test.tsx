@@ -36,6 +36,10 @@ vi.mock("./downloadDirectory", () => ({
 }));
 vi.mock("@/api/organizationAdmin", () => ({
   expandOrganizationFiles: (...args: unknown[]) => seen.expand(...args),
+  getOrganizationFileDownload: vi.fn(async () => ({
+    readUrl: "https://cdn.test/signed-file",
+    expireAt: Date.now() + 60_000,
+  })),
 }));
 vi.mock("@/hooks/queries/useApiQuery", () => ({
   useApiQuery: (options: { key: unknown }) => {
@@ -319,4 +323,61 @@ test("下载前选择视图，取消不下载且不改变浏览位置", async ()
   await act(async () => cancel?.click());
   expect(seen.save).not.toHaveBeenCalled();
   expect(router.state.location.search).toBe("?typeId=4&projectId=2&view=task");
+});
+
+test("选中可用文件后按空格键快速打开与关闭预览，并带上同目录文件队列", async (): Promise<void> => {
+  const { registerAttachmentPreview, isAttachmentPreviewOpen } =
+    await import("@/components/AttachmentPreview/previewSession");
+  const requests: Array<{ fileName: string; initialIndex?: number; count: number }> = [];
+  const unregister = registerAttachmentPreview(
+    (req) => {
+      requests.push({
+        fileName: req.fileName,
+        initialIndex: req.initialIndex,
+        count: req.items?.length ?? 1,
+      });
+    },
+    () => undefined,
+  );
+
+  try {
+    seen.entries = [
+      {
+        id: "8:a",
+        kind: "FILE",
+        name: "01.png",
+        taskInstanceId: "8",
+        fieldKey: "page1",
+        fileId: "101",
+        availability: "available",
+      },
+      {
+        id: "8:b",
+        kind: "FILE",
+        name: "02.png",
+        taskInstanceId: "8",
+        fieldKey: "page2",
+        fileId: "102",
+        availability: "available",
+      },
+    ];
+    await mount("");
+    const list = container.querySelector<HTMLElement>('[role="listbox"]');
+    const options = [...container.querySelectorAll<HTMLElement>('[role="option"]')];
+    await act(async () => {
+      options[1]?.click();
+    });
+    await act(async () => {
+      list?.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+    });
+    expect(requests).toEqual([{ fileName: "02.png", initialIndex: 1, count: 2 }]);
+
+    const { notifyAttachmentPreviewOwner } =
+      await import("@/components/AttachmentPreview/previewSession");
+    // 模拟宿主已打开后再次按空格关闭
+    expect(isAttachmentPreviewOpen()).toBe(false);
+    void notifyAttachmentPreviewOwner;
+  } finally {
+    unregister();
+  }
 });

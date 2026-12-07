@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { Building2 } from "lucide-react";
 import { Outlet, useLocation } from "react-router";
 import AppBreadcrumb from "./AppBreadcrumb";
@@ -11,6 +11,10 @@ import OrganizationSidebar from "@/components/layout/OrganizationSidebar";
 import SettingsSidebar from "@/components/layout/SettingsSidebar";
 import PageLoading from "@/components/PageLoading";
 import AttachmentPreviewHost from "@/components/AttachmentPreview";
+import {
+  getAttachmentPreviewDocked,
+  subscribeAttachmentPreviewDocked,
+} from "@/components/AttachmentPreview/previewSession";
 import ProductReleaseNotice from "@/components/ProductReleaseNotice";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -52,6 +56,11 @@ export default function AppLayout(): ReactElement {
   const switcher = useOrganizationSwitcher();
   const [isOrganizationListOpen, setIsOrganizationListOpen] = useState(false);
   const [isMobileOrgDialogOpen, setIsMobileOrgDialogOpen] = useState(false);
+  const isPreviewDocked = useSyncExternalStore(
+    subscribeAttachmentPreviewDocked,
+    getAttachmentPreviewDocked,
+    getAttachmentPreviewDocked,
+  );
   const isSidebarHidden = isWorkshop && !isOrganizationListOpen;
 
   useEffect(() => {
@@ -117,6 +126,12 @@ export default function AppLayout(): ReactElement {
               </PageContainer>
             )}
           </main>
+          {isPreviewDocked && (
+            <div
+              aria-hidden="true"
+              className="hidden w-[calc(min(40rem,44vw)_+_1.25rem)] min-w-92 shrink-0 lg:block"
+            />
+          )}
         </div>
         <MobileBottomNav />
 

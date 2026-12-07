@@ -141,6 +141,7 @@ export async function deleteProjectAttachment(
 export async function getProjectAttachmentDownload(
   projectId: number | string,
   attachmentId: string,
+  signal?: AbortSignal,
 ): Promise<ProjectAttachmentDownloadVO> {
-  return request(`/projects/${projectId}/attachments/${attachmentId}/download`);
+  return request(`/projects/${projectId}/attachments/${attachmentId}/download`, { signal });
 }
