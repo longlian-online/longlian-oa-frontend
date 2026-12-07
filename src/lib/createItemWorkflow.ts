@@ -50,6 +50,27 @@ export function toCreateItemNodes(
   }));
 }
 
+export function buildPresetAssignees(
+  nodes: WorkflowEditorNode[],
+  presetAssignees: ReadonlyArray<{ baseTaskId: string; userId: string }>,
+  enabledMemberIds: ReadonlySet<string>,
+): Record<string, string> {
+  const presetMap = new Map(
+    presetAssignees.map((entry) => [String(entry.baseTaskId), String(entry.userId)]),
+  );
+  const seenBaseTaskIds = new Set<string>();
+  const result: Record<string, string> = {};
+  for (const node of normalizeNodes(nodes)) {
+    if (seenBaseTaskIds.has(node.baseTaskId)) continue;
+    seenBaseTaskIds.add(node.baseTaskId);
+    const targetUserId = presetMap.get(node.baseTaskId);
+    if (targetUserId && enabledMemberIds.has(targetUserId)) {
+      result[node.localId] = targetUserId;
+    }
+  }
+  return result;
+}
+
 export function createItemDraftSignature(
   nodes: WorkflowEditorNode[],
   assignees: Record<string, string>,
