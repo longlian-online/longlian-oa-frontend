@@ -3,7 +3,6 @@ import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { parseCsvTable } from "./csvParser";
 import {
   ARCHIVE_PREVIEW_LIMIT,
-  PreviewReadError,
   ZIP_RANGE_PREVIEW_LIMIT,
   archiveBytesFromSizeText,
   previewCategoryOf,
@@ -127,7 +126,11 @@ describe("attachment preview decisions", () => {
 
     await expect(
       readPreviewFile("成品包.7z", "https://cdn.test/pack", new AbortController().signal),
-    ).rejects.toThrow("压缩包超过 50MB，请下载后查看。");
+    ).rejects.toMatchObject({
+      name: "PreviewReadError",
+      message: previewRejectionMessage("archive-too-large", "成品包.7z"),
+      reason: "archive_too_large",
+    });
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
@@ -174,8 +177,28 @@ describe("attachment preview decisions", () => {
 
     await expect(
       readPreviewFile("设定集.pdf", "https://cdn.test/file", new AbortController().signal),
-    ).rejects.toBeInstanceOf(PreviewReadError);
+    ).rejects.toMatchObject({
+      name: "PreviewReadError",
+      reason: "network_error",
+    });
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  test("marks non-ok HTTP responses with http_error reason", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        status: 403,
+      })),
+    );
+
+    await expect(
+      readPreviewFile("设定集.pdf", "https://cdn.test/file", new AbortController().signal),
+    ).rejects.toMatchObject({
+      name: "PreviewReadError",
+      reason: "http_error",
+    });
   });
 });
 

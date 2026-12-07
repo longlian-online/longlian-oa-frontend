@@ -29,6 +29,7 @@ interface ImagePreviewRendererProps {
   file?: File;
   url?: string;
   onDownload?: () => void;
+  onRenderError?: () => void;
 }
 
 type FitPreset = "contain" | "width" | "actual" | "custom";
@@ -46,6 +47,7 @@ export default function ImagePreviewRenderer({
   file,
   url,
   onDownload,
+  onRenderError,
 }: ImagePreviewRendererProps): ReactElement {
   const viewportRef = useRef<HTMLDivElement>(null);
   const transformLayerRef = useRef<HTMLDivElement>(null);
@@ -302,7 +304,10 @@ export default function ImagePreviewRenderer({
             onLoad={(event) =>
               handleImageLoad(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)
             }
-            onError={() => setStatus("error")}
+            onError={() => {
+              setStatus("error");
+              onRenderError?.();
+            }}
           />
         </div>
       </div>

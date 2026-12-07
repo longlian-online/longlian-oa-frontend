@@ -302,6 +302,7 @@ export default function WorkshopSubmissionsPage() {
     if (!active) return;
     openAttachmentPreview({
       owner: previewOwner.current,
+      source: "workshop_submission",
       ...active,
       items,
       initialIndex,

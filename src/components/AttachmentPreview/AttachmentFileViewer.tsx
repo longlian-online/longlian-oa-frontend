@@ -1,5 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, type ReactElement } from "react";
-import FileViewer from "@file-viewer/react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactElement } from "react";
+import FileViewer, { type ViewerState } from "@file-viewer/react";
 
 import { createPreviewOptions } from "./viewerOptions";
 
@@ -9,6 +9,7 @@ interface AttachmentFileViewerProps {
   file?: File;
   url?: string;
   viewerTheme: "light" | "dark";
+  onRenderError?: () => void;
 }
 
 const LIGHT_HOST_TOKENS: ReadonlyArray<[string, string]> = [
@@ -53,9 +54,25 @@ export default function AttachmentFileViewer({
   file,
   url,
   viewerTheme,
+  onRenderError,
 }: AttachmentFileViewerProps): ReactElement {
   const hostRef = useRef<HTMLDivElement>(null);
   const options = useMemo(() => createPreviewOptions(viewerTheme), [viewerTheme]);
+  const reportedRef = useRef(false);
+
+  useEffect(() => {
+    reportedRef.current = false;
+  }, [sourceKey]);
+
+  const handleStateChange = useCallback(
+    (state: ViewerState): void => {
+      if (state.error && !reportedRef.current) {
+        reportedRef.current = true;
+        onRenderError?.();
+      }
+    },
+    [onRenderError],
+  );
 
   useLayoutEffect(() => {
     const el = hostRef.current;
@@ -75,6 +92,7 @@ export default function AttachmentFileViewer({
         url={file ? undefined : url}
         name={fileName}
         options={options}
+        onStateChange={handleStateChange}
       />
     </div>
   );

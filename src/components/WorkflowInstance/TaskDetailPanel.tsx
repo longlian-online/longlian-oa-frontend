@@ -449,6 +449,7 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
     if (!active) return;
     openAttachmentPreview({
       owner: previewOwner.current,
+      source: "workflow_task",
       ...active,
       items,
       initialIndex,

@@ -85,6 +85,7 @@ export default function ProjectAttachments({
     if (!active) return;
     openAttachmentPreview({
       owner: previewOwner.current,
+      source: "project_attachment",
       ...active,
       items: queueItems,
       initialIndex,

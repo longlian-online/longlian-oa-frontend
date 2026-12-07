@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useState, type ReactElement } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactElement } from "react";
+
+import type { PreviewFailReason } from "@/lib/analytics";
 
 import CsvPreviewRenderer from "./CsvPreviewRenderer";
 import ImagePreviewRenderer from "./ImagePreviewRenderer";
@@ -24,6 +26,8 @@ export interface NonArchivePreviewStageProps {
   url?: string;
   viewerTheme: "light" | "dark";
   onDownload?: () => void;
+  onLoadError?: (reason: PreviewFailReason) => void;
+  onRenderError?: () => void;
 }
 
 type BufferState =
@@ -48,12 +52,16 @@ export default function NonArchivePreviewStage({
   url,
   viewerTheme,
   onDownload,
+  onLoadError,
+  onRenderError,
 }: NonArchivePreviewStageProps): ReactElement {
   const category = previewCategoryOf(fileName);
   const [bufferState, setBufferState] = useState<BufferState>({
     phase: "loading",
     progress: null,
   });
+  const onLoadErrorRef = useRef(onLoadError);
+  onLoadErrorRef.current = onLoadError;
 
   useEffect(() => {
     if (!category || isDirectStreamCategory(category)) {
@@ -98,6 +106,7 @@ export default function NonArchivePreviewStage({
         setBufferState({ phase: "file", file: loadedFile });
       } catch (error) {
         if (!active || controller.signal.aborted || isAbortError(error)) return;
+        onLoadErrorRef.current?.(error instanceof PreviewReadError ? error.reason : "unknown");
         setBufferState({
           phase: "error",
           message:
@@ -130,6 +139,7 @@ export default function NonArchivePreviewStage({
         file={file}
         url={url}
         onDownload={onDownload}
+        onRenderError={onRenderError}
       />
     );
   }
@@ -144,6 +154,7 @@ export default function NonArchivePreviewStage({
         file={file}
         url={url}
         onDownload={onDownload}
+        onRenderError={onRenderError}
       />
     );
   }
@@ -172,6 +183,7 @@ export default function NonArchivePreviewStage({
           fileName={fileName}
           file={bufferState.file}
           viewerTheme={viewerTheme}
+          onRenderError={onRenderError}
         />
       </Suspense>
     );

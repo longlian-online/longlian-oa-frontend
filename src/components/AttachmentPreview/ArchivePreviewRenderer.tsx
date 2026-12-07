@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { PreviewFailReason } from "@/lib/analytics";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +22,7 @@ import NonArchivePreviewStage from "./NonArchivePreviewStage";
 import { PreviewLoadingState, PreviewMessageState } from "./PreviewStates";
 import {
   ARCHIVE_PREVIEW_LIMIT,
+  PreviewReadError,
   isZipFile,
   previewRejectionMessage,
   readPreviewFile,
@@ -41,6 +43,7 @@ interface ArchivePreviewRendererProps {
   url?: string;
   viewerTheme: "light" | "dark";
   onDownloadArchive?: () => void;
+  onLoadError?: (reason: PreviewFailReason) => void;
 }
 
 type ArchiveDirectoryState =
@@ -68,10 +71,13 @@ export default function ArchivePreviewRenderer({
   url,
   viewerTheme,
   onDownloadArchive,
+  onLoadError,
 }: ArchivePreviewRendererProps): ReactElement {
   const handleRef = useRef<OpenedArchiveHandle | null>(null);
   const fallbackFileRef = useRef<File | undefined>(undefined);
   const entryAbortRef = useRef<AbortController | null>(null);
+  const onLoadErrorRef = useRef(onLoadError);
+  onLoadErrorRef.current = onLoadError;
 
   const [dirState, setDirState] = useState<ArchiveDirectoryState>({
     phase: "loading",
@@ -144,6 +150,7 @@ export default function ArchivePreviewRenderer({
         });
       } catch (error) {
         if (!active || controller.signal.aborted || isAbortError(error)) return;
+        onLoadErrorRef.current?.(error instanceof PreviewReadError ? error.reason : "unknown");
         setDirState({
           phase: "error",
           message:
