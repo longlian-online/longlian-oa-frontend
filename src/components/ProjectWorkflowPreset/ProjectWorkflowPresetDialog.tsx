@@ -68,6 +68,7 @@ export default function ProjectWorkflowPresetDialog({
 
   const templates = templatesQuery.data ?? [];
   const baseTasks = baseTasksQuery.data ?? [];
+  const optionsLoading = templatesQuery.isLoading || baseTasksQuery.isLoading;
 
   const preservedForeignTemplate = useMemo(() => {
     if (!preset.defaultTaskTemplateId || !preset.defaultTaskTemplateName) return null;
@@ -79,46 +80,70 @@ export default function ProjectWorkflowPresetDialog({
     };
   }, [preset.defaultTaskTemplateId, preset.defaultTaskTemplateName, templates]);
 
+  const selectedTemplate = useMemo(
+    () => templates.find((item) => item.id === defaultTaskTemplateId),
+    [defaultTaskTemplateId, templates],
+  );
+
   const selectedTemplateName = useMemo(() => {
     if (!defaultTaskTemplateId) return "不指定";
     return (
-      templates.find((item) => item.id === defaultTaskTemplateId)?.name ??
+      selectedTemplate?.name ??
       (preservedForeignTemplate?.id === defaultTaskTemplateId
         ? preservedForeignTemplate.name
         : undefined)
     );
-  }, [defaultTaskTemplateId, preservedForeignTemplate, templates]);
+  }, [defaultTaskTemplateId, preservedForeignTemplate, selectedTemplate]);
 
-  const enabledBaseTasks = useMemo(() => {
-    const selectedTemplate = templates.find((item) => item.id === defaultTaskTemplateId);
-    const orderedNodes = [...(selectedTemplate?.nodes ?? [])].sort(
+  const allEnabledBaseTasks = useMemo(
+    () => baseTasks.filter((task) => task.status !== "DISABLED"),
+    [baseTasks],
+  );
+
+  const selectableBaseTasks = useMemo(() => {
+    if (!selectedTemplate) {
+      return allEnabledBaseTasks;
+    }
+    const enabledTaskMap = new Map(allEnabledBaseTasks.map((task) => [String(task.id), task]));
+    const orderedNodes = [...(selectedTemplate.nodes ?? [])].sort(
       (prev, next) => prev.sort - next.sort || (prev.parallelSort ?? 1) - (next.parallelSort ?? 1),
     );
-    const templateTaskOrder = new Map<string, number>();
-    orderedNodes.forEach((node) => {
+    const seenIds = new Set<string>();
+    const result: typeof allEnabledBaseTasks = [];
+    for (const node of orderedNodes) {
       const key = String(node.baseTaskId);
-      if (!templateTaskOrder.has(key)) {
-        templateTaskOrder.set(key, templateTaskOrder.size);
+      if (seenIds.has(key)) continue;
+      seenIds.add(key);
+      const task = enabledTaskMap.get(key);
+      if (task) {
+        result.push(task);
       }
-    });
-    return baseTasks
-      .filter((task) => task.status !== "DISABLED")
-      .sort((prev, next) => {
-        const prevRank = templateTaskOrder.get(String(prev.id)) ?? Number.MAX_SAFE_INTEGER;
-        const nextRank = templateTaskOrder.get(String(next.id)) ?? Number.MAX_SAFE_INTEGER;
-        return prevRank - nextRank;
-      });
-  }, [baseTasks, defaultTaskTemplateId, templates]);
+    }
+    return result;
+  }, [allEnabledBaseTasks, selectedTemplate]);
+
+  const selectableTaskIdSet = useMemo(
+    () => new Set(selectableBaseTasks.map((task) => task.id)),
+    [selectableBaseTasks],
+  );
+
+  const activeRows = useMemo(
+    () =>
+      optionsLoading
+        ? rows
+        : rows.filter((row) => !row.baseTaskId || selectableTaskIdSet.has(row.baseTaskId)),
+    [optionsLoading, rows, selectableTaskIdSet],
+  );
 
   const usedTaskIds = useMemo(
-    () => new Set(rows.map((row) => row.baseTaskId).filter(Boolean)),
-    [rows],
+    () => new Set(activeRows.map((row) => row.baseTaskId).filter(Boolean)),
+    [activeRows],
   );
 
   const canAddRow =
-    !baseTasksQuery.isLoading &&
-    enabledBaseTasks.length > 0 &&
-    rows.length < enabledBaseTasks.length;
+    !optionsLoading &&
+    selectableBaseTasks.length > 0 &&
+    activeRows.length < selectableBaseTasks.length;
 
   function handleClose(): void {
     if (!saveLock.current && !saveMutation.isPending) {
@@ -126,32 +151,48 @@ export default function ProjectWorkflowPresetDialog({
     }
   }
 
+  function handleChangeTemplate(value: string | null): void {
+    const nextId = !value || value === UNSET_TEMPLATE_VALUE ? "" : value;
+    setDefaultTaskTemplateId(nextId);
+    const nextTemplate = templates.find((item) => item.id === nextId);
+    if (nextTemplate) {
+      const allowedTaskIds = new Set(
+        (nextTemplate.nodes ?? []).map((node) => String(node.baseTaskId)),
+      );
+      const enabledIds = new Set(allEnabledBaseTasks.map((task) => String(task.id)));
+      setRows((current) =>
+        current.filter(
+          (row) =>
+            allowedTaskIds.has(String(row.baseTaskId)) && enabledIds.has(String(row.baseTaskId)),
+        ),
+      );
+    }
+  }
+
   function handleAddRow(): void {
-    const firstUnused = enabledBaseTasks.find((task) => !usedTaskIds.has(task.id));
+    const firstUnused = selectableBaseTasks.find((task) => !usedTaskIds.has(task.id));
     if (!firstUnused) return;
     const rowId = `preset-row-${nextRowSeq.current}`;
     nextRowSeq.current += 1;
-    setRows((current) => [...current, { rowId, baseTaskId: firstUnused.id, userId: "" }]);
+    setRows([...activeRows, { rowId, baseTaskId: firstUnused.id, userId: "" }]);
   }
 
   function handleUpdateRowTask(rowId: string, baseTaskId: string): void {
-    setRows((current) =>
-      current.map((row) => (row.rowId === rowId ? { ...row, baseTaskId } : row)),
-    );
+    setRows(activeRows.map((row) => (row.rowId === rowId ? { ...row, baseTaskId } : row)));
   }
 
   function handleUpdateRowMember(rowId: string, userId: string): void {
-    setRows((current) => current.map((row) => (row.rowId === rowId ? { ...row, userId } : row)));
+    setRows(activeRows.map((row) => (row.rowId === rowId ? { ...row, userId } : row)));
   }
 
   function handleRemoveRow(rowId: string): void {
-    setRows((current) => current.filter((row) => row.rowId !== rowId));
+    setRows(activeRows.filter((row) => row.rowId !== rowId));
   }
 
   async function handleSave(): Promise<void> {
     if (saveLock.current || saveMutation.isPending) return;
     const seen = new Set<string>();
-    for (const row of rows) {
+    for (const row of activeRows) {
       if (!row.baseTaskId || !row.userId) {
         $tip("请补全固定分工的任务与组员", "error");
         return;
@@ -167,7 +208,7 @@ export default function ProjectWorkflowPresetDialog({
     try {
       await saveMutation.mutateAsync({
         defaultTaskTemplateId: defaultTaskTemplateId || null,
-        assignees: rows.map((row) => ({
+        assignees: activeRows.map((row) => ({
           baseTaskId: row.baseTaskId,
           userId: row.userId,
         })),
@@ -180,8 +221,6 @@ export default function ProjectWorkflowPresetDialog({
       saveLock.current = false;
     }
   }
-
-  const optionsLoading = templatesQuery.isLoading || baseTasksQuery.isLoading;
 
   return (
     <Dialog open onOpenChange={(open) => !open && handleClose()}>
@@ -200,9 +239,7 @@ export default function ProjectWorkflowPresetDialog({
               <span id="preset-default-template-label">默认流程模板</span>
               <Select
                 value={defaultTaskTemplateId || UNSET_TEMPLATE_VALUE}
-                onValueChange={(value: string | null) =>
-                  setDefaultTaskTemplateId(!value || value === UNSET_TEMPLATE_VALUE ? "" : value)
-                }
+                onValueChange={handleChangeTemplate}
               >
                 <SelectTrigger
                   className="w-full"
@@ -243,14 +280,16 @@ export default function ProjectWorkflowPresetDialog({
                 </Button>
               </div>
 
-              {rows.length === 0 ? (
+              {activeRows.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border py-5 text-center text-xs text-muted-foreground">
-                  暂未添加固定组员
+                  {selectedTemplate && selectableBaseTasks.length === 0
+                    ? "所选流程模板暂无可用任务"
+                    : "暂未添加固定组员"}
                 </p>
               ) : (
                 <div className="flex max-h-64 flex-col gap-2 overflow-y-auto pr-0.5">
-                  {rows.map((row, index) => {
-                    const selectedTask = enabledBaseTasks.find(
+                  {activeRows.map((row, index) => {
+                    const selectedTask = selectableBaseTasks.find(
                       (task) => task.id === row.baseTaskId,
                     );
                     return (
@@ -271,7 +310,7 @@ export default function ProjectWorkflowPresetDialog({
                             <SelectValue placeholder="选择任务">{selectedTask?.name}</SelectValue>
                           </SelectTrigger>
                           <SelectContent alignItemWithTrigger={false}>
-                            {enabledBaseTasks.map((task) => {
+                            {selectableBaseTasks.map((task) => {
                               const disabled =
                                 task.id !== row.baseTaskId && usedTaskIds.has(task.id);
                               return (

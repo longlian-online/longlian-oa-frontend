@@ -58,7 +58,8 @@ beforeEach((): void => {
         templateUsable: parsed.defaultTaskTemplateId === "7",
         assignees: parsed.assignees.map((item) => ({
           baseTaskId: item.baseTaskId,
-          baseTaskName: item.baseTaskId === "1" ? "翻译" : "嵌字",
+          baseTaskName:
+            item.baseTaskId === "1" ? "翻译" : item.baseTaskId === "2" ? "嵌字" : "校对",
           baseTaskIcon: null,
           userId: item.userId,
           nickname: item.userId === "8" ? "小a" : "小b",
@@ -84,6 +85,7 @@ beforeEach((): void => {
         { id: "1", name: "翻译", status: "ENABLED" },
         { id: "2", name: "嵌字", status: "ENABLED" },
         { id: "3", name: "旧润色", status: "DISABLED" },
+        { id: "4", name: "校对", status: "ENABLED" },
       ]);
     }
     if (path === "/app/members") {
@@ -180,11 +182,12 @@ test("设置弹窗支持选择默认流程与添加固定组员，并跳过已�
     expect(document.querySelector('[aria-label="第 1 项原子任务"]')?.textContent).toContain("翻译"),
   );
 
-  // 打开任务下拉框，确认已停用的「旧润色」不在候选中
+  // 打开任务下拉框，确认仅展示所选模板内包含的启用任务（「翻译」「嵌字」），不包含模板外的「校对」与已停用的「旧润色」
   await act(async () =>
     document.querySelector<HTMLElement>('[aria-label="第 1 项原子任务"]')?.click(),
   );
   await waitFor(() => expect(document.body.textContent).toContain("嵌字"));
+  expect(document.body.textContent).not.toContain("校对");
   expect(document.body.textContent).not.toContain("旧润色");
   await act(async () => {
     [...document.querySelectorAll<HTMLElement>('[role="option"]')]
@@ -262,4 +265,60 @@ test("代管管理员仅修改固定分工时保留负责人的个人默认模�
       { baseTaskId: "2", userId: "9" },
     ],
   });
+});
+
+test("未指定模板时可选全部启用任务，切换到具体模板后自动剔除不在模板内的分工行", async (): Promise<void> => {
+  presetState = {
+    defaultTaskTemplateId: null,
+    defaultTaskTemplateName: null,
+    templateUsable: false,
+    assignees: [
+      {
+        baseTaskId: "1",
+        baseTaskName: "翻译",
+        baseTaskIcon: null,
+        userId: "8",
+        nickname: "小a",
+      },
+      {
+        baseTaskId: "4",
+        baseTaskName: "校对",
+        baseTaskIcon: null,
+        userId: "9",
+        nickname: "小b",
+      },
+    ],
+  };
+
+  await mount();
+  await waitFor(() => expect(container.textContent).toContain("校对"));
+
+  await act(async () => buttonByText("设置", container).click());
+  await waitFor(() =>
+    expect(document.querySelector('[aria-label="第 2 项原子任务"]')?.textContent).toContain("校对"),
+  );
+
+  // 选中仅包含「翻译」「嵌字」的默认模板后，「校对」分工行被自动移除，「翻译」保留
+  const tplTrigger = document.querySelector<HTMLElement>('[aria-label="默认流程模板"]');
+  if (!tplTrigger) throw new Error("缺少默认流程模板下拉框");
+  await act(async () => tplTrigger.click());
+  await waitFor(() => expect(document.body.textContent).toContain("漫画标准五步"));
+  await act(async () => {
+    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((item) =>
+      item.textContent?.includes("漫画标准五步"),
+    );
+    option?.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+  });
+  await act(async () => {
+    [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+      .find((item) => item.textContent?.includes("漫画标准五步"))
+      ?.click();
+  });
+
+  await waitFor(() => expect(document.querySelector('[aria-label="第 2 项原子任务"]')).toBeNull());
+  expect(document.querySelector('[aria-label="第 1 项原子任务"]')?.textContent).toContain("翻译");
+
+  // 再添加 1 项（「嵌字」）后，模板内全部 2 个任务已占满，「添加分工」按钮禁用
+  await act(async () => buttonByText("添加分工").click());
+  expect(buttonByText("添加分工").disabled).toBe(true);
 });
