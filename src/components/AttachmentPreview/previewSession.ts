@@ -1,3 +1,5 @@
+import type { AttachmentPreviewSource } from "@/lib/analytics";
+
 export interface AttachmentPreviewItem {
   key?: string;
   fileName: string;
@@ -9,6 +11,7 @@ export interface AttachmentPreviewItem {
 
 export interface AttachmentPreviewRequest extends AttachmentPreviewItem {
   owner: symbol;
+  source: AttachmentPreviewSource;
   items?: AttachmentPreviewItem[];
   initialIndex?: number;
 }

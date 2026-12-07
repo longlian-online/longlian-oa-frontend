@@ -24,6 +24,8 @@ export interface NonArchivePreviewStageProps {
   url?: string;
   viewerTheme: "light" | "dark";
   onDownload?: () => void;
+  onLoadError?: (error: unknown) => void;
+  onRenderError?: () => void;
 }
 
 type BufferState =
@@ -48,6 +50,8 @@ export default function NonArchivePreviewStage({
   url,
   viewerTheme,
   onDownload,
+  onLoadError,
+  onRenderError,
 }: NonArchivePreviewStageProps): ReactElement {
   const category = previewCategoryOf(fileName);
   const [bufferState, setBufferState] = useState<BufferState>({
@@ -98,6 +102,7 @@ export default function NonArchivePreviewStage({
         setBufferState({ phase: "file", file: loadedFile });
       } catch (error) {
         if (!active || controller.signal.aborted || isAbortError(error)) return;
+        onLoadError?.(error);
         setBufferState({
           phase: "error",
           message:
@@ -172,6 +177,7 @@ export default function NonArchivePreviewStage({
           fileName={fileName}
           file={bufferState.file}
           viewerTheme={viewerTheme}
+          onRenderError={onRenderError}
         />
       </Suspense>
     );

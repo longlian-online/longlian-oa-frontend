@@ -149,10 +149,19 @@ export function previewRejectionMessage(reason: PreviewRejection, fileName?: str
   return "这个类型不能在页面内预览，请下载后查看。";
 }
 
+export type PreviewReadErrorReason =
+  | "resolve_url_failed"
+  | "network_error"
+  | "http_error"
+  | "archive_too_large";
+
 export class PreviewReadError extends Error {
-  constructor(message: string) {
+  readonly reason: PreviewReadErrorReason;
+
+  constructor(message: string, reason: PreviewReadErrorReason = "network_error") {
     super(message);
     this.name = "PreviewReadError";
+    this.reason = reason;
   }
 }
 
@@ -173,9 +182,9 @@ export async function readPreviewBytes(
     response = await fetch(url, { signal });
   } catch (error) {
     if (signal.aborted) throw error;
-    throw new PreviewReadError("无法读取文件，请稍后重试。");
+    throw new PreviewReadError("无法读取文件，请稍后重试。", "network_error");
   }
-  if (!response.ok) throw new PreviewReadError("无法读取文件，请稍后重试。");
+  if (!response.ok) throw new PreviewReadError("无法读取文件，请稍后重试。", "http_error");
 
   const maxBytes =
     options?.maxBytes ?? (isArchiveFile(fileName) ? ARCHIVE_PREVIEW_LIMIT : undefined);
@@ -188,7 +197,7 @@ export async function readPreviewBytes(
 
   if (maxBytes !== undefined && totalBytes !== undefined && totalBytes > maxBytes) {
     await response.body?.cancel();
-    throw new PreviewReadError(tooLargeMessage);
+    throw new PreviewReadError(tooLargeMessage, "archive_too_large");
   }
 
   const contentType =
@@ -198,7 +207,7 @@ export async function readPreviewBytes(
   if (!reader) {
     const blob = await response.blob();
     if (maxBytes !== undefined && blob.size > maxBytes) {
-      throw new PreviewReadError(tooLargeMessage);
+      throw new PreviewReadError(tooLargeMessage, "archive_too_large");
     }
     options?.onProgress?.({ loadedBytes: blob.size, totalBytes: totalBytes ?? blob.size });
     const buffer = await blob.arrayBuffer();
@@ -220,14 +229,14 @@ export async function readPreviewBytes(
       loadedBytes += value.byteLength;
       if (maxBytes !== undefined && loadedBytes > maxBytes) {
         await reader.cancel();
-        throw new PreviewReadError(tooLargeMessage);
+        throw new PreviewReadError(tooLargeMessage, "archive_too_large");
       }
       chunks.push(value);
       options?.onProgress?.({ loadedBytes, totalBytes });
     }
   } catch (error) {
     if (signal.aborted || error instanceof PreviewReadError) throw error;
-    throw new PreviewReadError("无法读取文件，请稍后重试。");
+    throw new PreviewReadError("无法读取文件，请稍后重试。", "network_error");
   }
 
   const merged = new Uint8Array(loadedBytes);

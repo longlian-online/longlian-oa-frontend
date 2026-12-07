@@ -511,6 +511,7 @@ function OrganizationFilesContent(): ReactElement {
     if (!active) return;
     openAttachmentPreview({
       owner: previewOwner.current,
+      source: "org_files",
       ...active,
       items,
       initialIndex,

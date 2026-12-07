@@ -17,6 +17,18 @@ test("按站点标识注入 Umami 脚本", () => {
   );
 });
 
+test("配置域名白名单时注入 data-domains", () => {
+  expect(injectUmamiScript(HTML, WEBSITE_ID, " App.Longlian.Online , , oa.longlian.online ")).toBe(
+    `<head>\n    <title>白箱</title>\n    <script defer src="https://umami.longlian.online/script.js" data-website-id="${WEBSITE_ID}" data-domains="app.longlian.online,oa.longlian.online"></script>\n  </head>\n`,
+  );
+});
+
+test("拒绝非法域名配置", () => {
+  expect(() => umamiTrackingScript(WEBSITE_ID, 'oa.longlian.online" onclick="alert(1)')).toThrow(
+    "VITE_UMAMI_DOMAINS 包含非法域名",
+  );
+});
+
 test("拒绝无法安全写入 HTML 的站点标识", () => {
   expect(() => umamiTrackingScript(`${WEBSITE_ID}"></script>`)).toThrow(
     "VITE_UMAMI_WEBSITE_ID 不是合法的站点标识",
