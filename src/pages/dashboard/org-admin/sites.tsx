@@ -1,8 +1,13 @@
 import {
+  useCallback,
+  useEffect,
   useMemo,
+  useRef,
   useState,
+  type ChangeEvent,
   type ComponentProps,
   type ComponentType,
+  type DragEvent,
   type ReactElement,
 } from "react";
 import type { LucideIcon } from "lucide-react";
@@ -12,11 +17,14 @@ import {
   Edit3,
   ExternalLink,
   Globe,
+  ImagePlus,
   Loader2,
   Pin,
   Plus,
   Search,
   Trash2,
+  Upload,
+  X,
   XCircle,
 } from "lucide-react";
 import { Navigate } from "react-router";
@@ -26,6 +34,7 @@ import {
   createOrganizationSite,
   deleteOrganizationSite,
   updateOrganizationSite,
+  updateOrganizationSiteSettings,
 } from "@/api/organizationAdmin";
 import CenteredLoading from "@/components/CenteredLoading";
 import EmptyState from "@/components/EmptyState";
@@ -34,6 +43,8 @@ import { firstAccessibleOrgAdminPath } from "@/components/layout/AppSidebar";
 import ListPageLayout from "@/components/ListPageLayout";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import PaginationBar from "@/components/PaginationBar";
+import RemoteImage from "@/components/RemoteImage";
+import SiteIcon from "@/components/SiteIcon";
 import SiteLucideIcon from "@/components/SiteLucideIcon";
 import { $tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
@@ -61,17 +72,26 @@ import { useConfirm } from "@/hooks/useConfirm";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useListQueryState, useListSearchDraft } from "@/hooks/useListQueryState";
 import { usePageQuery } from "@/hooks/usePageQuery";
+import { useUploadFile } from "@/hooks/useUploadFile";
+import {
+  SITE_ICON_MAX_BYTES,
+  STATIC_IMAGE_ACCEPT,
+  STATIC_IMAGE_ACCEPT_ATTR,
+} from "@/lib/imageCrop";
 import { readInt32 } from "@/lib/int32";
 import { loadLucideIconCatalog } from "@/lib/lucideIconCatalog";
 import { hasOrgSiteManageAccess } from "@/lib/organizationRole";
+import { getCurrentOrgId } from "@/lib/session";
 import { formatSiteHost, isSafeHttpUrl } from "@/lib/siteListView";
 import { cn } from "@/lib/utils";
 import {
   ORGANIZATION_ADMIN_PAGE_SIZE as PAGE_SIZE,
   organizationAdminSitesQuery,
   organizationSiteGroupsQuery,
+  organizationSiteSettingsQuery,
 } from "@/queries/organizationAdmin";
 
+import type { UploadedFileInfo } from "@/types/file";
 import type {
   OrganizationResourceStatus,
   OrganizationSiteAdminVO,
@@ -79,8 +99,25 @@ import type {
 } from "@/types/organizationAdmin";
 
 type LucideIconEntry = [string, LucideIcon];
+type SiteIconMode = "lucide" | "upload";
 
 const VALID_ICON_NAME_PATTERN = /^[A-Z][A-Za-z0-9]*$/;
+
+function normalizeIconUploadFile(file: File): File {
+  if (/\.(jpe?g|png|webp|avif)$/i.test(file.name)) {
+    return file;
+  }
+  const mime = file.type.toLowerCase();
+  const ext =
+    mime === "image/webp"
+      ? "webp"
+      : mime === "image/jpeg" || mime === "image/jpg"
+        ? "jpg"
+        : mime === "image/avif"
+          ? "avif"
+          : "png";
+  return new File([file], `site-icon.${ext}`, { type: file.type || `image/${ext}` });
+}
 
 const ClearableKeywordSearch: ComponentType<
   ComponentProps<typeof KeywordSearch> & { onClear?: () => void }
@@ -90,7 +127,9 @@ interface SiteFormState {
   name: string;
   url: string;
   groupName: string;
+  iconMode: SiteIconMode;
   icon: string;
+  iconFile: UploadedFileInfo | null;
   description: string;
   resident: boolean;
   priority: string;
@@ -100,7 +139,9 @@ const EMPTY_FORM: SiteFormState = {
   name: "",
   url: "",
   groupName: "",
+  iconMode: "lucide",
   icon: "",
+  iconFile: null,
   description: "",
   resident: false,
   priority: "0",
@@ -121,6 +162,9 @@ function OrganizationSitesAdminContent(): ReactElement | null {
   const [iconKeyword, setIconKeyword] = useState("");
   const [iconEntries, setIconEntries] = useState<LucideIconEntry[]>([]);
   const [loadingIcons, setLoadingIcons] = useState(false);
+  const [isDraggingIcon, setIsDraggingIcon] = useState(false);
+  const iconInputRef = useRef<HTMLInputElement | null>(null);
+  const { uploading: uploadingIcon, uploadFile } = useUploadFile();
 
   const hasAccess = hasOrgSiteManageAccess(role, permissions);
 
@@ -131,6 +175,10 @@ function OrganizationSitesAdminContent(): ReactElement | null {
   const groupsQuery = useApiQuery({
     ...organizationSiteGroupsQuery(),
     enabled: !userLoading && hasAccess && dialogOpen,
+  });
+  const settingsQuery = useApiQuery({
+    ...organizationSiteSettingsQuery(),
+    enabled: !userLoading && hasAccess,
   });
 
   const createMutation = useApiMutation<void, [OrganizationSiteSaveDTO]>({
@@ -149,11 +197,55 @@ function OrganizationSitesAdminContent(): ReactElement | null {
     mutationFn: (args) => deleteOrganizationSite(...args),
     invalidate: [["sites"], ["siteGroups"]],
   });
+  const settingsMutation = useApiMutation<void, [boolean]>({
+    mutationFn: ([enabled]) => updateOrganizationSiteSettings({ enabled }),
+    invalidate: [["siteSettings"], ["organizations"], ["sites"]],
+  });
 
   const filteredIcons = useMemo(() => {
     const query = iconKeyword.trim().toLowerCase();
     return query ? iconEntries.filter(([name]) => name.toLowerCase().includes(query)) : iconEntries;
   }, [iconEntries, iconKeyword]);
+
+  const handleIconFileUpload = useCallback(
+    async (rawFile: File): Promise<void> => {
+      try {
+        const uploaded = await uploadFile(normalizeIconUploadFile(rawFile), {
+          bizType: "site_icon",
+          bizId: editingSite?.id ?? getCurrentOrgId() ?? "organization",
+          accept: [...STATIC_IMAGE_ACCEPT],
+          maxSize: SITE_ICON_MAX_BYTES,
+        });
+        setForm((current) => ({ ...current, iconMode: "upload", iconFile: uploaded }));
+      } catch {
+        /* 取消裁剪或上传失败提示已由 useUploadFile 统一处理。 */
+      }
+    },
+    [editingSite?.id, uploadFile],
+  );
+
+  useEffect(() => {
+    if (!dialogOpen || form.iconMode !== "upload") return;
+    function handleWindowPaste(event: ClipboardEvent): void {
+      if (uploadingIcon) return;
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const pastedFile = item.getAsFile();
+          if (pastedFile) {
+            event.preventDefault();
+            void handleIconFileUpload(pastedFile);
+            return;
+          }
+        }
+      }
+    }
+    window.addEventListener("paste", handleWindowPaste);
+    return () => {
+      window.removeEventListener("paste", handleWindowPaste);
+    };
+  }, [dialogOpen, form.iconMode, handleIconFileUpload, uploadingIcon]);
 
   if (userLoading) return null;
 
@@ -170,6 +262,16 @@ function OrganizationSitesAdminContent(): ReactElement | null {
   const total = listQuery.data?.total ?? 0;
   const loading = listQuery.isLoading;
   const groupSuggestions = groupsQuery.data ?? [];
+  const siteNavigationEnabled = settingsQuery.data?.enabled ?? true;
+
+  async function handleToggleSiteNavigation(nextEnabled: boolean): Promise<void> {
+    try {
+      await settingsMutation.mutateAsync([nextEnabled]);
+      $tip(nextEnabled ? "已开启广场站点导航" : "已关闭广场站点导航", "success");
+    } catch {
+      /* QueryClient 统一提示最终接口错误。 */
+    }
+  }
 
   const savingForm = createMutation.isPending || updateMutation.isPending;
   const mutatingId =
@@ -212,12 +314,23 @@ function OrganizationSitesAdminContent(): ReactElement | null {
   }
 
   function openEditDialog(site: OrganizationSiteAdminVO): void {
+    const hasCustomIcon = Boolean(site.iconFileId || site.iconUrl);
     setEditingSite(site);
     setForm({
       name: site.name,
       url: site.url,
       groupName: site.groupName ?? "",
-      icon: site.icon ?? "",
+      iconMode: hasCustomIcon ? "upload" : "lucide",
+      icon: hasCustomIcon ? "" : (site.icon ?? ""),
+      iconFile: hasCustomIcon
+        ? {
+            fileId: site.iconFileId ?? "",
+            fileName: site.name,
+            fileSize: 0,
+            fileMime: "image/*",
+            previewUrl: site.iconUrl ?? undefined,
+          }
+        : null,
       description: site.description ?? "",
       resident: Boolean(site.resident),
       priority: String(site.priority ?? 0),
@@ -225,6 +338,34 @@ function OrganizationSitesAdminContent(): ReactElement | null {
     setIconPickerOpen(false);
     setIconKeyword("");
     setDialogOpen(true);
+  }
+
+  async function handleIconInputChange(event: ChangeEvent<HTMLInputElement>): Promise<void> {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    await handleIconFileUpload(file);
+  }
+
+  function handleIconDragOver(event: DragEvent<HTMLDivElement>): void {
+    event.preventDefault();
+    if (!uploadingIcon) {
+      setIsDraggingIcon(true);
+    }
+  }
+
+  function handleIconDragLeave(event: DragEvent<HTMLDivElement>): void {
+    event.preventDefault();
+    setIsDraggingIcon(false);
+  }
+
+  async function handleIconDrop(event: DragEvent<HTMLDivElement>): Promise<void> {
+    event.preventDefault();
+    setIsDraggingIcon(false);
+    if (uploadingIcon) return;
+    const file = event.dataTransfer.files?.[0];
+    if (!file) return;
+    await handleIconFileUpload(file);
   }
 
   async function handleSave(): Promise<void> {
@@ -242,11 +383,17 @@ function OrganizationSitesAdminContent(): ReactElement | null {
       $tip("跳转地址必须以 http:// 或 https:// 开头", "error");
       return;
     }
-    const normalizedIcon = form.icon.trim();
-    if (normalizedIcon && !VALID_ICON_NAME_PATTERN.test(normalizedIcon)) {
+    const normalizedIcon = form.iconMode === "lucide" ? form.icon.trim() : "";
+    if (
+      form.iconMode === "lucide" &&
+      normalizedIcon &&
+      !VALID_ICON_NAME_PATTERN.test(normalizedIcon)
+    ) {
       $tip("图标名称必须为合法的 Lucide 组件名（如 Languages、Globe）", "error");
       return;
     }
+    const normalizedIconFileId =
+      form.iconMode === "upload" ? form.iconFile?.fileId.trim() || undefined : undefined;
     const normalizedPriority = readInt32(form.priority);
     if (normalizedPriority === null) {
       $tip("排序权重必须为 32 位整数", "error");
@@ -258,6 +405,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
       url: normalizedUrl,
       groupName: form.groupName.trim() || undefined,
       icon: normalizedIcon || undefined,
+      iconFileId: normalizedIconFileId,
       description: form.description.trim() || undefined,
       resident: form.resident,
       priority: normalizedPriority,
@@ -286,7 +434,8 @@ function OrganizationSitesAdminContent(): ReactElement | null {
           name: site.name,
           url: site.url,
           groupName: site.groupName ?? undefined,
-          icon: site.icon ?? undefined,
+          icon: site.iconFileId ? undefined : (site.icon ?? undefined),
+          iconFileId: site.iconFileId ?? undefined,
           description: site.description ?? undefined,
           resident: nextResident,
           priority: site.priority,
@@ -331,7 +480,18 @@ function OrganizationSitesAdminContent(): ReactElement | null {
   return (
     <ListPageLayout className="gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">站点导航</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">站点导航</h1>
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground">
+            <Switch
+              checked={siteNavigationEnabled}
+              disabled={settingsQuery.isLoading || settingsMutation.isPending}
+              aria-label="在广场显示站点导航"
+              onCheckedChange={(checked) => void handleToggleSiteNavigation(checked)}
+            />
+            <span>在广场显示</span>
+          </label>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <ClearableKeywordSearch
             value={searchText}
@@ -396,13 +556,12 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                     >
                       <TableCell className="max-w-xs py-3.5 pl-5">
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-                            <SiteLucideIcon
-                              iconName={site.icon}
-                              aria-hidden="true"
-                              className="size-4"
-                            />
-                          </div>
+                          <SiteIcon
+                            iconName={site.icon}
+                            iconUrl={site.iconUrl}
+                            alt={site.name}
+                            variant="admin"
+                          />
                           <div className="min-w-0">
                             <div className="truncate text-sm font-medium text-foreground">
                               {site.name}
@@ -529,7 +688,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
       <Dialog
         open={dialogOpen}
         onOpenChange={(open) => {
-          if (!savingForm) setDialogOpen(open);
+          if (!savingForm && !uploadingIcon) setDialogOpen(open);
         }}
       >
         <DialogContent className="sm:max-w-lg">
@@ -583,105 +742,221 @@ function OrganizationSitesAdminContent(): ReactElement | null {
             </label>
 
             <div className="flex flex-col gap-2">
-              <span className="text-sm font-medium text-foreground">站点图标</span>
-              <div className="flex gap-2">
-                <Input
-                  aria-label="图标组件名"
-                  value={form.icon}
-                  maxLength={64}
-                  onChange={(event) => setForm({ ...form, icon: event.target.value })}
-                />
-                <a
-                  href="https://lucide.dev/icons"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-3 text-sm text-muted-foreground transition-colors hover:border-primary/45 hover:text-foreground"
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium text-foreground">站点图标</span>
+                <div
+                  role="group"
+                  aria-label="图标来源"
+                  className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs"
                 >
-                  图标库
-                  <ExternalLink className="size-3.5" />
-                </a>
+                  <button
+                    type="button"
+                    aria-pressed={form.iconMode === "lucide"}
+                    onClick={() => setForm({ ...form, iconMode: "lucide" })}
+                    className={cn(
+                      "cursor-pointer rounded-md px-2.5 py-1 transition-colors",
+                      form.iconMode === "lucide"
+                        ? "bg-background font-medium text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    内置图标
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={form.iconMode === "upload"}
+                    onClick={() => {
+                      setIconPickerOpen(false);
+                      setForm({ ...form, iconMode: "upload" });
+                    }}
+                    className={cn(
+                      "cursor-pointer rounded-md px-2.5 py-1 transition-colors",
+                      form.iconMode === "upload"
+                        ? "bg-background font-medium text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    上传图片
+                  </button>
+                </div>
               </div>
 
-              <div className="relative">
-                <button
-                  type="button"
-                  aria-expanded={iconPickerOpen}
-                  aria-haspopup="listbox"
-                  className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 text-sm transition-colors hover:border-primary/45"
-                  onClick={() => void handleIconPickerToggle()}
-                >
-                  <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
-                    <SiteLucideIcon iconName={form.icon} className="size-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-left text-foreground">
-                    {form.icon.trim() || "选择图标"}
-                  </span>
-                  <ChevronDown
-                    className={cn(
-                      "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop",
-                      iconPickerOpen && "rotate-180",
-                    )}
-                  />
-                </button>
+              {form.iconMode === "lucide" ? (
+                <>
+                  <div className="flex gap-2">
+                    <Input
+                      aria-label="图标组件名"
+                      value={form.icon}
+                      maxLength={64}
+                      onChange={(event) => setForm({ ...form, icon: event.target.value })}
+                    />
+                    <a
+                      href="https://lucide.dev/icons"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-3 text-sm text-muted-foreground transition-colors hover:border-primary/45 hover:text-foreground"
+                    >
+                      图标库
+                      <ExternalLink className="size-3.5" />
+                    </a>
+                  </div>
 
-                {iconPickerOpen && (
-                  <div className="motion-panel-enter absolute inset-x-0 z-50 mt-2 origin-top rounded-xl border border-border bg-popover p-3 shadow-[0_8px_24px_rgb(0_0_0/0.08)] dark:shadow-none">
-                    <div className="relative">
-                      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                      <Input
-                        aria-label="搜索图标"
-                        autoFocus
-                        value={iconKeyword}
-                        placeholder="搜索图标..."
-                        className="h-9 pl-9"
-                        onChange={(event) => setIconKeyword(event.target.value)}
+                  <div className="relative">
+                    <button
+                      type="button"
+                      aria-expanded={iconPickerOpen}
+                      aria-haspopup="listbox"
+                      className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 text-sm transition-colors hover:border-primary/45"
+                      onClick={() => void handleIconPickerToggle()}
+                    >
+                      <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
+                        <SiteLucideIcon
+                          iconName={form.icon}
+                          className="size-4"
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-left text-foreground">
+                        {form.icon.trim() || "选择图标"}
+                      </span>
+                      <ChevronDown
+                        className={cn(
+                          "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop",
+                          iconPickerOpen && "rotate-180",
+                        )}
+                      />
+                    </button>
+
+                    {iconPickerOpen && (
+                      <div className="motion-panel-enter absolute inset-x-0 z-50 mt-2 origin-top rounded-xl border border-border bg-popover p-3 shadow-[0_8px_24px_rgb(0_0_0/0.08)] dark:shadow-none">
+                        <div className="relative">
+                          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                          <Input
+                            aria-label="搜索图标"
+                            autoFocus
+                            value={iconKeyword}
+                            placeholder="搜索图标..."
+                            className="h-9 pl-9"
+                            onChange={(event) => setIconKeyword(event.target.value)}
+                          />
+                        </div>
+                        <div
+                          role="listbox"
+                          aria-label="图标列表"
+                          className="mt-2.5 grid max-h-48 grid-cols-5 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-6"
+                        >
+                          {loadingIcons ? (
+                            <div className="col-span-full flex items-center justify-center py-6 text-xs text-muted-foreground">
+                              <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                              正在加载图标...
+                            </div>
+                          ) : filteredIcons.length === 0 ? (
+                            <div className="col-span-full py-6 text-center text-xs text-muted-foreground">
+                              没有匹配的图标
+                            </div>
+                          ) : (
+                            filteredIcons.slice(0, 120).map(([iconName, IconComponent]) => {
+                              const selected = form.icon.trim() === iconName;
+                              return (
+                                <button
+                                  key={iconName}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={selected}
+                                  title={iconName}
+                                  onClick={() => {
+                                    setForm({ ...form, icon: iconName });
+                                    setIconPickerOpen(false);
+                                  }}
+                                  className={cn(
+                                    "flex cursor-pointer flex-col items-center gap-1 rounded-lg border p-2 text-center transition-colors",
+                                    selected
+                                      ? "border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground"
+                                      : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+                                  )}
+                                >
+                                  <IconComponent className="size-4 shrink-0" aria-hidden="true" />
+                                  <span className="w-full truncate text-[11px]">{iconName}</span>
+                                </button>
+                              );
+                            })
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div
+                  onDragOver={handleIconDragOver}
+                  onDragLeave={handleIconDragLeave}
+                  onDrop={(event) => void handleIconDrop(event)}
+                  className={cn(
+                    "flex items-center gap-3.5 rounded-xl border border-dashed p-3 transition-colors",
+                    isDraggingIcon
+                      ? "border-primary bg-accent-soft/40"
+                      : "border-border bg-muted/25",
+                  )}
+                >
+                  <input
+                    ref={iconInputRef}
+                    type="file"
+                    aria-label="选择站点图标图片"
+                    className="hidden"
+                    accept={STATIC_IMAGE_ACCEPT_ATTR}
+                    onChange={(event) => void handleIconInputChange(event)}
+                  />
+                  {form.iconFile?.previewUrl ? (
+                    <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/75 bg-white p-1.5 dark:border-border/80 dark:bg-zinc-100">
+                      <RemoteImage
+                        src={form.iconFile.previewUrl}
+                        alt={form.name || "站点图标"}
+                        fit="contain"
+                        className="size-full bg-transparent"
+                        imgClassName="size-full rounded-[4px]"
                       />
                     </div>
-                    <div
-                      role="listbox"
-                      aria-label="图标列表"
-                      className="mt-2.5 grid max-h-48 grid-cols-5 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-6"
-                    >
-                      {loadingIcons ? (
-                        <div className="col-span-full flex items-center justify-center py-6 text-xs text-muted-foreground">
-                          <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                          正在加载图标...
-                        </div>
-                      ) : filteredIcons.length === 0 ? (
-                        <div className="col-span-full py-6 text-center text-xs text-muted-foreground">
-                          没有匹配的图标
-                        </div>
-                      ) : (
-                        filteredIcons.slice(0, 120).map(([iconName, IconComponent]) => {
-                          const selected = form.icon.trim() === iconName;
-                          return (
-                            <button
-                              key={iconName}
-                              type="button"
-                              role="option"
-                              aria-selected={selected}
-                              title={iconName}
-                              onClick={() => {
-                                setForm({ ...form, icon: iconName });
-                                setIconPickerOpen(false);
-                              }}
-                              className={cn(
-                                "flex cursor-pointer flex-col items-center gap-1 rounded-lg border p-2 text-center transition-colors",
-                                selected
-                                  ? "border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground"
-                                  : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
-                              )}
-                            >
-                              <IconComponent className="size-4 shrink-0" aria-hidden="true" />
-                              <span className="w-full truncate text-[11px]">{iconName}</span>
-                            </button>
-                          );
-                        })
+                  ) : (
+                    <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-dashed border-border bg-background text-muted-foreground">
+                      <ImagePlus className="size-5" aria-hidden="true" />
+                    </div>
+                  )}
+
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={uploadingIcon}
+                        onClick={() => iconInputRef.current?.click()}
+                      >
+                        {uploadingIcon ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="size-3.5" />
+                        )}
+                        <span>{form.iconFile ? "更换图片" : "选择图片"}</span>
+                      </Button>
+                      {form.iconFile && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={uploadingIcon}
+                          onClick={() => setForm({ ...form, iconFile: null })}
+                        >
+                          <X className="size-3.5" />
+                          <span>移除</span>
+                        </Button>
                       )}
                     </div>
+                    <p className="text-xs text-muted-foreground">
+                      PNG / JPG / WebP / AVIF，最大 2MB，支持粘贴或拖拽
+                    </p>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
@@ -723,12 +998,16 @@ function OrganizationSitesAdminContent(): ReactElement | null {
             <Button
               type="button"
               variant="outline"
-              disabled={savingForm}
+              disabled={savingForm || uploadingIcon}
               onClick={() => setDialogOpen(false)}
             >
               取消
             </Button>
-            <Button type="button" disabled={savingForm} onClick={() => void handleSave()}>
+            <Button
+              type="button"
+              disabled={savingForm || uploadingIcon}
+              onClick={() => void handleSave()}
+            >
               {savingForm ? <Loader2 className="size-4 animate-spin" /> : null}
               保存
             </Button>

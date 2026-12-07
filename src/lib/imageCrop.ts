@@ -3,13 +3,14 @@ import type { Area } from "react-easy-crop";
 import type { UploadBizType } from "@/types/file";
 
 export const PROJECT_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+export const SITE_ICON_MAX_BYTES = 2 * 1024 * 1024;
 export const WEBP_QUALITY = 0.85;
 export const FALLBACK_JPEG_QUALITY = 0.85;
 
 export const STATIC_IMAGE_ACCEPT = ["jpg", "jpeg", "png", "webp", "avif"] as const;
 export const STATIC_IMAGE_ACCEPT_ATTR = ".jpg,.jpeg,.png,.webp,.avif";
 
-export type ImageOptimizeBizType = "avatar" | "thumbnail" | "cover";
+export type ImageOptimizeBizType = "avatar" | "thumbnail" | "cover" | "site_icon";
 
 export interface ImageResizeLimit {
   maxEdge: number;
@@ -26,10 +27,16 @@ export const IMAGE_RESIZE_LIMITS: Record<ImageOptimizeBizType, ImageResizeLimit>
   avatar: { maxEdge: 512 },
   thumbnail: { maxEdge: 600 },
   cover: { maxWidth: 1200, maxEdge: 1600 },
+  site_icon: { maxEdge: 256 },
 };
 
 export function isOptimizableImageBizType(bizType: UploadBizType): bizType is ImageOptimizeBizType {
-  return bizType === "avatar" || bizType === "thumbnail" || bizType === "cover";
+  return (
+    bizType === "avatar" ||
+    bizType === "thumbnail" ||
+    bizType === "cover" ||
+    bizType === "site_icon"
+  );
 }
 
 interface CropOutput {

@@ -44,6 +44,8 @@ import type {
   OrganizationSiteAdminVO,
   OrganizationSiteListDTO,
   OrganizationSiteSaveDTO,
+  OrganizationSiteSettingsDTO,
+  OrganizationSiteSettingsVO,
   OrgMemberAssignRolesDTO,
   OrgPermissionVO,
   OrgRoleBriefVO,
@@ -493,6 +495,19 @@ export async function getOrganizationAdminSites(
 
 export async function getOrganizationSiteGroups(): Promise<string[]> {
   return orgAdminRequest("/orgadmin/sites/groups");
+}
+
+export async function getOrganizationSiteSettings(): Promise<OrganizationSiteSettingsVO> {
+  return orgAdminRequest("/orgadmin/sites/settings");
+}
+
+export async function updateOrganizationSiteSettings(
+  dto: OrganizationSiteSettingsDTO,
+): Promise<void> {
+  return orgAdminRequest("/orgadmin/sites/settings", {
+    method: "PUT",
+    body: JSON.stringify(dto),
+  });
 }
 
 export async function createOrganizationSite(dto: OrganizationSiteSaveDTO): Promise<void> {

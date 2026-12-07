@@ -12,6 +12,7 @@ const { currentState } = vi.hoisted(() => ({
   currentState: {
     role: "ORG_USER" as string | null,
     pathname: "/dashboard/planning",
+    siteNavigationEnabled: true,
   },
 }));
 
@@ -19,6 +20,7 @@ vi.mock("@/hooks/useCurrentUser", () => ({
   useCurrentUser: () => ({
     user: { id: "1", username: "member", nickname: "组员", email: null },
     role: currentState.role,
+    siteNavigationEnabled: currentState.siteNavigationEnabled,
     isLoading: false,
     isAuthenticated: true,
     error: null,
@@ -38,6 +40,7 @@ beforeEach((): void => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   currentState.role = "ORG_USER";
   currentState.pathname = "/dashboard/planning";
+  currentState.siteNavigationEnabled = true;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   container = document.createElement("div");
   document.body.append(container);
@@ -117,4 +120,28 @@ test("任务大厅路由下高亮广场底部 Tab 与任务大厅子导航，工
       .querySelector("nav[aria-label='底部主导航'] a[aria-current='page']")
       ?.textContent?.trim(),
   ).toBe("工坊");
+});
+
+test("站点导航在广场子导航中居首位，关闭开关后隐藏且广场入口回退至企划", async (): Promise<void> => {
+  currentState.pathname = "/dashboard/sites";
+  currentState.siteNavigationEnabled = true;
+  await mount();
+  const enabledSubLabels = Array.from(container.querySelectorAll("nav[aria-label='子导航'] a")).map(
+    (link) => link.textContent?.trim(),
+  );
+  expect(enabledSubLabels).toEqual(["站点导航", "企划", "任务大厅"]);
+  expect(container.querySelector("nav[aria-label='底部主导航'] a")?.getAttribute("href")).toBe(
+    "/dashboard/sites",
+  );
+
+  currentState.pathname = "/dashboard/planning";
+  currentState.siteNavigationEnabled = false;
+  await mount();
+  const disabledSubLabels = Array.from(
+    container.querySelectorAll("nav[aria-label='子导航'] a"),
+  ).map((link) => link.textContent?.trim());
+  expect(disabledSubLabels).toEqual(["企划", "任务大厅"]);
+  expect(container.querySelector("nav[aria-label='底部主导航'] a")?.getAttribute("href")).toBe(
+    "/dashboard/planning",
+  );
 });

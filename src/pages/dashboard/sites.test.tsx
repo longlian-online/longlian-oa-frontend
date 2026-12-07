@@ -16,6 +16,7 @@ const { tip, mockUser } = vi.hoisted(() => ({
   mockUser: {
     role: "ORG_USER" as string | null,
     permissions: [] as string[],
+    siteNavigationEnabled: true,
   },
 }));
 
@@ -25,6 +26,7 @@ vi.mock("@/hooks/useCurrentUser", () => ({
     user: { id: "1", username: "member", nickname: "成员", email: null },
     role: mockUser.role,
     permissions: mockUser.permissions,
+    siteNavigationEnabled: mockUser.siteNavigationEnabled,
     isLoading: false,
     isAuthenticated: true,
     error: null,
@@ -58,7 +60,9 @@ const SITES_FIXTURE: OrganizationSiteVO[] = [
     name: "MangaDex 主页",
     url: "https://mangadex.org/group/baibako",
     groupName: "发布阵地",
-    icon: "Globe",
+    icon: null,
+    iconFileId: "8801",
+    iconUrl: "https://cdn.example.org/site_icon/8801.webp?eo-img.resize=w/128/h/128",
     description: "海外漫画发布主页",
     resident: false,
     priority: 50,
@@ -99,6 +103,7 @@ beforeEach((): void => {
   tip.mockReset();
   mockUser.role = "ORG_USER";
   mockUser.permissions = [];
+  mockUser.siteNavigationEnabled = true;
   vi.spyOn(siteApi, "getOrganizationSites").mockResolvedValue(SITES_FIXTURE);
   client = new QueryClient({
     defaultOptions: {
@@ -141,6 +146,10 @@ async function mountAt(
                 </>
               }
             />
+            <Route
+              path="/dashboard/planning"
+              element={<div data-testid="redirected-planning">企划列表</div>}
+            />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -163,6 +172,10 @@ test("默认全览展示常驻托盘与分组名录，过滤非法协议且不�
   expect(collabSection).not.toBeNull();
   expect(collabSection?.textContent).toContain("连载译名速查表");
   expect(collabSection?.textContent).not.toContain("ParaTranz 词条台");
+
+  const customIconImg = container.querySelector<HTMLImageElement>("img[alt='MangaDex 主页']");
+  expect(customIconImg).not.toBeNull();
+  expect(customIconImg?.src).toContain("site_icon/8801.webp");
 
   expect(container.querySelector("a[href='/dashboard/org-admin/sites']")).toBeNull();
 });
@@ -250,4 +263,10 @@ test("独立权限 org:sites 控制管理站点入口显隐，复制链接覆盖
     copyBtn?.click();
   });
   expect(tip).toHaveBeenCalledWith("复制链接失败", "error");
+});
+
+test("组织关闭站点导航开关时重定向至企划页", async (): Promise<void> => {
+  mockUser.siteNavigationEnabled = false;
+  await mountAt();
+  expect(container.querySelector("[data-testid='redirected-planning']")).not.toBeNull();
 });

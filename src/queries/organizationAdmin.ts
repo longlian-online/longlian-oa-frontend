@@ -37,6 +37,7 @@ import type {
   OrganizationPresetFieldVO,
   OrganizationPresetTagVO,
   OrganizationSiteAdminVO,
+  OrganizationSiteSettingsVO,
   ProjectTypeVO,
 } from "@/types/organizationAdmin";
 
@@ -274,5 +275,12 @@ export function organizationSiteGroupsQuery(): ApiQueryOptions<string[]> {
     queryFn: () => orgAdminApi.getOrganizationSiteGroups(),
     staleTime: 60_000,
     refetchOnWindowFocus: false,
+  };
+}
+
+export function organizationSiteSettingsQuery(): ApiQueryOptions<OrganizationSiteSettingsVO> {
+  return {
+    key: ["siteSettings", "management"],
+    queryFn: () => orgAdminApi.getOrganizationSiteSettings(),
   };
 }
