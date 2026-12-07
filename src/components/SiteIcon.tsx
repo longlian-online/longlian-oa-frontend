@@ -14,12 +14,12 @@ interface SiteIconProps {
 }
 
 const VARIANT_CONTAINER_CLASSES: Record<NonNullable<SiteIconProps["variant"]>, string> = {
-  card: "size-11 rounded-full border border-border/80 bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.03)] dark:bg-secondary dark:shadow-none",
+  card: "size-11 rounded-full border border-border/70 bg-muted/70 text-foreground dark:bg-secondary",
   admin: "size-9 rounded-full border border-border/70 bg-muted text-foreground",
 };
 
 const VARIANT_CUSTOM_CONTAINER_CLASSES: Record<NonNullable<SiteIconProps["variant"]>, string> = {
-  card: "size-11 rounded-full border border-border/75 bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-border/80 dark:bg-zinc-100 dark:shadow-none",
+  card: "size-11 rounded-full border border-border/75 bg-white dark:border-border/80 dark:bg-zinc-100",
   admin:
     "size-9 rounded-full border border-border/75 bg-white dark:border-border/80 dark:bg-zinc-100",
 };

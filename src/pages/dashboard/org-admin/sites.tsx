@@ -302,7 +302,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
   const total = listQuery.data?.total ?? 0;
   const loading = listQuery.isLoading;
   const groups = groupsQuery.data ?? [];
-  const siteNavigationEnabled = settingsQuery.data?.enabled ?? true;
+  const siteNavigationEnabled = settingsQuery.data?.enabled ?? false;
 
   async function handleToggleSiteNavigation(nextEnabled: boolean): Promise<void> {
     try {

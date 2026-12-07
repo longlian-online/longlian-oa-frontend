@@ -52,7 +52,7 @@ interface AppHeaderProps {
 export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactElement {
   const pathname = usePendingPathname();
   const navigate = useNavigate();
-  const { user, role, permissions, siteNavigationEnabled = true } = useCurrentUser();
+  const { user, role, permissions, siteNavigationEnabled = false } = useCurrentUser();
   const { theme, setTheme } = useTheme();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isJoinOpen, setIsJoinOpen] = useState(false);
