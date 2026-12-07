@@ -10,7 +10,7 @@ import {
   type MouseEvent,
   type ReactElement,
 } from "react";
-import { ArrowUpRight, Check, Copy, Globe, Pin, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Globe, Search, SlidersHorizontal, X } from "lucide-react";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router";
 
 import EmptyState from "@/components/EmptyState";
@@ -26,6 +26,7 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useSlidingPill } from "@/hooks/useSlidingPill";
 import { hasOrgSiteManageAccess } from "@/lib/organizationRole";
 import {
+  UNGROUPED_SITE_KEY,
   formatSiteHost,
   isSafeHttpUrl,
   readSiteListView,
@@ -42,6 +43,29 @@ interface GroupOption {
   key: string;
   label: string;
   count?: number;
+}
+
+interface GroupBucket {
+  key: string;
+  label: string;
+  groupPriority: number;
+  orderIndex: number;
+  items: OrganizationSiteVO[];
+}
+
+function compareGroupMeta(
+  a: { key: string; groupPriority: number; orderIndex: number },
+  b: { key: string; groupPriority: number; orderIndex: number },
+): number {
+  const aUngrouped = a.key === UNGROUPED_SITE_KEY;
+  const bUngrouped = b.key === UNGROUPED_SITE_KEY;
+  if (aUngrouped !== bUngrouped) {
+    return aUngrouped ? 1 : -1;
+  }
+  if (b.groupPriority !== a.groupPriority) {
+    return b.groupPriority - a.groupPriority;
+  }
+  return a.orderIndex - b.orderIndex;
 }
 
 interface SiteFilterBarProps {
@@ -246,30 +270,43 @@ export default function OrganizationSitesPage(): ReactElement | null {
   );
 
   const groupOptions = useMemo<readonly GroupOption[]>(() => {
-    const counts = new Map<string, number>();
-    const orderedKeys: string[] = [];
+    const metaMap = new Map<
+      string,
+      { key: string; count: number; groupPriority: number; orderIndex: number }
+    >();
+    let nextOrder = 0;
+
     for (const site of sites) {
       const key = resolveSiteGroupKey(site.groupName);
-      if (!counts.has(key)) {
-        counts.set(key, 0);
-        orderedKeys.push(key);
+      const priority = site.groupPriority ?? 0;
+      const existing = metaMap.get(key);
+      if (!existing) {
+        metaMap.set(key, {
+          key,
+          count: 1,
+          groupPriority: priority,
+          orderIndex: nextOrder++,
+        });
+      } else {
+        existing.count += 1;
+        if (priority > existing.groupPriority) {
+          existing.groupPriority = priority;
+        }
       }
-      counts.set(key, (counts.get(key) ?? 0) + 1);
     }
-    orderedKeys.sort((a, b) => {
-      if (a === "__ungrouped__") return 1;
-      if (b === "__ungrouped__") return -1;
-      return 0;
-    });
-    const list: GroupOption[] = [{ key: "all", label: "全部" }];
-    for (const key of orderedKeys) {
+
+    const sortedGroups = Array.from(metaMap.values()).sort(compareGroupMeta);
+    const list: GroupOption[] = [
+      { key: "all", label: "全部", count: sites.length > 0 ? sites.length : undefined },
+    ];
+    for (const item of sortedGroups) {
       list.push({
-        key,
-        label: resolveSiteGroupLabel(key),
-        count: counts.get(key),
+        key: item.key,
+        label: resolveSiteGroupLabel(item.key),
+        count: item.count,
       });
     }
-    if (selectedGroup !== "all" && !counts.has(selectedGroup)) {
+    if (selectedGroup !== "all" && !metaMap.has(selectedGroup)) {
       list.push({
         key: selectedGroup,
         label: resolveSiteGroupLabel(selectedGroup),
@@ -310,7 +347,6 @@ export default function OrganizationSitesPage(): ReactElement | null {
   }, [location.state, searchParams, setSearchParams]);
 
   const hasActiveFilters = Boolean(submittedKeyword || selectedGroup !== "all");
-  const isDefaultOverview = !hasActiveFilters;
 
   const filteredSites = useMemo(() => {
     const kw = submittedKeyword.toLowerCase();
@@ -329,37 +365,43 @@ export default function OrganizationSitesPage(): ReactElement | null {
     });
   }, [selectedGroup, sites, submittedKeyword]);
 
-  const residentSites = useMemo(
-    () => (isDefaultOverview ? filteredSites.filter((site) => Boolean(site.resident)) : []),
-    [filteredSites, isDefaultOverview],
-  );
+  const groupedEntries = useMemo<readonly GroupBucket[]>(() => {
+    const map = new Map<string, GroupBucket>();
+    let nextOrder = 0;
 
-  const groupedLedgerEntries = useMemo(() => {
-    const residentIdSet = new Set(residentSites.map((site) => site.id));
-    const ledgerSource = isDefaultOverview
-      ? filteredSites.filter((site) => !residentIdSet.has(site.id))
-      : filteredSites;
-
-    const map = new Map<string, OrganizationSiteVO[]>();
-    for (const site of ledgerSource) {
+    for (const site of filteredSites) {
       const key = resolveSiteGroupKey(site.groupName);
-      const list = map.get(key) ?? [];
-      list.push(site);
-      map.set(key, list);
+      const priority = site.groupPriority ?? 0;
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, {
+          key,
+          label: resolveSiteGroupLabel(key),
+          groupPriority: priority,
+          orderIndex: nextOrder++,
+          items: [site],
+        });
+      } else {
+        existing.items.push(site);
+        if (priority > existing.groupPriority) {
+          existing.groupPriority = priority;
+        }
+      }
     }
 
-    return Array.from(map.entries())
-      .sort(([keyA], [keyB]) => {
-        if (keyA === "__ungrouped__") return 1;
-        if (keyB === "__ungrouped__") return -1;
-        return 0;
-      })
-      .map(([key, items]) => ({
-        key,
-        label: resolveSiteGroupLabel(key),
-        items,
+    return Array.from(map.values())
+      .sort(compareGroupMeta)
+      .map((bucket) => ({
+        ...bucket,
+        items: bucket.items
+          .map((item, idx) => ({ item, idx }))
+          .sort((a, b) => {
+            const diff = (b.item.priority ?? 0) - (a.item.priority ?? 0);
+            return diff !== 0 ? diff : a.idx - b.idx;
+          })
+          .map(({ item }) => item),
       }));
-  }, [filteredSites, isDefaultOverview, residentSites]);
+  }, [filteredSites]);
 
   if (userLoading) return null;
   if (!siteNavigationEnabled) {
@@ -425,99 +467,14 @@ export default function OrganizationSitesPage(): ReactElement | null {
         )
       ) : (
         <>
-          <div className="flex flex-col gap-6">
-            {residentSites.length > 0 && (
-              <section
-                aria-label="常驻"
-                className="space-y-3 rounded-2xl border border-border bg-muted/45 p-3.5 dark:bg-muted/25"
-              >
-                <div className="flex items-center gap-1.5 px-1 text-xs font-medium text-muted-foreground">
-                  <Pin aria-hidden="true" className="size-3.5" />
-                  <h2>常驻</h2>
-                </div>
-
-                <div className="motion-stagger-grid grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {residentSites.map((site) => {
-                    const host = formatSiteHost(site.url);
-                    const groupLabel = resolveSiteGroupLabel(resolveSiteGroupKey(site.groupName));
-                    const isCopied = copiedId === site.id;
-
-                    return (
-                      <article
-                        key={site.id}
-                        className="motion-card-lift group/resident relative flex min-h-36 flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-colors hover:border-foreground/20 dark:shadow-none dark:hover:border-foreground/24"
-                      >
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <SiteIcon
-                              iconName={site.icon}
-                              iconUrl={site.iconUrl}
-                              alt={site.name}
-                              variant="resident"
-                              iconClassName="motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover/resident:scale-110"
-                            />
-
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                aria-label={`复制链接：${site.name}`}
-                                title="复制链接"
-                                onClick={(event) => void handleCopyUrl(event, site)}
-                                className="relative z-10 flex size-7 cursor-pointer items-center justify-center rounded-full text-muted-foreground opacity-0 transition-[opacity,background-color,color] group-hover/resident:opacity-100 hover:bg-secondary hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                              >
-                                {isCopied ? (
-                                  <Check aria-hidden="true" className="size-3.5" />
-                                ) : (
-                                  <Copy aria-hidden="true" className="size-3.5" />
-                                )}
-                              </button>
-
-                              <span
-                                aria-hidden="true"
-                                className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors duration-150 group-hover/resident:bg-accent-soft group-hover/resident:text-accent-soft-foreground"
-                              >
-                                <span>直达</span>
-                                <ArrowUpRight className="size-3.5 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover/resident:translate-x-0.5 motion-safe:group-hover/resident:-translate-y-0.5" />
-                              </span>
-                            </div>
-                          </div>
-
-                          <div>
-                            <h3 className="truncate text-[15px] font-medium leading-6 tracking-[-0.01em] text-foreground">
-                              <a
-                                href={site.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
-                              >
-                                {site.name}
-                              </a>
-                            </h3>
-                            {site.description ? (
-                              <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-muted-foreground">
-                                {site.description}
-                              </p>
-                            ) : null}
-                          </div>
-                        </div>
-
-                        <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                          <span className="truncate font-mono">{host}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="shrink-0">{groupLabel}</span>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-
-            {groupedLedgerEntries.map((group) => (
+          <div className="flex flex-col gap-7">
+            {groupedEntries.map((group) => (
               <section key={group.key} aria-label={group.label} className="space-y-3">
                 <div className="flex items-center gap-2 px-1">
-                  <h2 className="text-xs font-medium text-muted-foreground">{group.label}</h2>
-                  <span className="text-xs tabular-nums text-muted-foreground/70">
+                  <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                    {group.label}
+                  </h2>
+                  <span className="text-xs tabular-nums text-muted-foreground">
                     {group.items.length}
                   </span>
                 </div>
@@ -530,16 +487,16 @@ export default function OrganizationSitesPage(): ReactElement | null {
                     return (
                       <article
                         key={site.id}
-                        className="motion-card-lift group/site relative flex min-h-36 flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-colors hover:border-foreground/20 dark:shadow-none dark:hover:border-foreground/24"
+                        className="motion-card-lift group/site relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-colors hover:border-foreground/20 dark:shadow-none dark:hover:border-foreground/24"
                       >
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="flex items-center justify-between gap-2 bg-gradient-to-b from-muted/75 to-transparent px-4 pt-4 pb-3 dark:from-muted/35">
                             <SiteIcon
                               iconName={site.icon}
                               iconUrl={site.iconUrl}
                               alt={site.name}
-                              variant="ledger"
-                              iconClassName="motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover/site:scale-110"
+                              variant="card"
+                              className="motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover/site:scale-105"
                             />
 
                             <div className="flex items-center gap-1">
@@ -559,42 +516,38 @@ export default function OrganizationSitesPage(): ReactElement | null {
 
                               <span
                                 aria-hidden="true"
-                                className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors duration-150 group-hover/site:bg-accent-soft group-hover/site:text-accent-soft-foreground"
+                                className="flex size-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors duration-150 group-hover/site:border-accent-soft-border group-hover/site:bg-accent-soft group-hover/site:text-accent-soft-foreground"
                               >
-                                <span>直达</span>
                                 <ArrowUpRight className="size-3.5 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover/site:translate-x-0.5 motion-safe:group-hover/site:-translate-y-0.5" />
                               </span>
                             </div>
                           </div>
 
-                          <div>
-                            <div className="flex min-w-0 items-center gap-2">
-                              <h3 className="truncate text-[15px] font-medium leading-6 tracking-[-0.01em] text-foreground">
-                                <a
-                                  href={site.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
-                                >
-                                  {site.name}
-                                </a>
-                              </h3>
-                              {site.resident && !isDefaultOverview && (
-                                <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-soft-foreground">
-                                  常驻
-                                </span>
-                              )}
-                            </div>
-                            {site.description ? (
-                              <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-muted-foreground">
-                                {site.description}
-                              </p>
-                            ) : null}
+                          <div className="px-4 pb-3">
+                            <h3 className="truncate text-sm font-medium tracking-[-0.01em] text-foreground">
+                              <a
+                                href={site.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                              >
+                                {site.name}
+                              </a>
+                            </h3>
+                            <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
+                              {site.description ?? ""}
+                            </p>
                           </div>
                         </div>
 
-                        <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                          <span className="truncate font-mono">{host}</span>
+                        <div className="flex items-center justify-between gap-2 px-4 pb-3.5">
+                          <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs text-muted-foreground">
+                            <span
+                              aria-hidden="true"
+                              className="size-1.5 shrink-0 rounded-full bg-primary/45"
+                            />
+                            <span className="truncate">{host}</span>
+                          </span>
                         </div>
                       </article>
                     );

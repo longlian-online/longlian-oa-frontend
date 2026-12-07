@@ -8,30 +8,24 @@ interface SiteIconProps {
   iconName?: string | null;
   iconUrl?: string | null;
   alt?: string;
-  variant?: "resident" | "ledger" | "admin";
+  variant?: "card" | "admin";
   className?: string;
   iconClassName?: string;
 }
 
 const VARIANT_CONTAINER_CLASSES: Record<NonNullable<SiteIconProps["variant"]>, string> = {
-  resident:
-    "size-11 rounded-full border border-accent-soft-border bg-accent-soft text-accent-soft-foreground",
-  ledger: "size-11 rounded-full border border-border/70 bg-muted text-foreground",
+  card: "size-11 rounded-full border border-border/80 bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.03)] dark:bg-secondary dark:shadow-none",
   admin: "size-9 rounded-full border border-border/70 bg-muted text-foreground",
 };
 
 const VARIANT_CUSTOM_CONTAINER_CLASSES: Record<NonNullable<SiteIconProps["variant"]>, string> = {
-  resident:
-    "size-11 rounded-full border border-border/75 bg-white dark:border-border/80 dark:bg-zinc-100",
-  ledger:
-    "size-11 rounded-full border border-border/75 bg-white dark:border-border/80 dark:bg-zinc-100",
+  card: "size-11 rounded-full border border-border/75 bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:border-border/80 dark:bg-zinc-100 dark:shadow-none",
   admin:
     "size-9 rounded-full border border-border/75 bg-white dark:border-border/80 dark:bg-zinc-100",
 };
 
 const VARIANT_ICON_CLASSES: Record<NonNullable<SiteIconProps["variant"]>, string> = {
-  resident: "size-5",
-  ledger: "size-5",
+  card: "size-5",
   admin: "size-4",
 };
 
@@ -39,7 +33,7 @@ const SiteIcon = memo(function SiteIcon({
   iconName,
   iconUrl,
   alt = "",
-  variant = "ledger",
+  variant = "card",
   className,
   iconClassName,
 }: SiteIconProps): ReactElement {

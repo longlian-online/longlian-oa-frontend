@@ -16,10 +16,10 @@ import {
   ChevronDown,
   Edit3,
   ExternalLink,
+  FolderPlus,
   Globe,
   ImagePlus,
   Loader2,
-  Pin,
   Plus,
   Search,
   Trash2,
@@ -32,8 +32,11 @@ import { Navigate } from "react-router";
 import {
   changeOrganizationSiteStatus,
   createOrganizationSite,
+  createOrganizationSiteGroup,
   deleteOrganizationSite,
+  deleteOrganizationSiteGroup,
   updateOrganizationSite,
+  updateOrganizationSiteGroup,
   updateOrganizationSiteSettings,
 } from "@/api/organizationAdmin";
 import CenteredLoading from "@/components/CenteredLoading";
@@ -57,6 +60,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -82,7 +93,7 @@ import { readInt32 } from "@/lib/int32";
 import { loadLucideIconCatalog } from "@/lib/lucideIconCatalog";
 import { hasOrgSiteManageAccess } from "@/lib/organizationRole";
 import { getCurrentOrgId } from "@/lib/session";
-import { formatSiteHost, isSafeHttpUrl } from "@/lib/siteListView";
+import { UNGROUPED_SITE_KEY, formatSiteHost, isSafeHttpUrl } from "@/lib/siteListView";
 import { cn } from "@/lib/utils";
 import {
   ORGANIZATION_ADMIN_PAGE_SIZE as PAGE_SIZE,
@@ -95,6 +106,8 @@ import type { UploadedFileInfo } from "@/types/file";
 import type {
   OrganizationResourceStatus,
   OrganizationSiteAdminVO,
+  OrganizationSiteGroupSaveDTO,
+  OrganizationSiteGroupVO,
   OrganizationSiteSaveDTO,
 } from "@/types/organizationAdmin";
 
@@ -102,6 +115,7 @@ type LucideIconEntry = [string, LucideIcon];
 type SiteIconMode = "lucide" | "upload";
 
 const VALID_ICON_NAME_PATTERN = /^[A-Z][A-Za-z0-9]*$/;
+const RESERVED_UNGROUPED_NAME = "其他";
 
 function normalizeIconUploadFile(file: File): File {
   if (/\.(jpe?g|png|webp|avif)$/i.test(file.name)) {
@@ -126,24 +140,32 @@ const ClearableKeywordSearch: ComponentType<
 interface SiteFormState {
   name: string;
   url: string;
-  groupName: string;
+  groupId: string;
   iconMode: SiteIconMode;
   icon: string;
   iconFile: UploadedFileInfo | null;
   description: string;
-  resident: boolean;
+  priority: string;
+}
+
+interface GroupFormState {
+  name: string;
   priority: string;
 }
 
 const EMPTY_FORM: SiteFormState = {
   name: "",
   url: "",
-  groupName: "",
+  groupId: UNGROUPED_SITE_KEY,
   iconMode: "lucide",
   icon: "",
   iconFile: null,
   description: "",
-  resident: false,
+  priority: "0",
+};
+
+const EMPTY_GROUP_FORM: GroupFormState = {
+  name: "",
   priority: "0",
 };
 
@@ -157,6 +179,10 @@ function OrganizationSitesAdminContent(): ReactElement | null {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingSite, setEditingSite] = useState<OrganizationSiteAdminVO | null>(null);
   const [form, setForm] = useState<SiteFormState>(EMPTY_FORM);
+
+  const [groupDialogOpen, setGroupDialogOpen] = useState(false);
+  const [editingGroup, setEditingGroup] = useState<OrganizationSiteGroupVO | null>(null);
+  const [groupForm, setGroupForm] = useState<GroupFormState>(EMPTY_GROUP_FORM);
 
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [iconKeyword, setIconKeyword] = useState("");
@@ -174,7 +200,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
   });
   const groupsQuery = useApiQuery({
     ...organizationSiteGroupsQuery(),
-    enabled: !userLoading && hasAccess && dialogOpen,
+    enabled: !userLoading && hasAccess,
   });
   const settingsQuery = useApiQuery({
     ...organizationSiteSettingsQuery(),
@@ -197,6 +223,20 @@ function OrganizationSitesAdminContent(): ReactElement | null {
     mutationFn: (args) => deleteOrganizationSite(...args),
     invalidate: [["sites"], ["siteGroups"]],
   });
+
+  const createGroupMutation = useApiMutation<void, [OrganizationSiteGroupSaveDTO]>({
+    mutationFn: (args) => createOrganizationSiteGroup(...args),
+    invalidate: [["siteGroups"], ["sites"]],
+  });
+  const updateGroupMutation = useApiMutation<void, [string, OrganizationSiteGroupSaveDTO]>({
+    mutationFn: (args) => updateOrganizationSiteGroup(...args),
+    invalidate: [["siteGroups"], ["sites"]],
+  });
+  const deleteGroupMutation = useApiMutation<void, [string]>({
+    mutationFn: (args) => deleteOrganizationSiteGroup(...args),
+    invalidate: [["siteGroups"], ["sites"]],
+  });
+
   const settingsMutation = useApiMutation<void, [boolean]>({
     mutationFn: ([enabled]) => updateOrganizationSiteSettings({ enabled }),
     invalidate: [["siteSettings"], ["organizations"], ["sites"]],
@@ -261,7 +301,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
   const sites = listQuery.data?.list ?? [];
   const total = listQuery.data?.total ?? 0;
   const loading = listQuery.isLoading;
-  const groupSuggestions = groupsQuery.data ?? [];
+  const groups = groupsQuery.data ?? [];
   const siteNavigationEnabled = settingsQuery.data?.enabled ?? true;
 
   async function handleToggleSiteNavigation(nextEnabled: boolean): Promise<void> {
@@ -274,10 +314,14 @@ function OrganizationSitesAdminContent(): ReactElement | null {
   }
 
   const savingForm = createMutation.isPending || updateMutation.isPending;
+  const savingGroupForm = createGroupMutation.isPending || updateGroupMutation.isPending;
   const mutatingId =
     (statusMutation.isPending ? String(statusMutation.variables?.[0] ?? "") : null) ??
     (deleteMutation.isPending ? String(deleteMutation.variables?.[0] ?? "") : null) ??
     (updateMutation.isPending ? String(updateMutation.variables?.[0] ?? "") : null);
+  const mutatingGroupId = deleteGroupMutation.isPending
+    ? String(deleteGroupMutation.variables?.[0] ?? "")
+    : null;
 
   function handleSearch(): void {
     updateQuery({ keyword: searchText.trim() });
@@ -305,6 +349,76 @@ function OrganizationSitesAdminContent(): ReactElement | null {
     }
   }
 
+  function openCreateGroupDialog(): void {
+    setEditingGroup(null);
+    setGroupForm(EMPTY_GROUP_FORM);
+    setGroupDialogOpen(true);
+  }
+
+  function openEditGroupDialog(group: OrganizationSiteGroupVO): void {
+    setEditingGroup(group);
+    setGroupForm({
+      name: group.name,
+      priority: String(group.priority ?? 0),
+    });
+    setGroupDialogOpen(true);
+  }
+
+  async function handleSaveGroup(): Promise<void> {
+    const normalizedName = groupForm.name.trim();
+    if (!normalizedName) {
+      $tip("请输入分组名称", "error");
+      return;
+    }
+    if (normalizedName === RESERVED_UNGROUPED_NAME) {
+      $tip("「其他」为未分组默认名称，请使用其他分组名称", "error");
+      return;
+    }
+    const normalizedPriority = readInt32(groupForm.priority);
+    if (normalizedPriority === null) {
+      $tip("分组权重必须为 32 位整数", "error");
+      return;
+    }
+
+    const payload: OrganizationSiteGroupSaveDTO = {
+      name: normalizedName,
+      priority: normalizedPriority,
+    };
+
+    try {
+      if (editingGroup) {
+        await updateGroupMutation.mutateAsync([editingGroup.id, payload]);
+        $tip("分组已更新", "success");
+      } else {
+        await createGroupMutation.mutateAsync([payload]);
+        $tip("分组已新增", "success");
+      }
+      setGroupDialogOpen(false);
+    } catch {
+      /* QueryClient 统一提示最终接口错误并保留表单内容。 */
+    }
+  }
+
+  async function handleDeleteGroup(group: OrganizationSiteGroupVO): Promise<void> {
+    try {
+      const description =
+        group.siteCount > 0
+          ? `该分组下共有 ${group.siteCount} 个站点，删除分组后这些站点将归入「其他」，不会删除站点本身。`
+          : `确定要删除分组「${group.name}」吗？`;
+      const confirmed = await confirm({
+        title: "删除分组？",
+        description,
+        confirmText: "删除",
+        variant: "destructive",
+      });
+      if (!confirmed) return;
+      await deleteGroupMutation.mutateAsync([group.id]);
+      $tip("分组已删除", "success");
+    } catch {
+      /* QueryClient 统一提示最终接口错误。 */
+    }
+  }
+
   function openCreateDialog(): void {
     setEditingSite(null);
     setForm(EMPTY_FORM);
@@ -319,7 +433,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
     setForm({
       name: site.name,
       url: site.url,
-      groupName: site.groupName ?? "",
+      groupId: site.groupId?.trim() || UNGROUPED_SITE_KEY,
       iconMode: hasCustomIcon ? "upload" : "lucide",
       icon: hasCustomIcon ? "" : (site.icon ?? ""),
       iconFile: hasCustomIcon
@@ -332,7 +446,6 @@ function OrganizationSitesAdminContent(): ReactElement | null {
           }
         : null,
       description: site.description ?? "",
-      resident: Boolean(site.resident),
       priority: String(site.priority ?? 0),
     });
     setIconPickerOpen(false);
@@ -396,18 +509,20 @@ function OrganizationSitesAdminContent(): ReactElement | null {
       form.iconMode === "upload" ? form.iconFile?.fileId.trim() || undefined : undefined;
     const normalizedPriority = readInt32(form.priority);
     if (normalizedPriority === null) {
-      $tip("排序权重必须为 32 位整数", "error");
+      $tip("站点权重必须为 32 位整数", "error");
       return;
     }
+
+    const resolvedGroupId =
+      form.groupId && form.groupId !== UNGROUPED_SITE_KEY ? form.groupId : null;
 
     const payload: OrganizationSiteSaveDTO = {
       name: normalizedName,
       url: normalizedUrl,
-      groupName: form.groupName.trim() || undefined,
+      groupId: resolvedGroupId,
       icon: normalizedIcon || undefined,
       iconFileId: normalizedIconFileId,
       description: form.description.trim() || undefined,
-      resident: form.resident,
       priority: normalizedPriority,
     };
 
@@ -422,28 +537,6 @@ function OrganizationSitesAdminContent(): ReactElement | null {
       setDialogOpen(false);
     } catch {
       /* QueryClient 统一提示最终接口错误并保留表单内容。 */
-    }
-  }
-
-  async function handleToggleResident(site: OrganizationSiteAdminVO): Promise<void> {
-    try {
-      const nextResident = !site.resident;
-      await updateMutation.mutateAsync([
-        site.id,
-        {
-          name: site.name,
-          url: site.url,
-          groupName: site.groupName ?? undefined,
-          icon: site.iconFileId ? undefined : (site.icon ?? undefined),
-          iconFileId: site.iconFileId ?? undefined,
-          description: site.description ?? undefined,
-          resident: nextResident,
-          priority: site.priority,
-        },
-      ]);
-      $tip(nextResident ? "已设为常驻" : "已移出常驻", "success");
-    } catch {
-      /* QueryClient 统一提示最终接口错误。 */
     }
   }
 
@@ -477,6 +570,11 @@ function OrganizationSitesAdminContent(): ReactElement | null {
     }
   }
 
+  const selectedGroupOption = groups.find((group) => group.id === form.groupId);
+  const selectedGroupLabel = selectedGroupOption
+    ? `${selectedGroupOption.name}（权重 ${selectedGroupOption.priority}）`
+    : "未分组（其他）";
+
   return (
     <ListPageLayout className="gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -500,12 +598,83 @@ function OrganizationSitesAdminContent(): ReactElement | null {
             onSearch={handleSearch}
             onClear={handleClearSearch}
           />
+          <Button type="button" variant="outline" onClick={openCreateGroupDialog}>
+            <FolderPlus className="size-4" />
+            新增分组
+          </Button>
           <Button type="button" onClick={openCreateDialog}>
             <Plus className="size-4" />
             新增站点
           </Button>
         </div>
       </div>
+
+      {groups.length > 0 && (
+        <section
+          aria-label="站点分组"
+          className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
+        >
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-medium text-foreground">站点分组</h2>
+            <span className="text-xs tabular-nums text-muted-foreground">{groups.length}</span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {groups.map((group, index) => {
+              const isGroupMutating = mutatingGroupId === group.id;
+              return (
+                <div
+                  key={group.id}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background/60 px-3.5 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-xs tabular-nums text-muted-foreground">
+                        #{index + 1}
+                      </span>
+                      <span className="truncate text-sm font-medium text-foreground">
+                        {group.name}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-xs tabular-nums text-muted-foreground">
+                      {group.siteCount} 个站点 · 权重{" "}
+                      <span className="font-medium text-foreground">{group.priority}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      disabled={isGroupMutating}
+                      aria-label={`编辑分组：${group.name}`}
+                      onClick={() => openEditGroupDialog(group)}
+                    >
+                      <Edit3 className="size-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      disabled={isGroupMutating}
+                      aria-label={`删除分组：${group.name}`}
+                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      onClick={() => void handleDeleteGroup(group)}
+                    >
+                      {isGroupMutating ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="size-3.5" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {listQuery.isError && !listQuery.data ? (
         <Button variant="outline" className="w-fit" onClick={() => void listQuery.refetch()}>
@@ -537,8 +706,9 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                     站点
                   </TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">分组</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">席位</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">权重</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    站点权重
+                  </TableHead>
                   <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
                   <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
                     操作
@@ -574,33 +744,18 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                       </TableCell>
                       <TableCell className="py-3.5">
                         {site.groupName ? (
-                          <Badge variant="outline" className="rounded-full font-normal">
-                            {site.groupName}
+                          <Badge
+                            variant="outline"
+                            className="rounded-full font-normal tabular-nums"
+                          >
+                            <span>{site.groupName}</span>
+                            <span className="ml-1 text-muted-foreground">
+                              ({site.groupPriority ?? 0})
+                            </span>
                           </Badge>
                         ) : (
                           <span className="text-xs text-muted-foreground">其他</span>
                         )}
-                      </TableCell>
-                      <TableCell className="py-3.5">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="xs"
-                          disabled={isMutating}
-                          aria-label={
-                            site.resident ? `取消常驻：${site.name}` : `设为常驻：${site.name}`
-                          }
-                          onClick={() => void handleToggleResident(site)}
-                          className={cn(
-                            "rounded-full px-2.5",
-                            site.resident
-                              ? "border border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground hover:bg-accent-soft/80"
-                              : "text-muted-foreground",
-                          )}
-                        >
-                          <Pin className="size-3" />
-                          <span>{site.resident ? "常驻" : "普通"}</span>
-                        </Button>
                       </TableCell>
                       <TableCell className="py-3.5 text-muted-foreground tabular-nums">
                         {site.priority}
@@ -686,6 +841,63 @@ function OrganizationSitesAdminContent(): ReactElement | null {
       )}
 
       <Dialog
+        open={groupDialogOpen}
+        onOpenChange={(open) => {
+          if (!savingGroupForm) setGroupDialogOpen(open);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{editingGroup ? "编辑分组" : "新增分组"}</DialogTitle>
+          </DialogHeader>
+
+          <div className="flex flex-col gap-4">
+            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+              <span>
+                分组名称 <span className="text-destructive">*</span>
+              </span>
+              <Input
+                aria-label="分组名称"
+                value={groupForm.name}
+                maxLength={32}
+                autoFocus
+                onChange={(event) => setGroupForm({ ...groupForm, name: event.target.value })}
+              />
+            </label>
+
+            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
+              <span>分组权重</span>
+              <Input
+                aria-label="分组权重"
+                type="number"
+                step={1}
+                min={-2147483648}
+                max={2147483647}
+                value={groupForm.priority}
+                className="tabular-nums"
+                onChange={(event) => setGroupForm({ ...groupForm, priority: event.target.value })}
+              />
+            </label>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={savingGroupForm}
+              onClick={() => setGroupDialogOpen(false)}
+            >
+              取消
+            </Button>
+            <Button type="button" disabled={savingGroupForm} onClick={() => void handleSaveGroup()}>
+              {savingGroupForm && <Loader2 className="size-4 animate-spin" />}
+              保存
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
         open={dialogOpen}
         onOpenChange={(open) => {
           if (!savingForm && !uploadingIcon) setDialogOpen(open);
@@ -703,6 +915,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                   站点名称 <span className="text-destructive">*</span>
                 </span>
                 <Input
+                  aria-label="站点名称"
                   value={form.name}
                   maxLength={50}
                   autoFocus
@@ -710,22 +923,29 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                 />
               </label>
 
-              <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-                <span>分组</span>
-                <Input
-                  value={form.groupName}
-                  maxLength={32}
-                  list="org-site-group-options"
-                  onChange={(event) => setForm({ ...form, groupName: event.target.value })}
-                />
-                {groupSuggestions.length > 0 && (
-                  <datalist id="org-site-group-options">
-                    {groupSuggestions.map((group) => (
-                      <option key={group} value={group} />
-                    ))}
-                  </datalist>
-                )}
-              </label>
+              <div className="flex flex-col gap-2 text-sm font-medium text-foreground">
+                <span>所属分组</span>
+                <Select
+                  value={form.groupId}
+                  onValueChange={(value: string | null) =>
+                    setForm({ ...form, groupId: value || UNGROUPED_SITE_KEY })
+                  }
+                >
+                  <SelectTrigger aria-label="所属分组" className="w-full">
+                    <SelectValue>{selectedGroupLabel}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value={UNGROUPED_SITE_KEY}>未分组（其他）</SelectItem>
+                      {groups.map((group) => (
+                        <SelectItem key={group.id} value={group.id}>
+                          {group.name}（权重 {group.priority}）
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
@@ -733,6 +953,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                 跳转地址 <span className="text-destructive">*</span>
               </span>
               <Input
+                aria-label="跳转地址"
                 value={form.url}
                 maxLength={500}
                 placeholder="https://"
@@ -969,28 +1190,18 @@ function OrganizationSitesAdminContent(): ReactElement | null {
               />
             </label>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/35 px-3.5 py-2.5">
-              <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-foreground">
-                <Switch
-                  checked={form.resident}
-                  onCheckedChange={(checked) => setForm({ ...form, resident: checked })}
-                  aria-label="设为常驻"
-                />
-                <span>设为常驻</span>
-              </label>
-
-              <label className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <span>权重</span>
-                <Input
-                  type="number"
-                  step={1}
-                  min={-2147483648}
-                  max={2147483647}
-                  value={form.priority}
-                  className="w-24 tabular-nums"
-                  onChange={(event) => setForm({ ...form, priority: event.target.value })}
-                />
-              </label>
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/35 px-3.5 py-2.5">
+              <span className="text-sm font-medium text-foreground">站点权重</span>
+              <Input
+                aria-label="站点权重"
+                type="number"
+                step={1}
+                min={-2147483648}
+                max={2147483647}
+                value={form.priority}
+                className="w-28 tabular-nums"
+                onChange={(event) => setForm({ ...form, priority: event.target.value })}
+              />
             </div>
           </div>
 
@@ -1008,7 +1219,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
               disabled={savingForm || uploadingIcon}
               onClick={() => void handleSave()}
             >
-              {savingForm ? <Loader2 className="size-4 animate-spin" /> : null}
+              {savingForm && <Loader2 className="size-4 animate-spin" />}
               保存
             </Button>
           </DialogFooter>

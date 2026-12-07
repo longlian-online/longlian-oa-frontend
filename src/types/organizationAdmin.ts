@@ -451,27 +451,41 @@ export interface OrganizationSiteListDTO {
   pageSize?: number;
 }
 
+export interface OrganizationSiteGroupSaveDTO {
+  name: string;
+  priority?: number;
+}
+
+export interface OrganizationSiteGroupVO {
+  id: string;
+  name: string;
+  priority: number;
+  siteCount: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface OrganizationSiteSaveDTO {
   name: string;
   url: string;
-  groupName?: string;
+  groupId?: string | null;
   icon?: string;
   iconFileId?: string;
   description?: string;
-  resident?: boolean;
   priority?: number;
 }
 
 export interface OrganizationSiteAdminVO {
   id: string;
+  groupId?: string | null;
+  groupName?: string | null;
+  groupPriority?: number | null;
   name: string;
   url: string;
-  groupName?: string | null;
   icon?: string | null;
   iconFileId?: string | null;
   iconUrl?: string | null;
   description?: string | null;
-  resident: boolean;
   priority: number;
   status: OrganizationResourceStatus;
   createdAt?: string;
