@@ -490,7 +490,7 @@ export default function OrganizationSitesPage(): ReactElement | null {
                         className="motion-card-lift group/site relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-colors hover:border-foreground/20 dark:shadow-none dark:hover:border-foreground/24"
                       >
                         <div>
-                          <div className="flex items-center justify-between gap-2 bg-gradient-to-b from-muted/75 to-transparent px-4 pt-4 pb-3 dark:from-muted/35">
+                          <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
                             <SiteIcon
                               iconName={site.icon}
                               iconUrl={site.iconUrl}
