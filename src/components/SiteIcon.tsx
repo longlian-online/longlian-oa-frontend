@@ -15,23 +15,23 @@ interface SiteIconProps {
 
 const VARIANT_CONTAINER_CLASSES: Record<NonNullable<SiteIconProps["variant"]>, string> = {
   resident:
-    "size-10 rounded-xl border border-accent-soft-border bg-accent-soft text-accent-soft-foreground",
-  ledger: "size-9 rounded-lg bg-muted text-foreground",
-  admin: "size-8.5 rounded-lg bg-muted text-foreground",
+    "size-11 rounded-full border border-accent-soft-border bg-accent-soft text-accent-soft-foreground",
+  ledger: "size-11 rounded-full border border-border/70 bg-muted text-foreground",
+  admin: "size-9 rounded-full border border-border/70 bg-muted text-foreground",
 };
 
 const VARIANT_CUSTOM_CONTAINER_CLASSES: Record<NonNullable<SiteIconProps["variant"]>, string> = {
   resident:
-    "size-10 rounded-xl border border-border/75 bg-white p-1.5 dark:border-border/80 dark:bg-zinc-100",
+    "size-11 rounded-full border border-border/75 bg-white dark:border-border/80 dark:bg-zinc-100",
   ledger:
-    "size-9 rounded-lg border border-border/70 bg-white p-1 dark:border-border/80 dark:bg-zinc-100",
+    "size-11 rounded-full border border-border/75 bg-white dark:border-border/80 dark:bg-zinc-100",
   admin:
-    "size-8.5 rounded-lg border border-border/70 bg-white p-1 dark:border-border/80 dark:bg-zinc-100",
+    "size-9 rounded-full border border-border/75 bg-white dark:border-border/80 dark:bg-zinc-100",
 };
 
 const VARIANT_ICON_CLASSES: Record<NonNullable<SiteIconProps["variant"]>, string> = {
-  resident: "size-4.5",
-  ledger: "size-4",
+  resident: "size-5",
+  ledger: "size-5",
   admin: "size-4",
 };
 
@@ -58,9 +58,9 @@ const SiteIcon = memo(function SiteIcon({
         <RemoteImage
           src={normalizedUrl}
           alt={alt}
-          fit="contain"
-          className="size-full bg-transparent"
-          imgClassName="size-full rounded-[4px]"
+          fit="cover"
+          className="size-full rounded-full bg-transparent"
+          imgClassName="size-full rounded-full"
           fallback={
             <SiteLucideIcon
               iconName={iconName}

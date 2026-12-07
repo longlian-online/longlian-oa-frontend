@@ -410,8 +410,8 @@ export function useUploadFile(): UseUploadFileResult {
               })
             : options.bizType === "site_icon"
               ? await requestImageCrop(file, 1, {
-                  shape: "rect",
-                  allowOriginal: true,
+                  shape: "round",
+                  allowOriginal: false,
                   bizType: "site_icon",
                 })
               : await requestImageCrop(
