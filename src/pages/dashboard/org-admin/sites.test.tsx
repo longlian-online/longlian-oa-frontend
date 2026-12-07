@@ -12,15 +12,22 @@ import OrganizationSitesAdminPage from "./sites";
 
 import type { OrganizationSiteAdminVO } from "@/types/organizationAdmin";
 
-const { tip, mockUser } = vi.hoisted(() => ({
+const { tip, mockUser, mockUploadFile } = vi.hoisted(() => ({
   tip: vi.fn(),
   mockUser: {
     role: "ORG_OWNER" as string | null,
     permissions: ["org:sites", "org:projects"] as string[],
   },
+  mockUploadFile: vi.fn(),
 }));
 
 vi.mock("@/components/tip", () => ({ $tip: tip }));
+vi.mock("@/hooks/useUploadFile", () => ({
+  useUploadFile: () => ({
+    uploading: false,
+    uploadFile: mockUploadFile,
+  }),
+}));
 vi.mock("@/components/OrganizationAdminGuard", () => ({
   default: ({ children }: { children: ReactNode }): ReactNode => children,
 }));
@@ -58,6 +65,7 @@ beforeEach((): void => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   saveSession({ token: "session-token", userId: "1", defaultOrgId: "1" });
   tip.mockReset();
+  mockUploadFile.mockReset();
   mockUser.role = "ORG_OWNER";
   mockUser.permissions = ["org:sites", "org:projects"];
   vi.spyOn(orgAdminApi, "getOrganizationAdminSites").mockResolvedValue({
@@ -65,6 +73,7 @@ beforeEach((): void => {
     total: 1,
   });
   vi.spyOn(orgAdminApi, "getOrganizationSiteGroups").mockResolvedValue(["协作工具", "发布阵地"]);
+  vi.spyOn(orgAdminApi, "getOrganizationSiteSettings").mockResolvedValue({ enabled: true });
   client = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -214,6 +223,7 @@ test("支持新增站点表单校验、常驻切换、启停切换与确认删�
     url: "https://pan.example.org",
     groupName: "协作工具",
     icon: "HardDrive",
+    iconFileId: undefined,
     description: undefined,
     resident: false,
     priority: 0,
@@ -243,4 +253,131 @@ test("支持新增站点表单校验、常驻切换、启停切换与确认删�
     expect(deleteSpy).toHaveBeenCalledWith("10");
   });
   expect(tip).toHaveBeenCalledWith("站点已删除", "success");
+});
+
+test("支持切换到上传图片模式上传自定义图标并提交 iconFileId，切换常驻时保留原图标", async (): Promise<void> => {
+  const customSite: OrganizationSiteAdminVO = {
+    id: "20",
+    name: "哔哩哔哩",
+    url: "https://www.bilibili.com",
+    groupName: "发布阵地",
+    icon: null,
+    iconFileId: "7701",
+    iconUrl: "https://cdn.example.org/site_icon/7701.webp?eo-img.resize=w/128/h/128",
+    description: "视频发布阵地",
+    resident: false,
+    priority: 50,
+    status: "ENABLED",
+  };
+  vi.spyOn(orgAdminApi, "getOrganizationAdminSites").mockResolvedValue({
+    list: [customSite],
+    total: 1,
+  });
+  const createSpy = vi.spyOn(orgAdminApi, "createOrganizationSite").mockResolvedValue();
+  const updateSpy = vi.spyOn(orgAdminApi, "updateOrganizationSite").mockResolvedValue();
+  mockUploadFile.mockResolvedValue({
+    fileId: "9901",
+    fileName: "bili.png",
+    fileSize: 2048,
+    fileMime: "image/png",
+    previewUrl: "blob:https://example.org/9901",
+  });
+
+  await mountAt();
+  await vi.waitFor(() => {
+    expect(container.textContent).toContain("哔哩哔哩");
+  });
+
+  // 切换常驻时保留 iconFileId
+  const residentBtn = container.querySelector<HTMLButtonElement>(
+    "button[aria-label='设为常驻：哔哩哔哩']",
+  );
+  await act(async () => {
+    residentBtn?.click();
+  });
+  expect(updateSpy).toHaveBeenCalledWith(
+    "20",
+    expect.objectContaining({
+      resident: true,
+      icon: undefined,
+      iconFileId: "7701",
+    }),
+  );
+
+  // 打开新增弹窗，切换至「上传图片」模式并上传图标
+  const addBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+    b.textContent?.includes("新增站点"),
+  );
+  await act(async () => {
+    addBtn?.click();
+  });
+
+  const dialog = document.body.querySelector("[role='dialog']");
+  if (!dialog) throw new Error("dialog not found");
+  const inputs = Array.from(dialog.querySelectorAll("input"));
+  await act(async () => {
+    setInputValue(inputs[0]!, "百度网盘");
+    setInputValue(inputs[2]!, "https://pan.baidu.com");
+  });
+
+  const uploadTabBtn = Array.from(dialog.querySelectorAll("button")).find(
+    (b) => b.textContent?.trim() === "上传图片",
+  );
+  await act(async () => {
+    uploadTabBtn?.click();
+  });
+
+  const fileInput = dialog.querySelector<HTMLInputElement>(
+    "input[type='file'][aria-label='选择站点图标图片']",
+  );
+  if (!fileInput) throw new Error("fileInput not found");
+  const iconFile = new File(["fake"], "baidu.png", { type: "image/png" });
+  Object.defineProperty(fileInput, "files", { value: [iconFile], configurable: true });
+  await act(async () => {
+    fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+  expect(mockUploadFile).toHaveBeenCalledWith(
+    iconFile,
+    expect.objectContaining({ bizType: "site_icon" }),
+  );
+
+  const saveBtn = Array.from(dialog.querySelectorAll("button")).find(
+    (b) => b.textContent?.trim() === "保存",
+  );
+  await act(async () => {
+    saveBtn?.click();
+  });
+
+  expect(createSpy).toHaveBeenCalledWith({
+    name: "百度网盘",
+    url: "https://pan.baidu.com",
+    groupName: undefined,
+    icon: undefined,
+    iconFileId: "9901",
+    description: undefined,
+    resident: false,
+    priority: 0,
+  });
+});
+
+test("支持切换广场站点导航展示开关", async (): Promise<void> => {
+  const settingsSpy = vi.spyOn(orgAdminApi, "updateOrganizationSiteSettings").mockResolvedValue();
+  await mountAt();
+  await vi.waitFor(() => {
+    const el = container.querySelector<HTMLButtonElement>("[aria-label='在广场显示站点导航']");
+    expect(el).not.toBeNull();
+    expect(el?.getAttribute("aria-disabled")).not.toBe("true");
+    expect(el?.hasAttribute("data-disabled")).toBe(false);
+  });
+
+  const toggle = container.querySelector<HTMLButtonElement>("[aria-label='在广场显示站点导航']");
+  await act(async () => {
+    toggle?.click();
+  });
+
+  await vi.waitFor(() => {
+    expect(settingsSpy).toHaveBeenCalledWith({ enabled: false });
+  });
+  expect(tip).toHaveBeenCalledWith("已关闭广场站点导航", "success");
 });

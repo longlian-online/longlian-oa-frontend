@@ -456,6 +456,7 @@ export interface OrganizationSiteSaveDTO {
   url: string;
   groupName?: string;
   icon?: string;
+  iconFileId?: string;
   description?: string;
   resident?: boolean;
   priority?: number;
@@ -467,10 +468,20 @@ export interface OrganizationSiteAdminVO {
   url: string;
   groupName?: string | null;
   icon?: string | null;
+  iconFileId?: string | null;
+  iconUrl?: string | null;
   description?: string | null;
   resident: boolean;
   priority: number;
   status: OrganizationResourceStatus;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface OrganizationSiteSettingsVO {
+  enabled: boolean;
+}
+
+export interface OrganizationSiteSettingsDTO {
+  enabled: boolean;
 }

@@ -9,6 +9,7 @@ interface UseCurrentUserResult {
   user: UserInfoVO | null;
   role: string | null;
   permissions: string[] | undefined;
+  siteNavigationEnabled: boolean;
   isLoading: boolean;
   isAuthenticated: boolean;
   error: string | null;
@@ -34,6 +35,7 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
       user: data ?? null,
       role: currentOrg?.role ?? session.role,
       permissions: currentOrg?.permissions,
+      siteNavigationEnabled: currentOrg?.siteNavigationEnabled !== false,
       isLoading: isLoading || (Boolean(session.token) && orgsQuery.isLoading && !orgsQuery.data),
       isAuthenticated: Boolean(session.token),
       error: error?.message ?? null,
@@ -42,6 +44,7 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
     [
       currentOrg?.permissions,
       currentOrg?.role,
+      currentOrg?.siteNavigationEnabled,
       data,
       error?.message,
       isLoading,

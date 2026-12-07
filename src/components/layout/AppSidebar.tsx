@@ -51,6 +51,12 @@ interface SidebarSection {
 
 const planningItems: readonly SidebarItem[] = [
   {
+    to: "/dashboard/sites",
+    label: "站点导航",
+    icon: Globe,
+    activePrefixes: ["/dashboard/sites"],
+  },
+  {
     to: "/dashboard/planning",
     label: "企划",
     icon: BookOpen,
@@ -61,12 +67,6 @@ const planningItems: readonly SidebarItem[] = [
     label: "任务大厅",
     icon: Magnet,
     activePrefixes: ["/dashboard/task-plaza"],
-  },
-  {
-    to: "/dashboard/sites",
-    label: "站点导航",
-    icon: Globe,
-    activePrefixes: ["/dashboard/sites"],
   },
 ];
 
@@ -227,14 +227,19 @@ export function firstAccessibleOrgAdminPath(
   return sections[0]?.items[0]?.to ?? null;
 }
 
-function isSidebarItemActive(pathname: string, item: SidebarItem): boolean {
+function isSidebarItemActive(
+  pathname: string,
+  item: SidebarItem,
+  siteNavigationEnabled: boolean,
+): boolean {
   const matched = item.activePrefixes.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
   if (matched) {
     return true;
   }
-  if (pathname === "/dashboard" && item.to === "/dashboard/planning") return true;
+  const plazaEntry = siteNavigationEnabled ? "/dashboard/sites" : "/dashboard/planning";
+  if (pathname === "/dashboard" && item.to === plazaEntry) return true;
   return pathname === "/dashboard/org-admin" && item.to === "/dashboard/org-admin/projects";
 }
 
@@ -242,21 +247,28 @@ function sidebarSections(
   pathname: string,
   role: string | null | undefined,
   permissions: readonly string[] | undefined,
+  siteNavigationEnabled: boolean,
 ): readonly SidebarSection[] {
   if (pathname.startsWith("/dashboard/workshop")) return [];
   if (pathname === "/dashboard/settings" || pathname.startsWith("/dashboard/settings/")) return [];
   if (pathname.startsWith("/dashboard/org-admin")) {
     return visibleOrgAdminSections(role, permissions);
   }
-  return [{ items: planningItems }];
+  const visiblePlanningItems = siteNavigationEnabled
+    ? planningItems
+    : planningItems.filter((item) => item.to !== "/dashboard/sites");
+  return [{ items: visiblePlanningItems }];
 }
 
 function sidebarItems(
   pathname: string,
   role: string | null | undefined,
   permissions: readonly string[] | undefined,
+  siteNavigationEnabled: boolean,
 ): readonly SidebarItem[] {
-  return sidebarSections(pathname, role, permissions).flatMap((section) => section.items);
+  return sidebarSections(pathname, role, permissions, siteNavigationEnabled).flatMap(
+    (section) => section.items,
+  );
 }
 
 function prefetchSidebarTarget(target: string): void {
@@ -274,10 +286,11 @@ function prefetchSidebarTarget(target: string): void {
 
 export default function AppSidebar() {
   const pathname = usePendingPathname();
-  const { role, permissions } = useCurrentUser();
-  const sections = sidebarSections(pathname, role, permissions);
-  const items = sidebarItems(pathname, role, permissions);
-  const activeItemTo = items.find((item) => isSidebarItemActive(pathname, item))?.to ?? null;
+  const { role, permissions, siteNavigationEnabled = true } = useCurrentUser();
+  const sections = sidebarSections(pathname, role, permissions, siteNavigationEnabled);
+  const items = sidebarItems(pathname, role, permissions, siteNavigationEnabled);
+  const activeItemTo =
+    items.find((item) => isSidebarItemActive(pathname, item, siteNavigationEnabled))?.to ?? null;
   const {
     containerRef: sidebarNavRef,
     indicatorRef: sidebarIndicatorRef,
@@ -312,7 +325,7 @@ export default function AppSidebar() {
               </div>
             )}
             {section.items.map((item) => {
-              const isActive = isSidebarItemActive(pathname, item);
+              const isActive = isSidebarItemActive(pathname, item, siteNavigationEnabled);
               const Icon = item.icon;
 
               return (
@@ -358,10 +371,11 @@ export default function AppSidebar() {
 
 export function MobileSubNav(): ReactElement | null {
   const pathname = usePendingPathname();
-  const { role, permissions } = useCurrentUser();
-  const items = sidebarItems(pathname, role, permissions);
+  const { role, permissions, siteNavigationEnabled = true } = useCurrentUser();
+  const items = sidebarItems(pathname, role, permissions, siteNavigationEnabled);
   const activeRef = useRef<HTMLAnchorElement>(null);
-  const activeItemTo = items.find((item) => isSidebarItemActive(pathname, item))?.to ?? null;
+  const activeItemTo =
+    items.find((item) => isSidebarItemActive(pathname, item, siteNavigationEnabled))?.to ?? null;
   const {
     containerRef: mobileNavRef,
     indicatorRef: mobileIndicatorRef,
@@ -389,7 +403,7 @@ export function MobileSubNav(): ReactElement | null {
         )}
       />
       {items.map((item) => {
-        const isActive = isSidebarItemActive(pathname, item);
+        const isActive = isSidebarItemActive(pathname, item, siteNavigationEnabled);
         const Icon = item.icon;
 
         return (

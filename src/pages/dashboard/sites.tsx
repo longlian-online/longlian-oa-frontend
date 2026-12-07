@@ -11,13 +11,13 @@ import {
   type ReactElement,
 } from "react";
 import { ArrowUpRight, Check, Copy, Globe, Pin, Search, SlidersHorizontal, X } from "lucide-react";
-import { Link, useLocation, useSearchParams } from "react-router";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router";
 
 import EmptyState from "@/components/EmptyState";
 import ListPageLayout from "@/components/ListPageLayout";
 import PageLoading from "@/components/PageLoading";
 import PaginationBar from "@/components/PaginationBar";
-import SiteLucideIcon from "@/components/SiteLucideIcon";
+import SiteIcon from "@/components/SiteIcon";
 import { $tip } from "@/components/tip";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -190,14 +190,22 @@ const SiteFilterBar = memo(function SiteFilterBar({
   );
 });
 
-export default function OrganizationSitesPage(): ReactElement {
+export default function OrganizationSitesPage(): ReactElement | null {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { role, permissions } = useCurrentUser();
+  const {
+    role,
+    permissions,
+    isLoading: userLoading,
+    siteNavigationEnabled = true,
+  } = useCurrentUser();
   const canManageSites = hasOrgSiteManageAccess(role, permissions);
 
   const { selectedGroup, keyword: submittedKeyword } = readSiteListView(searchParams);
-  const sitesQuery = useApiQuery(organizationSitesQuery());
+  const sitesQuery = useApiQuery({
+    ...organizationSitesQuery(),
+    enabled: !userLoading && siteNavigationEnabled,
+  });
   const sites = useMemo(
     () => (sitesQuery.data ?? []).filter((site) => isSafeHttpUrl(site.url)),
     [sitesQuery.data],
@@ -360,6 +368,11 @@ export default function OrganizationSitesPage(): ReactElement {
         ? "grid-cols-1 md:grid-cols-2"
         : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3";
 
+  if (userLoading) return null;
+  if (!siteNavigationEnabled) {
+    return <Navigate to="/dashboard/planning" replace />;
+  }
+
   return (
     <ListPageLayout className="gap-6" aria-busy={sitesQuery.isFetching || undefined}>
       {(sites.length > 0 || hasActiveFilters || canManageSites) && (
@@ -443,13 +456,13 @@ export default function OrganizationSitesPage(): ReactElement {
                       >
                         <div className="space-y-3">
                           <div className="flex items-center justify-between gap-2">
-                            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-accent-soft-border bg-accent-soft text-accent-soft-foreground">
-                              <SiteLucideIcon
-                                iconName={site.icon}
-                                aria-hidden="true"
-                                className="size-4.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover/resident:scale-110"
-                              />
-                            </div>
+                            <SiteIcon
+                              iconName={site.icon}
+                              iconUrl={site.iconUrl}
+                              alt={site.name}
+                              variant="resident"
+                              iconClassName="motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover/resident:scale-110"
+                            />
 
                             <div className="flex items-center gap-1">
                               <button
@@ -541,13 +554,12 @@ export default function OrganizationSitesPage(): ReactElement {
                           )}
                         >
                           <div className="flex min-w-0 items-center gap-3">
-                            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-                              <SiteLucideIcon
-                                iconName={site.icon}
-                                aria-hidden="true"
-                                className="size-4"
-                              />
-                            </div>
+                            <SiteIcon
+                              iconName={site.icon}
+                              iconUrl={site.iconUrl}
+                              alt={site.name}
+                              variant="ledger"
+                            />
 
                             <div className="min-w-0">
                               <div className="flex min-w-0 items-center gap-2">
