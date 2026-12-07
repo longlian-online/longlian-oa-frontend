@@ -361,13 +361,6 @@ export default function OrganizationSitesPage(): ReactElement | null {
       }));
   }, [filteredSites, isDefaultOverview, residentSites]);
 
-  const residentGridClassName =
-    residentSites.length === 1
-      ? "grid-cols-1"
-      : residentSites.length === 2
-        ? "grid-cols-1 md:grid-cols-2"
-        : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3";
-
   if (userLoading) return null;
   if (!siteNavigationEnabled) {
     return <Navigate to="/dashboard/planning" replace />;
@@ -436,14 +429,14 @@ export default function OrganizationSitesPage(): ReactElement | null {
             {residentSites.length > 0 && (
               <section
                 aria-label="常驻"
-                className="space-y-2.5 rounded-2xl border border-border bg-muted/45 p-2.5 dark:bg-muted/25"
+                className="space-y-3 rounded-2xl border border-border bg-muted/45 p-3.5 dark:bg-muted/25"
               >
-                <div className="flex items-center gap-1.5 px-2 pt-0.5 text-xs font-medium text-muted-foreground">
+                <div className="flex items-center gap-1.5 px-1 text-xs font-medium text-muted-foreground">
                   <Pin aria-hidden="true" className="size-3.5" />
                   <h2>常驻</h2>
                 </div>
 
-                <div className={cn("motion-stagger-grid grid gap-2.5", residentGridClassName)}>
+                <div className="motion-stagger-grid grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {residentSites.map((site) => {
                     const host = formatSiteHost(site.url);
                     const groupLabel = resolveSiteGroupLabel(resolveSiteGroupKey(site.groupName));
@@ -452,7 +445,7 @@ export default function OrganizationSitesPage(): ReactElement | null {
                     return (
                       <article
                         key={site.id}
-                        className="motion-card-lift group/resident relative flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-colors hover:border-foreground/20 dark:shadow-none dark:hover:border-foreground/24"
+                        className="motion-card-lift group/resident relative flex min-h-36 flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-colors hover:border-foreground/20 dark:shadow-none dark:hover:border-foreground/24"
                       >
                         <div className="space-y-3">
                           <div className="flex items-center justify-between gap-2">
@@ -490,12 +483,12 @@ export default function OrganizationSitesPage(): ReactElement | null {
                           </div>
 
                           <div>
-                            <h3 className="truncate text-base font-medium leading-6 tracking-[-0.01em] text-foreground">
+                            <h3 className="truncate text-[15px] font-medium leading-6 tracking-[-0.01em] text-foreground">
                               <a
                                 href={site.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                                className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
                               >
                                 {site.name}
                               </a>
@@ -520,103 +513,95 @@ export default function OrganizationSitesPage(): ReactElement | null {
               </section>
             )}
 
-            {groupedLedgerEntries.map((group) => {
-              const isOdd = group.items.length % 2 === 1;
-              return (
-                <section key={group.key} aria-label={group.label} className="space-y-2">
-                  <div className="flex items-center gap-2 px-1">
-                    <h2 className="text-xs font-medium text-muted-foreground">{group.label}</h2>
-                    <span className="text-xs tabular-nums text-muted-foreground/70">
-                      {group.items.length}
-                    </span>
-                  </div>
+            {groupedLedgerEntries.map((group) => (
+              <section key={group.key} aria-label={group.label} className="space-y-3">
+                <div className="flex items-center gap-2 px-1">
+                  <h2 className="text-xs font-medium text-muted-foreground">{group.label}</h2>
+                  <span className="text-xs tabular-nums text-muted-foreground/70">
+                    {group.items.length}
+                  </span>
+                </div>
 
-                  <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] md:grid-cols-2 dark:shadow-none">
-                    {group.items.map((site, index) => {
-                      const isLast = index === group.items.length - 1;
-                      const isSecondLastEven = !isOdd && index === group.items.length - 2;
-                      const isLeftColumn = index % 2 === 0;
-                      const host = formatSiteHost(site.url);
-                      const isCopied = copiedId === site.id;
+                <div className="motion-stagger-grid grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {group.items.map((site) => {
+                    const host = formatSiteHost(site.url);
+                    const isCopied = copiedId === site.id;
 
-                      return (
-                        <article
-                          key={site.id}
-                          className={cn(
-                            "group/ledger relative flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-muted/45",
-                            !isLast &&
-                              (isSecondLastEven
-                                ? "border-b border-border md:border-b-0"
-                                : "border-b border-border"),
-                            isLeftColumn &&
-                              group.items.length > 1 &&
-                              "md:border-r md:border-border",
-                          )}
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
+                    return (
+                      <article
+                        key={site.id}
+                        className="motion-card-lift group/site relative flex min-h-36 flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-colors hover:border-foreground/20 dark:shadow-none dark:hover:border-foreground/24"
+                      >
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2">
                             <SiteIcon
                               iconName={site.icon}
                               iconUrl={site.iconUrl}
                               alt={site.name}
                               variant="ledger"
+                              iconClassName="motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover/site:scale-110"
                             />
 
-                            <div className="min-w-0">
-                              <div className="flex min-w-0 items-center gap-2">
-                                <h3 className="truncate text-sm font-medium text-foreground">
-                                  <a
-                                    href={site.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
-                                  >
-                                    {site.name}
-                                  </a>
-                                </h3>
-                                {site.resident && !isDefaultOverview && (
-                                  <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-soft-foreground">
-                                    常驻
-                                  </span>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                aria-label={`复制链接：${site.name}`}
+                                title="复制链接"
+                                onClick={(event) => void handleCopyUrl(event, site)}
+                                className="relative z-10 flex size-7 cursor-pointer items-center justify-center rounded-full text-muted-foreground opacity-0 transition-[opacity,background-color,color] group-hover/site:opacity-100 hover:bg-secondary hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                {isCopied ? (
+                                  <Check aria-hidden="true" className="size-3.5" />
+                                ) : (
+                                  <Copy aria-hidden="true" className="size-3.5" />
                                 )}
-                                <span className="hidden truncate font-mono text-xs text-muted-foreground/80 sm:inline">
-                                  {host}
-                                </span>
-                              </div>
-                              <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                                {site.description || host}
-                              </p>
+                              </button>
+
+                              <span
+                                aria-hidden="true"
+                                className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors duration-150 group-hover/site:bg-accent-soft group-hover/site:text-accent-soft-foreground"
+                              >
+                                <span>直达</span>
+                                <ArrowUpRight className="size-3.5 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover/site:translate-x-0.5 motion-safe:group-hover/site:-translate-y-0.5" />
+                              </span>
                             </div>
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-1">
-                            <button
-                              type="button"
-                              aria-label={`复制链接：${site.name}`}
-                              title="复制链接"
-                              onClick={(event) => void handleCopyUrl(event, site)}
-                              className="relative z-10 flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-[opacity,background-color,color] group-hover/ledger:opacity-100 hover:bg-secondary hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              {isCopied ? (
-                                <Check aria-hidden="true" className="size-3.5" />
-                              ) : (
-                                <Copy aria-hidden="true" className="size-3.5" />
+                          <div>
+                            <div className="flex min-w-0 items-center gap-2">
+                              <h3 className="truncate text-[15px] font-medium leading-6 tracking-[-0.01em] text-foreground">
+                                <a
+                                  href={site.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                                >
+                                  {site.name}
+                                </a>
+                              </h3>
+                              {site.resident && !isDefaultOverview && (
+                                <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-soft-foreground">
+                                  常驻
+                                </span>
                               )}
-                            </button>
-                            <span
-                              aria-hidden="true"
-                              className="flex size-7 items-center justify-center text-muted-foreground transition-colors group-hover/ledger:text-foreground"
-                            >
-                              <ArrowUpRight className="size-4 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover/ledger:translate-x-0.5 motion-safe:group-hover/ledger:-translate-y-0.5" />
-                            </span>
+                            </div>
+                            {site.description ? (
+                              <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-muted-foreground">
+                                {site.description}
+                              </p>
+                            ) : null}
                           </div>
-                        </article>
-                      );
-                    })}
-                    {isOdd && group.items.length > 1 && <div className="hidden md:block" />}
-                  </div>
-                </section>
-              );
-            })}
+                        </div>
+
+                        <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                          <span className="truncate font-mono">{host}</span>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
           </div>
 
           <PaginationBar

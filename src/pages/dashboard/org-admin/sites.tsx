@@ -907,17 +907,17 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                     onChange={(event) => void handleIconInputChange(event)}
                   />
                   {form.iconFile?.previewUrl ? (
-                    <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/75 bg-white p-1.5 dark:border-border/80 dark:bg-zinc-100">
+                    <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border/75 bg-white dark:border-border/80 dark:bg-zinc-100">
                       <RemoteImage
                         src={form.iconFile.previewUrl}
                         alt={form.name || "站点图标"}
-                        fit="contain"
-                        className="size-full bg-transparent"
-                        imgClassName="size-full rounded-[4px]"
+                        fit="cover"
+                        className="size-full rounded-full bg-transparent"
+                        imgClassName="size-full rounded-full"
                       />
                     </div>
                   ) : (
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-dashed border-border bg-background text-muted-foreground">
+                    <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-dashed border-border bg-background text-muted-foreground">
                       <ImagePlus className="size-5" aria-hidden="true" />
                     </div>
                   )}
