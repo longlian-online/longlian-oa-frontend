@@ -1,14 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from "react";
-import {
-  AlertCircle,
-  Download,
-  Eye,
-  Loader2,
-  Paperclip,
-  RotateCw,
-  Trash2,
-  X,
-} from "lucide-react";
+import { AlertCircle, Download, Eye, Loader2, Paperclip, RotateCw, Trash2, X } from "lucide-react";
 
 import { ApiError } from "@/api/apiError";
 import FileTypeIcon from "@/components/AttachmentPreview/FileTypeIcon";

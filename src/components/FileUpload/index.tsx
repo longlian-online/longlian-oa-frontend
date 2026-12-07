@@ -69,8 +69,8 @@ export default function FileUpload({
   const { uploading, progress = null, uploadFile, retryUpload, cancelUpload } = useUploadFile();
   const [isDragging, setIsDragging] = useState(false);
   const [localFile, setLocalFile] = useState<File | null>(null);
-  const ownedBlobUrlRef = useRef<string | null>(null);
   const pendingFileRef = useRef<File | null>(null);
+  const ownedBlobUrlRef = useRef<string | null>(null);
 
   const isInterrupted = progress?.phase === "interrupted";
   const isBusy = uploading || isInterrupted;
