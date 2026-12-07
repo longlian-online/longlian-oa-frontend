@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/api/apiError";
-import { createFileUpload } from "@/api/file";
+import { abortMultipartUpload, createFileUpload, initMultipartUpload } from "@/api/file";
 import { useApiMutation } from "@/hooks/queries/useApiQuery";
 import { $tip } from "@/components/tip";
 import { requestImageCrop, UploadCancelledError } from "@/lib/imageCropRequest";
@@ -11,7 +11,14 @@ import {
   PROJECT_IMAGE_MAX_BYTES,
   STATIC_IMAGE_ACCEPT,
 } from "@/lib/imageCrop";
-import { getSessionSnapshot } from "@/lib/session";
+import {
+  computeCompletedBytes,
+  executeMultipartSession,
+  MULTIPART_THRESHOLD_BYTES,
+  MultipartInterruptedError,
+  type MultipartSession,
+} from "@/lib/multipartUpload";
+import { getSessionSnapshot, type SessionSnapshot } from "@/lib/session";
 import { isScopeCurrent } from "@/lib/queryKeys";
 import { AuthExpiredError } from "@/lib/authError";
 
@@ -20,6 +27,7 @@ import type {
   FileValidationOptions,
   UploadedFileInfo,
   UploadBizType,
+  UploadProgress,
 } from "@/types/file";
 
 const DEFAULT_MAX_SIZE = 50 * 1024 * 1024;
@@ -120,9 +128,18 @@ interface UploadFileOptions extends FileValidationOptions {
   skipCrop?: boolean;
 }
 
+interface InterruptedMultipartState {
+  session: MultipartSession;
+  scope: "account" | "org";
+  started: SessionSnapshot;
+}
+
 export interface UseUploadFileResult {
   uploading: boolean;
+  progress: UploadProgress | null;
   uploadFile: (file: File, options: UploadFileOptions) => Promise<UploadedFileInfo>;
+  retryUpload: () => Promise<UploadedFileInfo | null>;
+  cancelUpload: () => void;
 }
 
 export function getFileExt(fileName: string): string {
@@ -177,27 +194,43 @@ async function uploadToPresignedUrl(
   uploadUrl: string,
   file: File,
   contentDisposition?: string,
+  signal?: AbortSignal,
 ): Promise<void> {
   if (!uploadUrl) return;
 
   const fileExt = getFileExt(file.name);
   const fileMime = normalizeMimeType(file, fileExt);
-  const response = await fetch(uploadUrl, {
+  const init: RequestInit = {
     method: "PUT",
     headers: contentDisposition
       ? { "Content-Type": fileMime, "Content-Disposition": contentDisposition }
       : { "Content-Type": fileMime },
     body: file,
-  });
+  };
+  if (signal) {
+    init.signal = signal;
+  }
+  const response = await fetch(uploadUrl, init);
 
   if (!response.ok) {
     throw new Error(`文件上传失败：${response.status}`);
   }
 }
 
+function abortRemoteMultipartQuietly(fileId: string, uploadId: string): void {
+  void abortMultipartUpload({ fileId, uploadId }).catch(() => {
+    /* 释放远端碎片失败时由 COS 生命周期规则兜底清理。 */
+  });
+}
+
 export function useUploadFile(): UseUploadFileResult {
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState<UploadProgress | null>(null);
   const activeUploads = useRef(0);
+  const controllerRef = useRef<AbortController | null>(null);
+  const activeMultipartRef = useRef<{ fileId: string; uploadId: string } | null>(null);
+  const interruptedRef = useRef<InterruptedMultipartState | null>(null);
+
   const allocation = useApiMutation({
     mutationFn: (dto: CreateFileReqDTO) => createFileUpload(dto),
     allowConcurrent: true,
@@ -207,8 +240,124 @@ export function useUploadFile(): UseUploadFileResult {
     allowConcurrent: true,
     scope: "account",
   });
+  const multipartAllocation = useApiMutation({
+    mutationFn: (dto: CreateFileReqDTO) => initMultipartUpload(dto),
+    allowConcurrent: true,
+  });
+
+  const cancelUpload = useCallback((): void => {
+    const controller = controllerRef.current;
+    controllerRef.current = null;
+    if (controller) {
+      controller.abort();
+    }
+    const target = activeMultipartRef.current ?? interruptedRef.current?.session ?? null;
+    activeMultipartRef.current = null;
+    interruptedRef.current = null;
+    if (target) {
+      abortRemoteMultipartQuietly(target.fileId, target.uploadId);
+    }
+    setProgress(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      controllerRef.current?.abort();
+      const target = activeMultipartRef.current ?? interruptedRef.current?.session ?? null;
+      if (target) {
+        abortRemoteMultipartQuietly(target.fileId, target.uploadId);
+      }
+    };
+  }, []);
+
+  const runMultipart = async (
+    session: MultipartSession,
+    scope: "account" | "org",
+    started: SessionSnapshot,
+  ): Promise<UploadedFileInfo> => {
+    const ensureCurrent = (): void => {
+      if (!isScopeCurrent(scope, started)) throw new DOMException("会话已切换", "AbortError");
+    };
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    activeMultipartRef.current = { fileId: session.fileId, uploadId: session.uploadId };
+    interruptedRef.current = null;
+
+    activeUploads.current += 1;
+    setUploading(true);
+    try {
+      await executeMultipartSession(session, {
+        signal: controller.signal,
+        onProgress: (nextProgress) => setProgress(nextProgress),
+        ensureCurrent,
+      });
+
+      ensureCurrent();
+      activeMultipartRef.current = null;
+      controllerRef.current = null;
+      setProgress(null);
+
+      const uploadedFile: UploadedFileInfo = {
+        fileId: session.fileId,
+        fileName: session.fileName,
+        fileSize: session.fileSize,
+        fileMime: session.fileMime,
+        previewUrl: session.fileMime.startsWith("image/")
+          ? URL.createObjectURL(session.file)
+          : undefined,
+      };
+      $tip("文件上传成功", "success");
+      return uploadedFile;
+    } catch (error) {
+      controllerRef.current = null;
+      activeMultipartRef.current = null;
+
+      if (error instanceof MultipartInterruptedError) {
+        const completedBytes = computeCompletedBytes(session);
+        const percent =
+          session.fileSize > 0
+            ? Math.min(99, Math.floor((completedBytes / session.fileSize) * 100))
+            : 0;
+        interruptedRef.current = { session, scope, started };
+        setProgress({
+          fileName: session.fileName,
+          loadedBytes: completedBytes,
+          totalBytes: session.fileSize,
+          percent,
+          phase: "interrupted",
+        });
+        $tip(error.message, "error");
+        throw error;
+      }
+
+      if (error instanceof Error && error.name === "AbortError") {
+        setProgress(null);
+        throw error;
+      }
+
+      abortRemoteMultipartQuietly(session.fileId, session.uploadId);
+      setProgress(null);
+      if (!(error instanceof ApiError) && !(error instanceof AuthExpiredError)) {
+        $tip(error instanceof Error ? error.message : "文件上传失败", "error");
+      }
+      throw error;
+    } finally {
+      activeUploads.current -= 1;
+      setUploading(activeUploads.current > 0);
+    }
+  };
+
+  const retryUpload = async (): Promise<UploadedFileInfo | null> => {
+    const saved = interruptedRef.current;
+    if (!saved) return null;
+    return runMultipart(saved.session, saved.scope, saved.started);
+  };
 
   const uploadFile = async (file: File, options: UploadFileOptions): Promise<UploadedFileInfo> => {
+    if (interruptedRef.current) {
+      cancelUpload();
+    }
+
     const optimizableImage = isOptimizableImageBizType(options.bizType);
     const isProjectImage = options.bizType === "cover" || options.bizType === "thumbnail";
     const resolvedAccept = optimizableImage
@@ -240,6 +389,7 @@ export function useUploadFile(): UseUploadFileResult {
     };
     activeUploads.current += 1;
     setUploading(true);
+    let handedOffToMultipart = false;
     try {
       const originalFile = file;
       let cropped = false;
@@ -275,16 +425,77 @@ export function useUploadFile(): UseUploadFileResult {
       ensureCurrent();
       const fileExt = getFileExt(file.name);
       const fileMime = normalizeMimeType(file, fileExt);
-      const resource = await (
-        options.bizType === "avatar" ? avatarAllocation : allocation
-      ).mutateAsync({
+      const createDto: CreateFileReqDTO = {
         fileName: file.name,
         fileExt,
         fileSize: file.size,
         fileMime,
         bizType: options.bizType,
         bizId: options.bizId,
-      });
+      };
+
+      if (file.size > MULTIPART_THRESHOLD_BYTES && !isOptimizableImageBizType(options.bizType)) {
+        setProgress({
+          fileName: file.name,
+          loadedBytes: 0,
+          totalBytes: file.size,
+          percent: 0,
+          phase: "uploading",
+        });
+        const initRes = await multipartAllocation.mutateAsync(createDto);
+        ensureCurrent();
+        if (
+          initRes.mode === "MULTIPART" &&
+          initRes.uploadId &&
+          initRes.partSize &&
+          initRes.partCount
+        ) {
+          const session: MultipartSession = {
+            file,
+            fileName: file.name,
+            fileSize: file.size,
+            fileMime,
+            fileId: initRes.fileId,
+            uploadId: initRes.uploadId,
+            partSize: initRes.partSize,
+            partCount: initRes.partCount,
+            completedParts: new Map<number, string>(),
+            partUrls: new Map<number, string>(),
+          };
+          handedOffToMultipart = true;
+          activeUploads.current -= 1;
+          return await runMultipart(session, scope, started);
+        }
+
+        const singleController = new AbortController();
+        controllerRef.current = singleController;
+        try {
+          await uploadToPresignedUrl(
+            initRes.uploadUrl ?? "",
+            file,
+            initRes.contentDisposition,
+            singleController.signal,
+          );
+        } finally {
+          controllerRef.current = null;
+          setProgress(null);
+        }
+
+        ensureCurrent();
+        const uploadedFile: UploadedFileInfo = {
+          fileId: initRes.fileId,
+          fileName: file.name,
+          fileSize: file.size,
+          fileMime,
+          previewUrl: fileMime.startsWith("image/") ? URL.createObjectURL(file) : undefined,
+        };
+        $tip("文件上传成功", "success");
+        return uploadedFile;
+      }
+
+      const resource = await (
+        options.bizType === "avatar" ? avatarAllocation : allocation
+      ).mutateAsync(createDto);
 
       await uploadToPresignedUrl(resource.uploadUrl, file, resource.contentDisposition);
 
@@ -300,20 +511,25 @@ export function useUploadFile(): UseUploadFileResult {
       $tip("文件上传成功", "success");
       return uploadedFile;
     } catch (error) {
-      if (
-        !(error instanceof UploadCancelledError) &&
-        !(error instanceof Error && error.name === "AbortError") &&
-        !(error instanceof ApiError) &&
-        !(error instanceof AuthExpiredError)
-      ) {
-        $tip(error instanceof Error ? error.message : "文件上传失败", "error");
+      if (!handedOffToMultipart) {
+        setProgress(null);
+        if (
+          !(error instanceof UploadCancelledError) &&
+          !(error instanceof Error && error.name === "AbortError") &&
+          !(error instanceof ApiError) &&
+          !(error instanceof AuthExpiredError)
+        ) {
+          $tip(error instanceof Error ? error.message : "文件上传失败", "error");
+        }
       }
       throw error;
     } finally {
-      activeUploads.current -= 1;
-      setUploading(activeUploads.current > 0);
+      if (!handedOffToMultipart) {
+        activeUploads.current -= 1;
+        setUploading(activeUploads.current > 0);
+      }
     }
   };
 
-  return { uploading, uploadFile };
+  return { uploading, progress, uploadFile, retryUpload, cancelUpload };
 }

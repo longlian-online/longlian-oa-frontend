@@ -107,8 +107,10 @@ export default function TaskSubmitPanel({
   const [handoverNote, setHandoverNote] = useState("");
   const [previousNotes, setPreviousNotes] = useState<TaskHandoverNoteVO[]>([]);
   const [uploads, setUploads] = useState<Record<string, UploadedFileInfo | null>>({});
+  const [busyFields, setBusyFields] = useState<Record<string, boolean>>({});
   const [restoring, setRestoring] = useState(restoreDraft);
   const submittingLock = useRef(false);
+  const hasBusyUpload = Object.values(busyFields).some(Boolean);
 
   useEffect(() => {
     if (!restoreDraft) return;
@@ -194,7 +196,7 @@ export default function TaskSubmitPanel({
     <Dialog
       open={open}
       onOpenChange={(nextOpen, details) => {
-        if (submitting || details.reason !== "close-press") {
+        if (submitting || hasBusyUpload || details.reason !== "close-press") {
           details.cancel();
           return;
         }
@@ -251,6 +253,13 @@ export default function TaskSubmitPanel({
                         value={uploads[field.key] ?? null}
                         title={`上传${field.label}`}
                         description="图片、文档、视频和音频不超过 50MB，压缩包不超过 500MB"
+                        onBusyChange={(busy) =>
+                          setBusyFields((current) =>
+                            current[field.key] === busy
+                              ? current
+                              : { ...current, [field.key]: busy },
+                          )
+                        }
                         onChange={(file) => {
                           if (submittingLock.current) return;
                           setUploads((current) => ({ ...current, [field.key]: file }));
@@ -327,7 +336,7 @@ export default function TaskSubmitPanel({
             <Button
               variant="outline"
               className="rounded-full"
-              disabled={submitting || restoring || !extraValid}
+              disabled={submitting || restoring || hasBusyUpload || !extraValid}
               onClick={() => void handleSecondary()}
             >
               {secondaryLabel}
@@ -335,7 +344,7 @@ export default function TaskSubmitPanel({
           )}
           <Button
             className="rounded-full"
-            disabled={submitting || restoring || !extraValid}
+            disabled={submitting || restoring || hasBusyUpload || !extraValid}
             onClick={() => void handleSubmit()}
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
