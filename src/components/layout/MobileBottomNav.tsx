@@ -5,13 +5,15 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { usePendingPathname } from "@/hooks/usePendingPathname";
 import { hasAnyOrgAdminAccess } from "@/lib/organizationRole";
 import { cn } from "@/lib/utils";
-import { DASHBOARD_NAV_ITEMS, isPrimaryNavActive } from "./navigation";
+import { isPrimaryNavActive, resolveDashboardNavItems } from "./navigation";
 
 export default function MobileBottomNav(): ReactElement {
   const pathname = usePendingPathname();
-  const { role, permissions } = useCurrentUser();
+  const { role, permissions, siteNavigationEnabled = false } = useCurrentUser();
   const isManager = hasAnyOrgAdminAccess(role, permissions);
-  const items = DASHBOARD_NAV_ITEMS.filter((item) => !item.adminOnly || isManager);
+  const items = resolveDashboardNavItems(siteNavigationEnabled).filter(
+    (item) => !item.adminOnly || isManager,
+  );
 
   return (
     <nav

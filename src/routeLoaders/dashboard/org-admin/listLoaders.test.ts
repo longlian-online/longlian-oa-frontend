@@ -8,6 +8,7 @@ import { loader as projects } from "./projects";
 import { loader as projectTypes } from "./project-types";
 import { loader as fields } from "./preset-fields";
 import { loader as tags } from "./preset-tags";
+import { loader as sites } from "./sites";
 import { loader as templates } from "./workflows/index";
 import { loader as members } from "./members";
 import { loader as invites } from "./invites";
@@ -38,6 +39,7 @@ describe("组织管理列表预取", () => {
     [projectTypes, "projectTypes"],
     [fields, "presetFields"],
     [tags, "presetTags"],
+    [sites, "sites"],
   ] as const)("读取关键词与页码而不是默认条件 %s", async (loader, key) => {
     await loader(args("keyword=%20hello%20&page=3"));
     expect(fetchApiQuery).toHaveBeenCalledOnce();

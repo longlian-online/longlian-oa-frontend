@@ -27,7 +27,7 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTheme } from "@/hooks/useTheme";
 import { clearSession, getSessionSnapshot } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import { DASHBOARD_NAV_ITEMS, isPrimaryNavActive } from "./navigation";
+import { resolveDashboardNavItems, isPrimaryNavActive } from "./navigation";
 import OrganizationIdentity from "./OrganizationIdentity";
 
 import type { UseOrganizationSwitcherResult } from "@/hooks/useOrganizationSwitcher";
@@ -52,7 +52,7 @@ interface AppHeaderProps {
 export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactElement {
   const pathname = usePendingPathname();
   const navigate = useNavigate();
-  const { user, role, permissions } = useCurrentUser();
+  const { user, role, permissions, siteNavigationEnabled = false } = useCurrentUser();
   const { theme, setTheme } = useTheme();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isJoinOpen, setIsJoinOpen] = useState(false);
@@ -129,7 +129,7 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
     }
   };
 
-  const visibleNavItems = DASHBOARD_NAV_ITEMS.filter(
+  const visibleNavItems = resolveDashboardNavItems(siteNavigationEnabled).filter(
     (item) => !item.adminOnly || hasAnyOrgAdminAccess(role, permissions),
   );
   const activeNavTo =

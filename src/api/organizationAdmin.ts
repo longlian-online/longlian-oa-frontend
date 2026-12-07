@@ -41,6 +41,13 @@ import type {
   OrganizationPresetTagListDTO,
   OrganizationPresetTagVO,
   OrganizationPresetTagWriteDTO,
+  OrganizationSiteAdminVO,
+  OrganizationSiteGroupSaveDTO,
+  OrganizationSiteGroupVO,
+  OrganizationSiteListDTO,
+  OrganizationSiteSaveDTO,
+  OrganizationSiteSettingsDTO,
+  OrganizationSiteSettingsVO,
   OrgMemberAssignRolesDTO,
   OrgPermissionVO,
   OrgRoleBriefVO,
@@ -476,5 +483,92 @@ export async function updateOrganizationTaskTemplate(
   return orgAdminRequest(`/orgadmin/task/template/${templateId}`, {
     method: "PUT",
     body: JSON.stringify(dto),
+  });
+}
+
+export async function getOrganizationAdminSites(
+  dto: OrganizationSiteListDTO,
+): Promise<OrganizationPageResult<OrganizationSiteAdminVO>> {
+  return orgAdminRequest(
+    withQuery("/orgadmin/sites", {
+      keyword: dto.keyword,
+      pageNum: dto.pageNum,
+      pageSize: dto.pageSize,
+    }),
+  );
+}
+
+export async function getOrganizationSiteGroups(): Promise<OrganizationSiteGroupVO[]> {
+  return orgAdminRequest("/orgadmin/sites/groups");
+}
+
+export async function createOrganizationSiteGroup(
+  dto: OrganizationSiteGroupSaveDTO,
+): Promise<void> {
+  return orgAdminRequest("/orgadmin/sites/groups", {
+    method: "POST",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function updateOrganizationSiteGroup(
+  groupId: string,
+  dto: OrganizationSiteGroupSaveDTO,
+): Promise<void> {
+  return orgAdminRequest(`/orgadmin/sites/groups/${groupId}`, {
+    method: "PUT",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function deleteOrganizationSiteGroup(groupId: string): Promise<void> {
+  return orgAdminRequest(`/orgadmin/sites/groups/${groupId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function getOrganizationSiteSettings(): Promise<OrganizationSiteSettingsVO> {
+  return orgAdminRequest("/orgadmin/sites/settings");
+}
+
+export async function updateOrganizationSiteSettings(
+  dto: OrganizationSiteSettingsDTO,
+): Promise<void> {
+  return orgAdminRequest("/orgadmin/sites/settings", {
+    method: "PUT",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function createOrganizationSite(dto: OrganizationSiteSaveDTO): Promise<void> {
+  return orgAdminRequest("/orgadmin/sites", {
+    method: "POST",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function updateOrganizationSite(
+  siteId: string,
+  dto: OrganizationSiteSaveDTO,
+): Promise<void> {
+  return orgAdminRequest(`/orgadmin/sites/${siteId}`, {
+    method: "PUT",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function changeOrganizationSiteStatus(
+  siteId: string,
+  status: OrganizationResourceStatus,
+): Promise<void> {
+  return orgAdminRequest(`/orgadmin/sites/${siteId}/status`, {
+    method: "PUT",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function deleteOrganizationSite(siteId: string): Promise<void> {
+  return orgAdminRequest(`/orgadmin/sites/${siteId}`, {
+    method: "DELETE",
   });
 }

@@ -9,6 +9,7 @@ import {
   isOptimizableImageBizType,
   optimizeImageForUpload,
   PROJECT_IMAGE_MAX_BYTES,
+  SITE_ICON_MAX_BYTES,
   STATIC_IMAGE_ACCEPT,
 } from "@/lib/imageCrop";
 import { getSessionSnapshot } from "@/lib/session";
@@ -211,6 +212,7 @@ export function useUploadFile(): UseUploadFileResult {
   const uploadFile = async (file: File, options: UploadFileOptions): Promise<UploadedFileInfo> => {
     const optimizableImage = isOptimizableImageBizType(options.bizType);
     const isProjectImage = options.bizType === "cover" || options.bizType === "thumbnail";
+    const isSiteIcon = options.bizType === "site_icon";
     const resolvedAccept = optimizableImage
       ? (options.accept ?? [...STATIC_IMAGE_ACCEPT]).filter((ext) => ext.toLowerCase() !== "gif")
       : options.accept;
@@ -219,7 +221,9 @@ export function useUploadFile(): UseUploadFileResult {
       accept: resolvedAccept,
       maxSize: isProjectImage
         ? Math.min(options.maxSize ?? PROJECT_IMAGE_MAX_BYTES, PROJECT_IMAGE_MAX_BYTES)
-        : options.maxSize,
+        : isSiteIcon
+          ? Math.min(options.maxSize ?? SITE_ICON_MAX_BYTES, SITE_ICON_MAX_BYTES)
+          : options.maxSize,
     };
     const processedValidationOptions: FileValidationOptions = optimizableImage
       ? {
@@ -254,13 +258,23 @@ export function useUploadFile(): UseUploadFileResult {
                 allowOriginal: false,
                 bizType: "thumbnail",
               })
-            : await requestImageCrop(
-                file,
-                options.bizType === "avatar" ? 1 : options.bizType === "cover" ? 2 / 3 : undefined,
-                isOptimizableImageBizType(options.bizType)
-                  ? { bizType: options.bizType }
-                  : undefined,
-              );
+            : options.bizType === "site_icon"
+              ? await requestImageCrop(file, 1, {
+                  shape: "round",
+                  allowOriginal: false,
+                  bizType: "site_icon",
+                })
+              : await requestImageCrop(
+                  file,
+                  options.bizType === "avatar"
+                    ? 1
+                    : options.bizType === "cover"
+                      ? 2 / 3
+                      : undefined,
+                  isOptimizableImageBizType(options.bizType)
+                    ? { bizType: options.bizType }
+                    : undefined,
+                );
         cropped = result !== originalFile;
         file = result;
         const croppedValidationError = validateFile(file, processedValidationOptions);

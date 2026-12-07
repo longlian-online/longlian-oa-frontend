@@ -13,6 +13,7 @@ export interface OrganizationSimpleInfoVO {
   avatarUrl?: string;
   role?: string;
   permissions?: string[];
+  siteNavigationEnabled?: boolean;
 }
 
 export interface OrgIdDTO {
