@@ -36,45 +36,60 @@ vi.mock("@/hooks/useCurrentUser", () => ({
 
 const SITES_FIXTURE: OrganizationSiteVO[] = [
   {
-    id: "1",
-    name: "ParaTranz 词条台",
-    url: "https://paratranz.cn/projects/baibako",
-    groupName: "协作工具",
-    icon: "Languages",
-    description: "术语与词条协同工作台",
-    resident: true,
-    priority: 100,
-  },
-  {
     id: "2",
+    groupId: "101",
+    groupName: "协作工具",
+    groupPriority: 80,
     name: "连载译名速查表",
     url: "https://docs.qq.com/sheet/glossary",
-    groupName: "协作工具",
     icon: "FileSpreadsheet",
-    description: "连载口癖与称呼表",
-    resident: false,
+    description: "",
     priority: 60,
   },
   {
     id: "3",
+    groupId: "102",
+    groupName: "发布阵地",
+    groupPriority: 100,
     name: "MangaDex 主页",
     url: "https://mangadex.org/group/baibako",
-    groupName: "发布阵地",
     icon: null,
     iconFileId: "8801",
     iconUrl: "https://cdn.example.org/site_icon/8801.webp?eo-img.resize=w/128/h/128",
     description: "海外漫画发布主页",
-    resident: false,
     priority: 50,
   },
   {
+    id: "1",
+    groupId: "101",
+    groupName: "协作工具",
+    groupPriority: 80,
+    name: "ParaTranz 词条台",
+    url: "https://paratranz.cn/projects/baibako",
+    icon: "Languages",
+    description: "术语与词条协同工作台",
+    priority: 95,
+  },
+  {
+    id: "5",
+    groupId: null,
+    groupName: null,
+    groupPriority: null,
+    name: "临时网盘",
+    url: "https://pan.example.org",
+    icon: "HardDrive",
+    description: "未分组外部站点",
+    priority: 999,
+  },
+  {
     id: "4",
+    groupId: "101",
+    groupName: "协作工具",
+    groupPriority: 80,
     name: "危险脚本链接",
     url: "javascript:alert(1)",
-    groupName: "协作工具",
     icon: "Globe",
     description: "不应被渲染",
-    resident: true,
     priority: 999,
   },
 ];
@@ -157,21 +172,31 @@ async function mountAt(
   });
 }
 
-test("默认全览展示常驻托盘与分组名录，过滤非法协议且不重复陈列常驻项", async (): Promise<void> => {
+test("无置顶托盘，按分组权重降序与组内站点权重降序展示方案 E 卡片，未分组归入末尾其他", async (): Promise<void> => {
   await mountAt();
   await vi.waitFor(() => {
-    expect(container.querySelector("section[aria-label='常驻']")).not.toBeNull();
+    expect(container.querySelector("section[aria-label='发布阵地']")).not.toBeNull();
   });
 
-  const residentSection = container.querySelector("section[aria-label='常驻']");
-  expect(residentSection).not.toBeNull();
-  expect(residentSection?.textContent).toContain("ParaTranz 词条台");
+  expect(container.querySelector("section[aria-label='常驻']")).toBeNull();
   expect(container.textContent).not.toContain("危险脚本链接");
 
+  const sections = Array.from(container.querySelectorAll("section[aria-label]"));
+  expect(sections.map((section) => section.getAttribute("aria-label"))).toEqual([
+    "发布阵地",
+    "协作工具",
+    "其他",
+  ]);
+
+  // 协作工具组内按站点权重 95 -> 60 排列
   const collabSection = container.querySelector("section[aria-label='协作工具']");
-  expect(collabSection).not.toBeNull();
-  expect(collabSection?.textContent).toContain("连载译名速查表");
-  expect(collabSection?.textContent).not.toContain("ParaTranz 词条台");
+  const collabTitles = Array.from(collabSection?.querySelectorAll("h3") ?? []).map((el) =>
+    el.textContent?.trim(),
+  );
+  expect(collabTitles).toEqual(["ParaTranz 词条台", "连载译名速查表"]);
+
+  // 复制按钮不嵌套在 <a> 内部（保证 HTML 语义合法）
+  expect(container.querySelector("a button")).toBeNull();
 
   const customIconImg = container.querySelector<HTMLImageElement>("img[alt='MangaDex 主页']");
   expect(customIconImg).not.toBeNull();
@@ -190,14 +215,10 @@ test("非默认 URL 直达、分组切换、搜索与前进后退同步 URL 并�
     expect(container.querySelector("section[aria-label='协作工具']")).not.toBeNull();
   });
 
-  // 筛选分组下不单独展示常驻托盘，常驻项回归所属分组并显示「常驻」标记
-  expect(container.querySelector("section[aria-label='常驻']")).toBeNull();
   const collabSection = container.querySelector("section[aria-label='协作工具']");
   expect(collabSection?.textContent).toContain("ParaTranz 词条台");
-  expect(collabSection?.textContent).toContain("常驻");
   expect(collabSection?.textContent).not.toContain("连载译名速查表");
 
-  // 清空搜索保留当前分组与 state
   const clearBtn = container.querySelector<HTMLButtonElement>("button[aria-label='清空搜索']");
   expect(clearBtn).not.toBeNull();
   await act(async () => {
@@ -210,7 +231,6 @@ test("非默认 URL 直达、分组切换、搜索与前进后退同步 URL 并�
     "/dashboard/planning",
   );
 
-  // 后退恢复关键词筛选
   const backBtn = Array.from(container.querySelectorAll("button")).find(
     (b) => b.textContent === "后退",
   );

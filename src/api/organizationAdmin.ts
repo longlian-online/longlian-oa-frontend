@@ -42,6 +42,8 @@ import type {
   OrganizationPresetTagVO,
   OrganizationPresetTagWriteDTO,
   OrganizationSiteAdminVO,
+  OrganizationSiteGroupSaveDTO,
+  OrganizationSiteGroupVO,
   OrganizationSiteListDTO,
   OrganizationSiteSaveDTO,
   OrganizationSiteSettingsDTO,
@@ -493,8 +495,33 @@ export async function getOrganizationAdminSites(
   );
 }
 
-export async function getOrganizationSiteGroups(): Promise<string[]> {
+export async function getOrganizationSiteGroups(): Promise<OrganizationSiteGroupVO[]> {
   return orgAdminRequest("/orgadmin/sites/groups");
+}
+
+export async function createOrganizationSiteGroup(
+  dto: OrganizationSiteGroupSaveDTO,
+): Promise<void> {
+  return orgAdminRequest("/orgadmin/sites/groups", {
+    method: "POST",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function updateOrganizationSiteGroup(
+  groupId: string,
+  dto: OrganizationSiteGroupSaveDTO,
+): Promise<void> {
+  return orgAdminRequest(`/orgadmin/sites/groups/${groupId}`, {
+    method: "PUT",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function deleteOrganizationSiteGroup(groupId: string): Promise<void> {
+  return orgAdminRequest(`/orgadmin/sites/groups/${groupId}`, {
+    method: "DELETE",
+  });
 }
 
 export async function getOrganizationSiteSettings(): Promise<OrganizationSiteSettingsVO> {
