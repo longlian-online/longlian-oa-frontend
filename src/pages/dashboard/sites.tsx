@@ -221,7 +221,7 @@ export default function OrganizationSitesPage(): ReactElement | null {
     role,
     permissions,
     isLoading: userLoading,
-    siteNavigationEnabled = true,
+    siteNavigationEnabled = false,
   } = useCurrentUser();
   const canManageSites = hasOrgSiteManageAccess(role, permissions);
 

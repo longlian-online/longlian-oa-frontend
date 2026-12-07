@@ -35,7 +35,7 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
       user: data ?? null,
       role: currentOrg?.role ?? session.role,
       permissions: currentOrg?.permissions,
-      siteNavigationEnabled: currentOrg?.siteNavigationEnabled !== false,
+      siteNavigationEnabled: Boolean(currentOrg?.siteNavigationEnabled),
       isLoading: isLoading || (Boolean(session.token) && orgsQuery.isLoading && !orgsQuery.data),
       isAuthenticated: Boolean(session.token),
       error: error?.message ?? null,

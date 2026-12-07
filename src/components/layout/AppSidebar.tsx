@@ -286,7 +286,7 @@ function prefetchSidebarTarget(target: string): void {
 
 export default function AppSidebar() {
   const pathname = usePendingPathname();
-  const { role, permissions, siteNavigationEnabled = true } = useCurrentUser();
+  const { role, permissions, siteNavigationEnabled = false } = useCurrentUser();
   const sections = sidebarSections(pathname, role, permissions, siteNavigationEnabled);
   const items = sidebarItems(pathname, role, permissions, siteNavigationEnabled);
   const activeItemTo =
@@ -371,7 +371,7 @@ export default function AppSidebar() {
 
 export function MobileSubNav(): ReactElement | null {
   const pathname = usePendingPathname();
-  const { role, permissions, siteNavigationEnabled = true } = useCurrentUser();
+  const { role, permissions, siteNavigationEnabled = false } = useCurrentUser();
   const items = sidebarItems(pathname, role, permissions, siteNavigationEnabled);
   const activeRef = useRef<HTMLAnchorElement>(null);
   const activeItemTo =

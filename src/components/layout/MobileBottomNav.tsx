@@ -9,7 +9,7 @@ import { isPrimaryNavActive, resolveDashboardNavItems } from "./navigation";
 
 export default function MobileBottomNav(): ReactElement {
   const pathname = usePendingPathname();
-  const { role, permissions, siteNavigationEnabled = true } = useCurrentUser();
+  const { role, permissions, siteNavigationEnabled = false } = useCurrentUser();
   const isManager = hasAnyOrgAdminAccess(role, permissions);
   const items = resolveDashboardNavItems(siteNavigationEnabled).filter(
     (item) => !item.adminOnly || isManager,

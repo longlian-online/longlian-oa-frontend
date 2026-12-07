@@ -7,11 +7,11 @@ export interface PrimaryNavItem {
   adminOnly?: boolean;
 }
 
-export function resolvePlazaEntryPath(siteNavigationEnabled = true): string {
+export function resolvePlazaEntryPath(siteNavigationEnabled = false): string {
   return siteNavigationEnabled ? "/dashboard/sites" : "/dashboard/planning";
 }
 
-export function resolveDashboardNavItems(siteNavigationEnabled = true): readonly PrimaryNavItem[] {
+export function resolveDashboardNavItems(siteNavigationEnabled = false): readonly PrimaryNavItem[] {
   return [
     { to: resolvePlazaEntryPath(siteNavigationEnabled), label: "广场", icon: Compass },
     { to: "/dashboard/workshop", label: "工坊", icon: Hammer },
@@ -19,7 +19,7 @@ export function resolveDashboardNavItems(siteNavigationEnabled = true): readonly
   ];
 }
 
-export const DASHBOARD_NAV_ITEMS: readonly PrimaryNavItem[] = resolveDashboardNavItems(true);
+export const DASHBOARD_NAV_ITEMS: readonly PrimaryNavItem[] = resolveDashboardNavItems(false);
 
 const PLAZA_PATHS = new Set([
   "/dashboard",
