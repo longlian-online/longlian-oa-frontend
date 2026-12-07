@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Eye, FileUp, ImagePlus, Loader2, X } from "lucide-react";
+import { AlertCircle, Eye, FileUp, ImagePlus, Loader2, X } from "lucide-react";
 
 import {
   closeAttachmentPreview,
@@ -8,8 +8,14 @@ import {
 import RemoteImage from "@/components/RemoteImage";
 import { Button } from "@/components/ui/button";
 import { useUploadFile } from "@/hooks/useUploadFile";
+import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { FileValidationOptions, UploadedFileInfo, UploadBizType } from "@/types/file";
+import type {
+  FileValidationOptions,
+  UploadedFileInfo,
+  UploadBizType,
+  UploadProgress,
+} from "@/types/file";
 
 interface FileUploadProps extends FileValidationOptions {
   bizType: UploadBizType;
@@ -22,10 +28,24 @@ interface FileUploadProps extends FileValidationOptions {
   className?: string;
   invalid?: boolean;
   onChange: (file: UploadedFileInfo | null) => void;
+  onBusyChange?: (busy: boolean) => void;
 }
 
 function getAcceptAttribute(accept?: string[]): string | undefined {
   return accept?.map((item) => (item.startsWith(".") ? item : `.${item}`)).join(",");
+}
+
+function formatProgressStatus(progress: UploadProgress): string {
+  if (progress.phase === "completing") {
+    return "正在完成处理…";
+  }
+  if (progress.phase === "retrying") {
+    return `网络波动，正在重试（${progress.retryAttempt ?? 1}/${progress.maxRetries ?? 3}）…`;
+  }
+  if (progress.phase === "interrupted") {
+    return `上传中断，已传 ${formatBytes(progress.loadedBytes)} / ${formatBytes(progress.totalBytes)}`;
+  }
+  return `${formatBytes(progress.loadedBytes)} / ${formatBytes(progress.totalBytes)}`;
 }
 
 export default function FileUpload({
@@ -41,17 +61,30 @@ export default function FileUpload({
   className,
   invalid = false,
   onChange,
+  onBusyChange,
 }: FileUploadProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const previewOwner = useRef(Symbol("task-submit-preview"));
-  const { uploading, uploadFile } = useUploadFile();
+  const { uploading, progress = null, uploadFile, retryUpload, cancelUpload } = useUploadFile();
   const [isDragging, setIsDragging] = useState(false);
   const [localFile, setLocalFile] = useState<File | null>(null);
+  const pendingFileRef = useRef<File | null>(null);
+
+  const isInterrupted = progress?.phase === "interrupted";
+  const isBusy = uploading || isInterrupted;
 
   useEffect(() => () => closeAttachmentPreview(previewOwner.current), []);
 
+  useEffect(() => {
+    onBusyChange?.(isBusy);
+    return () => {
+      if (isBusy) onBusyChange?.(false);
+    };
+  }, [isBusy, onBusyChange]);
+
   const handleUpload = async (file: File): Promise<void> => {
     if (!file) return;
+    pendingFileRef.current = file;
 
     try {
       const uploadedFile = await uploadFile(file, {
@@ -61,10 +94,31 @@ export default function FileUpload({
         maxSize,
       });
       if (bizType === "task_submit") setLocalFile(file);
+      pendingFileRef.current = null;
       onChange(uploadedFile);
     } catch {
       // 失败提示由接口层或预签名上传逻辑显示。
     }
+  };
+
+  const handleRetry = async (): Promise<void> => {
+    if (!retryUpload) return;
+    try {
+      const uploadedFile = await retryUpload();
+      if (!uploadedFile) return;
+      if (bizType === "task_submit" && pendingFileRef.current) {
+        setLocalFile(pendingFileRef.current);
+      }
+      pendingFileRef.current = null;
+      onChange(uploadedFile);
+    } catch {
+      // 失败提示由上传逻辑显示。
+    }
+  };
+
+  const handleCancel = (): void => {
+    pendingFileRef.current = null;
+    cancelUpload?.();
   };
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
@@ -76,7 +130,7 @@ export default function FileUpload({
 
   const handleDragOver = (event: React.DragEvent<HTMLButtonElement>): void => {
     event.preventDefault();
-    if (!uploading) {
+    if (!isBusy) {
       setIsDragging(true);
     }
   };
@@ -89,7 +143,7 @@ export default function FileUpload({
   const handleDrop = async (event: React.DragEvent<HTMLButtonElement>): Promise<void> => {
     event.preventDefault();
     setIsDragging(false);
-    if (uploading) return;
+    if (isBusy) return;
 
     const file = event.dataTransfer.files?.[0];
     if (!file) return;
@@ -142,6 +196,90 @@ export default function FileUpload({
           >
             <X className="h-4 w-4" />
           </Button>
+        </div>
+      ) : progress && !imagePreview ? (
+        <div
+          className={cn(
+            "flex w-full min-w-0 flex-col justify-center space-y-3 rounded-xl border border-dashed border-input bg-muted/30 p-5",
+            fillHeight ? "min-h-[340px] flex-1" : "min-h-28",
+          )}
+        >
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <div
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-lg bg-background ring-1 ring-border",
+                  isInterrupted
+                    ? "text-destructive"
+                    : progress.phase === "retrying"
+                      ? "text-status-warning"
+                      : "text-muted-foreground",
+                )}
+              >
+                {isInterrupted ? (
+                  <AlertCircle className="size-4" />
+                ) : (
+                  <Loader2 className="size-4 animate-spin" />
+                )}
+              </div>
+              <p
+                className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
+                title={progress.fileName}
+              >
+                {progress.fileName}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              {isInterrupted && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleRetry()}
+                >
+                  重试
+                </Button>
+              )}
+              {progress.phase !== "completing" && (
+                <Button type="button" variant="ghost" size="sm" onClick={handleCancel}>
+                  取消
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div
+              role="progressbar"
+              aria-valuenow={progress.percent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="h-1.5 w-full overflow-hidden rounded-full bg-secondary"
+            >
+              <div
+                className={cn(
+                  "h-full rounded-full transition-[width] duration-150",
+                  isInterrupted ? "bg-destructive" : "bg-primary",
+                )}
+                style={{ width: `${progress.percent}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+              <span
+                className={cn(
+                  "truncate",
+                  isInterrupted
+                    ? "text-destructive"
+                    : progress.phase === "retrying"
+                      ? "text-status-warning"
+                      : "text-muted-foreground",
+                )}
+              >
+                {formatProgressStatus(progress)}
+              </span>
+              <span className="shrink-0 font-medium text-foreground">{progress.percent}%</span>
+            </div>
+          </div>
         </div>
       ) : (
         <button

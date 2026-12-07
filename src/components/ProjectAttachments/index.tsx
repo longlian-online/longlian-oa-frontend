@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from "react";
-import { Download, Eye, FileText, Loader2, Paperclip, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  Download,
+  Eye,
+  FileText,
+  Loader2,
+  Paperclip,
+  RotateCw,
+  Trash2,
+  X,
+} from "lucide-react";
 
 import { ApiError } from "@/api/apiError";
 import {
@@ -18,7 +28,20 @@ import { useUploadFile } from "@/hooks/useUploadFile";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { formatBytes, formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { UploadProgress } from "@/types/file";
 import type { ProjectAttachmentVO } from "@/types/projectAttachment";
+
+function formatAttachmentProgress(progress: UploadProgress): string {
+  if (progress.phase === "completing") return "正在完成处理…";
+  if (progress.phase === "retrying") {
+    return `网络波动，正在重试（${progress.retryAttempt ?? 1}/${progress.maxRetries ?? 3}）…`;
+  }
+  if (progress.phase === "interrupted") {
+    return `上传中断，已传 ${formatBytes(progress.loadedBytes)} / ${formatBytes(progress.totalBytes)}`;
+  }
+  return `${formatBytes(progress.loadedBytes)} / ${formatBytes(progress.totalBytes)}`;
+}
 
 interface ProjectAttachmentsProps {
   projectId: string;
@@ -33,8 +56,10 @@ export default function ProjectAttachments({
   const previewOwner = useRef(Symbol("project-attachment-preview"));
   const attachmentsQuery = useApiQuery(projectAttachmentsQuery(projectId));
   const attachments = attachmentsQuery.data ?? [];
-  const { uploading, uploadFile } = useUploadFile();
+  const { uploading, progress = null, uploadFile, retryUpload, cancelUpload } = useUploadFile();
   const [openingId, setOpeningId] = useState<string | null>(null);
+  const isInterrupted = progress?.phase === "interrupted";
+  const isUploadBusy = uploading || isInterrupted;
   const confirm = useConfirm();
   const createMutation = useApiMutation({
     mutationFn: (fileId: string) => createProjectAttachment(projectId, fileId),
@@ -55,6 +80,18 @@ export default function ProjectAttachments({
         bizId: projectId,
         skipCrop: true,
       });
+      await createMutation.mutateAsync(uploaded.fileId);
+      $tip("附件已添加", "success");
+    } catch {
+      /* 上传与绑定失败提示由接口层负责。 */
+    }
+  }
+
+  async function handleRetryUpload(): Promise<void> {
+    if (!retryUpload) return;
+    try {
+      const uploaded = await retryUpload();
+      if (!uploaded) return;
       await createMutation.mutateAsync(uploaded.fileId);
       $tip("附件已添加", "success");
     } catch {
@@ -119,7 +156,7 @@ export default function ProjectAttachments({
     }
   }
 
-  const isEmpty = !attachmentsQuery.isLoading && attachments.length === 0;
+  const isEmpty = !attachmentsQuery.isLoading && attachments.length === 0 && !progress;
 
   return (
     <section
@@ -156,7 +193,7 @@ export default function ProjectAttachments({
               size="sm"
               variant="outline"
               className="rounded-full"
-              disabled={uploading || createMutation.isPending}
+              disabled={isUploadBusy || createMutation.isPending}
               onClick={() => inputRef.current?.click()}
             >
               {uploading || createMutation.isPending ? (
@@ -176,6 +213,92 @@ export default function ProjectAttachments({
         </p>
       ) : isEmpty ? null : (
         <ul className="mt-3 divide-y divide-border/70 border-t border-border/70">
+          {progress && (
+            <li className="-mx-2 flex min-w-0 items-center gap-3 rounded-xl px-2 py-2.5">
+              <span
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary/80",
+                  isInterrupted
+                    ? "text-destructive"
+                    : progress.phase === "retrying"
+                      ? "text-status-warning"
+                      : "text-muted-foreground",
+                )}
+              >
+                {isInterrupted ? (
+                  <AlertCircle className="size-4" />
+                ) : (
+                  <Loader2 className="size-4 animate-spin" />
+                )}
+              </span>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p
+                    className="truncate text-sm font-medium text-foreground"
+                    title={progress.fileName}
+                  >
+                    {progress.fileName}
+                  </p>
+                  <span className="shrink-0 text-xs font-medium tabular-nums text-foreground">
+                    {progress.percent}%
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-valuenow={progress.percent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-secondary"
+                >
+                  <div
+                    className={cn(
+                      "h-full rounded-full transition-[width] duration-150",
+                      isInterrupted ? "bg-destructive" : "bg-primary",
+                    )}
+                    style={{ width: `${progress.percent}%` }}
+                  />
+                </div>
+                <p
+                  className={cn(
+                    "text-xs tabular-nums",
+                    isInterrupted
+                      ? "text-destructive"
+                      : progress.phase === "retrying"
+                        ? "text-status-warning"
+                        : "text-muted-foreground",
+                  )}
+                >
+                  {formatAttachmentProgress(progress)}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                {isInterrupted && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="rounded-full"
+                    aria-label="继续上传"
+                    title="继续上传"
+                    onClick={() => void handleRetryUpload()}
+                  >
+                    <RotateCw />
+                  </Button>
+                )}
+                {progress.phase !== "completing" && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="rounded-full"
+                    aria-label="取消上传"
+                    title="取消上传"
+                    onClick={() => cancelUpload?.()}
+                  >
+                    <X />
+                  </Button>
+                )}
+              </div>
+            </li>
+          )}
           {attachments.map((attachment) => (
             <li
               key={attachment.id}
