@@ -35,7 +35,11 @@ export function umamiAnalytics(): Plugin {
   return {
     name: "umami-analytics",
     transformIndexHtml(html) {
-      return injectUmamiScript(html, process.env.VITE_UMAMI_WEBSITE_ID);
+      return injectUmamiScript(
+        html,
+        process.env.VITE_UMAMI_WEBSITE_ID,
+        process.env.VITE_UMAMI_DOMAINS,
+      );
     },
   };
 }

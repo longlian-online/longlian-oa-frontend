@@ -67,6 +67,7 @@ export default function ProjectAttachments({
   function handlePreview(attachment: ProjectAttachmentVO): void {
     openAttachmentPreview({
       owner: previewOwner.current,
+      source: "project_attachment",
       fileName: attachment.fileName,
       fileSize: attachment.fileSize,
       resolveUrl: async () => {

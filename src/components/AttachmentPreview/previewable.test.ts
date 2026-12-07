@@ -2,7 +2,6 @@ import { describe, expect, test, vi } from "vite-plus/test";
 
 import {
   ARCHIVE_PREVIEW_LIMIT,
-  PreviewReadError,
   archiveBytesFromSizeText,
   previewRejectionMessage,
   readPreviewFile,
@@ -47,7 +46,11 @@ describe("attachment preview decisions", () => {
 
     await expect(
       readPreviewFile("成品包.zip", "https://cdn.test/pack", new AbortController().signal),
-    ).rejects.toThrow(previewRejectionMessage("archive-too-large"));
+    ).rejects.toMatchObject({
+      name: "PreviewReadError",
+      message: previewRejectionMessage("archive-too-large"),
+      reason: "archive_too_large",
+    });
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
@@ -61,7 +64,27 @@ describe("attachment preview decisions", () => {
 
     await expect(
       readPreviewFile("设定集.pdf", "https://cdn.test/file", new AbortController().signal),
-    ).rejects.toBeInstanceOf(PreviewReadError);
+    ).rejects.toMatchObject({
+      name: "PreviewReadError",
+      reason: "network_error",
+    });
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  test("marks non-ok HTTP responses with http_error reason", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        status: 403,
+      })),
+    );
+
+    await expect(
+      readPreviewFile("设定集.pdf", "https://cdn.test/file", new AbortController().signal),
+    ).rejects.toMatchObject({
+      name: "PreviewReadError",
+      reason: "http_error",
+    });
   });
 });

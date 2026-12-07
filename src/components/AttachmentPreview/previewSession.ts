@@ -1,5 +1,8 @@
+import type { AttachmentPreviewSource } from "@/lib/analytics";
+
 export interface AttachmentPreviewRequest {
   owner: symbol;
+  source: AttachmentPreviewSource;
   fileName: string;
   fileSize?: number;
   file?: File;

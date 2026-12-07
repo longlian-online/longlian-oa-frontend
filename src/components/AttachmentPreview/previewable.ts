@@ -78,10 +78,19 @@ export function previewRejectionMessage(reason: PreviewRejection): string {
   return "这个类型不能在页面内预览，请下载后查看。";
 }
 
+export type PreviewReadErrorReason =
+  | "resolve_url_failed"
+  | "network_error"
+  | "http_error"
+  | "archive_too_large";
+
 export class PreviewReadError extends Error {
-  constructor(message: string) {
+  readonly reason: PreviewReadErrorReason;
+
+  constructor(message: string, reason: PreviewReadErrorReason = "network_error") {
     super(message);
     this.name = "PreviewReadError";
+    this.reason = reason;
   }
 }
 
@@ -95,21 +104,21 @@ export async function readPreviewFile(
     response = await fetch(url, { signal });
   } catch (error) {
     if (signal.aborted) throw error;
-    throw new PreviewReadError("无法读取文件，请稍后重试。");
+    throw new PreviewReadError("无法读取文件，请稍后重试。", "network_error");
   }
-  if (!response.ok) throw new PreviewReadError("无法读取文件，请稍后重试。");
+  if (!response.ok) throw new PreviewReadError("无法读取文件，请稍后重试。", "http_error");
 
   if (isArchiveFile(fileName)) {
     const length = Number(response.headers.get("content-length"));
     if (Number.isFinite(length) && length > ARCHIVE_PREVIEW_LIMIT) {
       await response.body?.cancel();
-      throw new PreviewReadError(previewRejectionMessage("archive-too-large"));
+      throw new PreviewReadError(previewRejectionMessage("archive-too-large"), "archive_too_large");
     }
   }
 
   const blob = await response.blob();
   if (isArchiveFile(fileName) && blob.size > ARCHIVE_PREVIEW_LIMIT) {
-    throw new PreviewReadError(previewRejectionMessage("archive-too-large"));
+    throw new PreviewReadError(previewRejectionMessage("archive-too-large"), "archive_too_large");
   }
   return new File([blob], fileName, { type: blob.type || "application/octet-stream" });
 }

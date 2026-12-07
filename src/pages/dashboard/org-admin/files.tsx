@@ -464,6 +464,7 @@ function OrganizationFilesContent(): ReactElement {
     if (!entry.taskInstanceId || !entry.fileId || entry.availability !== "available") return;
     openAttachmentPreview({
       owner: previewOwner.current,
+      source: "org_files",
       fileName: entry.name,
       fileSize: entry.fileSize ?? undefined,
       resolveUrl: async () => {

@@ -395,6 +395,7 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
     if (!instanceId || !isCurrent() || attachment.availability !== "available") return;
     openAttachmentPreview({
       owner: previewOwner.current,
+      source: "workflow_task",
       fileName: attachment.name,
       fileSize: isArchiveFile(attachment.name)
         ? archiveBytesFromSizeText(attachment.sizeText)

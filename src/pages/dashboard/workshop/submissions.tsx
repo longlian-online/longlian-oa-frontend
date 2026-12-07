@@ -241,6 +241,7 @@ export default function WorkshopSubmissionsPage() {
     if (attachment.availability !== "available") return;
     openAttachmentPreview({
       owner: previewOwner.current,
+      source: "workshop_submission",
       fileName: attachment.name,
       fileSize: isArchiveFile(attachment.name)
         ? archiveBytesFromSizeText(attachment.sizeText)

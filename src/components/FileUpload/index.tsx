@@ -195,6 +195,7 @@ export default function FileUpload({
               onClick={() =>
                 openAttachmentPreview({
                   owner: previewOwner.current,
+                  source: "file_upload",
                   fileName: localFile.name,
                   file: localFile,
                 })
