@@ -3,10 +3,12 @@ import { act, useEffect, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
 import { clearSession, saveSession } from "@/lib/session";
 
 import AttachmentPreviewHost from "./index";
-import { ARCHIVE_PREVIEW_LIMIT } from "./previewable";
+import { ZIP_RANGE_PREVIEW_LIMIT } from "./previewable";
 import { closeAttachmentPreview, openAttachmentPreview } from "./previewSession";
 
 const viewerMock = vi.hoisted(() => ({
@@ -29,49 +31,6 @@ vi.mock("./AttachmentFileViewer", () => ({
   },
 }));
 
-const storage = new Map<string, string>();
-let container: HTMLDivElement;
-let root: Root;
-let track: ReturnType<
-  typeof vi.fn<(event: string, data?: Record<string, string | number | boolean>) => void>
->;
-
-beforeEach(() => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  storage.clear();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string): string | null => storage.get(key) ?? null,
-    setItem: (key: string, value: string): void => {
-      storage.set(key, value);
-    },
-    removeItem: (key: string): boolean => storage.delete(key),
-  });
-  clearSession();
-  saveSession({
-    token: "tok-1",
-    userId: "100",
-    defaultOrgId: "42",
-    role: "admin",
-  });
-  track = vi.fn<(event: string, data?: Record<string, string | number | boolean>) => void>();
-  window.umami = { track };
-  viewerMock.emitRenderError = false;
-  container = document.createElement("div");
-  document.body.appendChild(container);
-  root = createRoot(container);
-});
-
-afterEach(async () => {
-  closeAttachmentPreview();
-  await act(async () => {
-    root.unmount();
-  });
-  container.remove();
-  delete window.umami;
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
-
 async function flush(): Promise<void> {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -79,10 +38,57 @@ async function flush(): Promise<void> {
 }
 
 describe("AttachmentPreviewHost", () => {
-  test("renders text file queue, switches items with buttons/keyboard, and toggles layout modes without losing state", async () => {
+  const storage = new Map<string, string>();
+  let container: HTMLDivElement;
+  let root: Root;
+  let track: ReturnType<
+    typeof vi.fn<(event: string, data?: Record<string, string | number | boolean>) => void>
+  >;
+
+  beforeEach(() => {
+    storage.clear();
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string): string | null => storage.get(key) ?? null,
+      setItem: (key: string, value: string): void => {
+        storage.set(key, value);
+      },
+      removeItem: (key: string): boolean => storage.delete(key),
+    });
+    clearSession();
+    saveSession({
+      token: "tok-1",
+      userId: "100",
+      defaultOrgId: "42",
+      role: "admin",
+    });
+    track = vi.fn<(event: string, data?: Record<string, string | number | boolean>) => void>();
+    window.umami = { track };
+    viewerMock.emitRenderError = false;
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      closeAttachmentPreview();
+      root.unmount();
+    });
+    container.remove();
+    delete window.umami;
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  async function mountHost(): Promise<void> {
     await act(async () => {
       root.render(<AttachmentPreviewHost />);
     });
+  }
+
+  test("renders text file queue, switches items with buttons/keyboard, and toggles layout modes without losing state", async () => {
+    await mountHost();
 
     const owner = Symbol("test-owner");
     const firstFile = new File(["第一页翻译初稿\n第二行"], "01_初稿.txt", { type: "text/plain" });
@@ -92,7 +98,7 @@ describe("AttachmentPreviewHost", () => {
     await act(async () => {
       openAttachmentPreview({
         owner,
-        source: "project_attachment",
+        source: "workflow_task",
         fileName: firstFile.name,
         file: firstFile,
         onDownload: onDownloadFirst,
@@ -147,15 +153,13 @@ describe("AttachmentPreviewHost", () => {
   });
 
   test("provides direct download action on unsupported or rejected files instead of dead-end message", async () => {
-    await act(async () => {
-      root.render(<AttachmentPreviewHost />);
-    });
+    await mountHost();
 
     const onDownload = vi.fn();
     await act(async () => {
       openAttachmentPreview({
         owner: Symbol("rejected"),
-        source: "project_attachment",
+        source: "org_files",
         fileName: "巨型分卷.7z",
         fileSize: 80 * 1024 * 1024,
         onDownload,
@@ -173,14 +177,6 @@ describe("AttachmentPreviewHost", () => {
     });
     expect(onDownload).toHaveBeenCalledTimes(1);
   });
-});
-
-describe("AttachmentPreviewHost analytics", () => {
-  async function mountHost(): Promise<void> {
-    await act(async () => {
-      root.render(<AttachmentPreviewHost />);
-    });
-  }
 
   test("tracks click and precheck unsupported failure without leaking fileName", async () => {
     await mountHost();
@@ -222,8 +218,8 @@ describe("AttachmentPreviewHost analytics", () => {
       openAttachmentPreview({
         owner: Symbol("test"),
         source: "org_files",
-        fileName: "合集.7z",
-        fileSize: ARCHIVE_PREVIEW_LIMIT + 10,
+        fileName: "合集.zip",
+        fileSize: ZIP_RANGE_PREVIEW_LIMIT + 10,
       });
     });
 
@@ -231,7 +227,7 @@ describe("AttachmentPreviewHost analytics", () => {
       org_id: "42",
       role: "admin",
       source: "org_files",
-      file_ext: "7z",
+      file_ext: "zip",
       size_bucket: ">50MB",
       origin: "remote",
       stage: "precheck",
@@ -278,9 +274,9 @@ describe("AttachmentPreviewHost analytics", () => {
       openAttachmentPreview({
         owner: Symbol("test"),
         source: "workshop_submission",
-        fileName: "报告.pdf",
+        fileName: "样稿.pdf",
         fileSize: 20 * 1024 * 1024,
-        resolveUrl: async () => "https://cdn.test/report.pdf",
+        resolveUrl: async () => "https://cdn.test/sample.pdf",
       });
     });
     await flush();

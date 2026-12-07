@@ -14,6 +14,7 @@ interface MediaPreviewRendererProps {
   file?: File;
   url?: string;
   onDownload?: () => void;
+  onRenderError?: () => void;
 }
 
 const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 2] as const;
@@ -25,6 +26,7 @@ export default function MediaPreviewRenderer({
   file,
   url,
   onDownload,
+  onRenderError,
 }: MediaPreviewRendererProps): ReactElement {
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -93,7 +95,10 @@ export default function MediaPreviewRenderer({
             onLoadedMetadata={(event) => {
               event.currentTarget.playbackRate = rate;
             }}
-            onError={() => setFailed(true)}
+            onError={() => {
+              setFailed(true);
+              onRenderError?.();
+            }}
           />
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-border bg-popover/80 px-4 py-2 text-xs text-muted-foreground">
@@ -150,7 +155,10 @@ export default function MediaPreviewRenderer({
           onLoadedMetadata={(event) => {
             event.currentTarget.playbackRate = rate;
           }}
-          onError={() => setFailed(true)}
+          onError={() => {
+            setFailed(true);
+            onRenderError?.();
+          }}
         />
 
         <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs">

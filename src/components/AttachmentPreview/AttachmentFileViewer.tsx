@@ -62,7 +62,7 @@ export default function AttachmentFileViewer({
 
   useEffect(() => {
     reportedRef.current = false;
-  }, [sourceKey, file, url]);
+  }, [sourceKey]);
 
   const handleStateChange = useCallback(
     (state: ViewerState): void => {

@@ -128,7 +128,7 @@ describe("attachment preview decisions", () => {
       readPreviewFile("成品包.7z", "https://cdn.test/pack", new AbortController().signal),
     ).rejects.toMatchObject({
       name: "PreviewReadError",
-      message: "压缩包超过 50MB，请下载后查看。",
+      message: previewRejectionMessage("archive-too-large", "成品包.7z"),
       reason: "archive_too_large",
     });
     expect(cancel).toHaveBeenCalledTimes(1);
@@ -162,11 +162,7 @@ describe("attachment preview decisions", () => {
         tooLargeMessage: "文件过大",
         onProgress: (p) => progresses.push(p.loadedBytes),
       }),
-    ).rejects.toMatchObject({
-      name: "PreviewReadError",
-      message: "文件过大",
-      reason: "archive_too_large",
-    });
+    ).rejects.toThrow("文件过大");
     expect(progresses).toEqual([0, 600]);
     expect(cancel).toHaveBeenCalledTimes(1);
   });

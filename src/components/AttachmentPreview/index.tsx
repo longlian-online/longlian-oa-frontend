@@ -73,16 +73,8 @@ interface ActiveItemResolution {
   message?: string;
 }
 
-interface PreviewQueueSession {
-  sessionId: number;
-  owner: symbol;
-  source: AttachmentPreviewSource;
-  items: AttachmentPreviewItem[];
-  index: number;
-}
-
 interface PreviewRenderErrorBoundaryProps {
-  resetKey: string;
+  resetKey: number;
   onError: () => void;
   children: ReactNode;
 }
@@ -123,9 +115,17 @@ class PreviewRenderErrorBoundary extends Component<
   }
 }
 
+interface PreviewQueueSession {
+  sessionId: number;
+  owner: symbol;
+  source: AttachmentPreviewSource;
+  items: AttachmentPreviewItem[];
+  index: number;
+}
+
 function buildPreviewPayload(
-  source: AttachmentPreviewSource,
   item: AttachmentPreviewItem,
+  source: AttachmentPreviewSource,
 ): AttachmentPreviewBasePayload {
   const fileSize = item.file?.size ?? item.fileSize;
   return {
@@ -134,11 +134,6 @@ function buildPreviewPayload(
     size_bucket: formatFileSizeBucket(fileSize),
     origin: item.file ? "local" : "remote",
   };
-}
-
-function resolveLoadFailReason(error: unknown): PreviewFailReason {
-  if (error instanceof PreviewReadError) return error.reason;
-  return "unknown";
 }
 
 function normalizeQueueItems(request: AttachmentPreviewRequest): {
@@ -206,46 +201,46 @@ export default function AttachmentPreviewHost(): ReactElement {
 
   const sessionCounterRef = useRef(0);
   const resolveTokenRef = useRef(0);
-  const renderReportedTokenRef = useRef<number | null>(null);
+  const failReportedTokenRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
 
   const activeItem = queueSession ? (queueSession.items[queueSession.index] ?? null) : null;
 
-  const handleLoadError = useCallback(
-    (token: number, analyticsPayload: AttachmentPreviewBasePayload, error: unknown): void => {
-      if (resolveTokenRef.current !== token) return;
+  const reportPreviewFailure = useCallback(
+    (
+      token: number,
+      analyticsPayload: AttachmentPreviewBasePayload | undefined,
+      stage: "load" | "render",
+      reason: PreviewFailReason,
+    ): void => {
+      if (
+        !analyticsPayload ||
+        resolveTokenRef.current !== token ||
+        failReportedTokenRef.current === token
+      ) {
+        return;
+      }
+      failReportedTokenRef.current = token;
       trackEvent("attachment_preview_fail", {
         ...analyticsPayload,
-        stage: "load",
-        reason: resolveLoadFailReason(error),
-      });
-    },
-    [],
-  );
-
-  const handleRenderError = useCallback(
-    (token: number, analyticsPayload: AttachmentPreviewBasePayload): void => {
-      if (resolveTokenRef.current !== token || renderReportedTokenRef.current === token) return;
-      renderReportedTokenRef.current = token;
-      trackEvent("attachment_preview_fail", {
-        ...analyticsPayload,
-        stage: "render",
-        reason: "render_error",
+        stage,
+        reason,
       });
     },
     [],
   );
 
   const startItemResolution = useCallback(
-    (source: AttachmentPreviewSource, item: AttachmentPreviewItem): void => {
+    (item: AttachmentPreviewItem, source: AttachmentPreviewSource): void => {
       abortRef.current?.abort();
       const token = ++resolveTokenRef.current;
-      const analyticsPayload = buildPreviewPayload(source, item);
+      const analyticsPayload = buildPreviewPayload(item, source);
       trackEvent("attachment_preview_click", analyticsPayload);
 
       const rejection = rejectPreview(item.fileName, item.file?.size ?? item.fileSize);
       if (rejection) {
+        failReportedTokenRef.current = token;
         trackEvent("attachment_preview_fail", {
           ...analyticsPayload,
           stage: "precheck",
@@ -271,11 +266,7 @@ export default function AttachmentPreviewHost(): ReactElement {
       }
 
       if (!item.resolveUrl) {
-        trackEvent("attachment_preview_fail", {
-          ...analyticsPayload,
-          stage: "load",
-          reason: "resolve_url_failed",
-        });
+        reportPreviewFailure(token, analyticsPayload, "load", "resolve_url_failed");
         setResolution({
           token,
           phase: "message",
@@ -293,11 +284,7 @@ export default function AttachmentPreviewHost(): ReactElement {
         (url) => {
           if (resolveTokenRef.current !== token || controller.signal.aborted) return;
           if (!url) {
-            trackEvent("attachment_preview_fail", {
-              ...analyticsPayload,
-              stage: "load",
-              reason: "resolve_url_failed",
-            });
+            reportPreviewFailure(token, analyticsPayload, "load", "resolve_url_failed");
             setResolution({
               token,
               phase: "message",
@@ -316,14 +303,14 @@ export default function AttachmentPreviewHost(): ReactElement {
         },
         (error: unknown) => {
           if (error instanceof ApiError) error.silence();
-          if (resolveTokenRef.current !== token || controller.signal.aborted || isAbortError(error)) {
+          if (
+            resolveTokenRef.current !== token ||
+            controller.signal.aborted ||
+            isAbortError(error)
+          ) {
             return;
           }
-          trackEvent("attachment_preview_fail", {
-            ...analyticsPayload,
-            stage: "load",
-            reason: "resolve_url_failed",
-          });
+          reportPreviewFailure(token, analyticsPayload, "load", "resolve_url_failed");
           setResolution({
             token,
             phase: "message",
@@ -336,7 +323,7 @@ export default function AttachmentPreviewHost(): ReactElement {
         },
       );
     },
-    [],
+    [reportPreviewFailure],
   );
 
   const closePreview = useCallback((): void => {
@@ -361,7 +348,7 @@ export default function AttachmentPreviewHost(): ReactElement {
           index,
         });
         const target = items[index];
-        if (target) startItemResolution(request.source, target);
+        if (target) startItemResolution(target, request.source);
       },
       (owner) => {
         setQueueSession((current) => {
@@ -384,7 +371,7 @@ export default function AttachmentPreviewHost(): ReactElement {
           return current;
         }
         const nextItem = current.items[nextIndex];
-        if (nextItem) startItemResolution(current.source, nextItem);
+        if (nextItem) startItemResolution(nextItem, current.source);
         return { ...current, index: nextIndex };
       });
     },
@@ -611,55 +598,65 @@ export default function AttachmentPreviewHost(): ReactElement {
                 message={resolution.message ?? "无法读取文件，请稍后重试。"}
                 onDownload={canDownloadCurrent ? () => void handleDownloadCurrent() : undefined}
               />
-            ) : isArchiveFile(activeItem.fileName) ? (
-              <PreviewRenderErrorBoundary
-                resetKey={sourceKey}
-                onError={() => {
-                  if (resolution.analyticsPayload) {
-                    handleRenderError(resolution.token, resolution.analyticsPayload);
-                  }
-                }}
-              >
-                <ArchivePreviewRenderer
-                  sourceKey={sourceKey}
-                  fileName={activeItem.fileName}
-                  fileSize={activeItem.file?.size ?? activeItem.fileSize}
-                  file={resolution.file}
-                  url={resolution.url}
-                  viewerTheme={viewerTheme}
-                  onDownloadArchive={
-                    canDownloadCurrent ? () => void handleDownloadCurrent() : undefined
-                  }
-                />
-              </PreviewRenderErrorBoundary>
             ) : (
               <PreviewRenderErrorBoundary
-                resetKey={sourceKey}
-                onError={() => {
-                  if (resolution.analyticsPayload) {
-                    handleRenderError(resolution.token, resolution.analyticsPayload);
-                  }
-                }}
+                resetKey={resolution.token}
+                onError={() =>
+                  reportPreviewFailure(
+                    resolution.token,
+                    resolution.analyticsPayload,
+                    "render",
+                    "render_error",
+                  )
+                }
               >
-                <NonArchivePreviewStage
-                  sourceKey={sourceKey}
-                  fileName={activeItem.fileName}
-                  fileSize={activeItem.file?.size ?? activeItem.fileSize}
-                  file={resolution.file}
-                  url={resolution.url}
-                  viewerTheme={viewerTheme}
-                  onDownload={canDownloadCurrent ? () => void handleDownloadCurrent() : undefined}
-                  onLoadError={(error) => {
-                    if (resolution.analyticsPayload) {
-                      handleLoadError(resolution.token, resolution.analyticsPayload, error);
+                {isArchiveFile(activeItem.fileName) ? (
+                  <ArchivePreviewRenderer
+                    sourceKey={sourceKey}
+                    fileName={activeItem.fileName}
+                    fileSize={activeItem.file?.size ?? activeItem.fileSize}
+                    file={resolution.file}
+                    url={resolution.url}
+                    viewerTheme={viewerTheme}
+                    onDownloadArchive={
+                      canDownloadCurrent ? () => void handleDownloadCurrent() : undefined
                     }
-                  }}
-                  onRenderError={() => {
-                    if (resolution.analyticsPayload) {
-                      handleRenderError(resolution.token, resolution.analyticsPayload);
+                    onLoadError={(reason) =>
+                      reportPreviewFailure(
+                        resolution.token,
+                        resolution.analyticsPayload,
+                        "load",
+                        reason,
+                      )
                     }
-                  }}
-                />
+                  />
+                ) : (
+                  <NonArchivePreviewStage
+                    sourceKey={sourceKey}
+                    fileName={activeItem.fileName}
+                    fileSize={activeItem.file?.size ?? activeItem.fileSize}
+                    file={resolution.file}
+                    url={resolution.url}
+                    viewerTheme={viewerTheme}
+                    onDownload={canDownloadCurrent ? () => void handleDownloadCurrent() : undefined}
+                    onLoadError={(reason) =>
+                      reportPreviewFailure(
+                        resolution.token,
+                        resolution.analyticsPayload,
+                        "load",
+                        reason,
+                      )
+                    }
+                    onRenderError={() =>
+                      reportPreviewFailure(
+                        resolution.token,
+                        resolution.analyticsPayload,
+                        "render",
+                        "render_error",
+                      )
+                    }
+                  />
+                )}
               </PreviewRenderErrorBoundary>
             )}
           </div>
