@@ -335,8 +335,11 @@ export async function getOrganizationFiles(
 export async function getOrganizationFileDownload(
   taskInstanceId: string,
   fileId: string,
+  signal?: AbortSignal,
 ): Promise<{ readUrl: string; expireAt: number }> {
-  return orgAdminRequest(`/orgadmin/files/tasks/${taskInstanceId}/attachments/${fileId}/download`);
+  return orgAdminRequest(`/orgadmin/files/tasks/${taskInstanceId}/attachments/${fileId}/download`, {
+    signal,
+  });
 }
 
 export async function expandOrganizationFiles(

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from "react";
-import { Download, Eye, FileText, Loader2, Paperclip, Trash2 } from "lucide-react";
+import { Download, Eye, Loader2, Paperclip, Trash2 } from "lucide-react";
 
 import { ApiError } from "@/api/apiError";
+import FileTypeIcon from "@/components/AttachmentPreview/FileTypeIcon";
 import {
   closeAttachmentPreview,
   openAttachmentPreview,
+  type AttachmentPreviewItem,
 } from "@/components/AttachmentPreview/previewSession";
 import {
   createProjectAttachment,
@@ -65,15 +67,28 @@ export default function ProjectAttachments({
   useEffect(() => () => closeAttachmentPreview(previewOwner.current), []);
 
   function handlePreview(attachment: ProjectAttachmentVO): void {
+    const queueItems: AttachmentPreviewItem[] = attachments.map((item) => ({
+      key: item.id,
+      fileName: item.fileName,
+      fileSize: item.fileSize,
+      resolveUrl: async (signal) => {
+        const { readUrl } = await getProjectAttachmentDownload(projectId, item.id, signal);
+        return readUrl;
+      },
+      onDownload: () => void handleDownload(item),
+    }));
+    const initialIndex = Math.max(
+      0,
+      attachments.findIndex((item) => item.id === attachment.id),
+    );
+    const active = queueItems[initialIndex];
+    if (!active) return;
     openAttachmentPreview({
       owner: previewOwner.current,
       source: "project_attachment",
-      fileName: attachment.fileName,
-      fileSize: attachment.fileSize,
-      resolveUrl: async () => {
-        const { readUrl } = await getProjectAttachmentDownload(projectId, attachment.id);
-        return readUrl;
-      },
+      ...active,
+      items: queueItems,
+      initialIndex,
     });
   }
 
@@ -182,26 +197,32 @@ export default function ProjectAttachments({
               key={attachment.id}
               className="-mx-2 flex min-w-0 items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-muted/35"
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary/80 text-muted-foreground">
-                <FileText className="size-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p
-                  className="truncate text-sm font-medium text-foreground"
-                  title={attachment.fileName}
-                >
-                  {attachment.fileName}
-                </p>
-                <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-                  {[
-                    formatBytes(attachment.fileSize),
-                    attachment.uploaderName?.trim(),
-                    attachment.createdAt ? formatDate(attachment.createdAt) : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={() => handlePreview(attachment)}
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary/80 text-muted-foreground">
+                  <FileTypeIcon fileName={attachment.fileName} className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p
+                    className="truncate text-sm font-medium text-foreground"
+                    title={attachment.fileName}
+                  >
+                    {attachment.fileName}
+                  </p>
+                  <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                    {[
+                      formatBytes(attachment.fileSize),
+                      attachment.uploaderName?.trim(),
+                      attachment.createdAt ? formatDate(attachment.createdAt) : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </div>
+              </button>
               <div className="flex shrink-0 items-center gap-1">
                 <Button
                   variant="ghost"

@@ -1,33 +1,16 @@
 import type { ViewerOptions } from "@file-viewer/react";
-import litePreset from "@file-viewer/preset-lite";
-import officePreset from "@file-viewer/preset-office";
-import { archiveRenderer } from "@file-viewer/renderer-archive";
-
-import { ARCHIVE_PREVIEW_LIMIT } from "./previewable";
-
-const RENDERER_IDS = new Set([
-  "file-viewer-renderer-pdf",
-  "file-viewer-renderer-word",
-  "file-viewer-renderer-spreadsheet",
-  "file-viewer-renderer-presentation",
-  "file-viewer-renderer-text",
-  "file-viewer-renderer-image",
-  "file-viewer-renderer-media",
-  "file-viewer-renderer-archive",
-]);
+import { pdfRenderer } from "@file-viewer/renderer-pdf";
+import { presentationRenderer } from "@file-viewer/renderer-presentation";
+import { spreadsheetRenderer } from "@file-viewer/renderer-spreadsheet";
+import { wordRenderer } from "@file-viewer/renderer-word";
 
 const EXTENSIONS_BY_DEFINITION: Record<string, readonly string[]> = {
   pdf: ["pdf"],
   "office-word-openxml": ["docx"],
   "office-word-binary": ["doc"],
-  "spreadsheet-openxml": ["xlsx", "xls", "csv"],
+  "spreadsheet-openxml": ["xlsx", "xls"],
   "office-presentation-binary": ["ppt"],
   "office-presentation": ["pptx"],
-  image: ["jpg", "jpeg", "png", "gif", "webp", "avif", "bmp"],
-  video: ["mp4", "webm"],
-  audio: ["mp3", "wav", "ogg", "oga", "opus", "m4a", "aac", "flac", "weba"],
-  code: ["txt"],
-  archive: ["zip", "rar", "7z"],
 };
 
 interface PreviewRendererDefinition {
@@ -40,9 +23,8 @@ interface PreviewRenderer {
   definitions?: readonly PreviewRendererDefinition[];
 }
 
-function limitRenderers<T extends PreviewRenderer>(renderers: readonly T[]): T[] {
+function limitDocumentRenderers<T extends PreviewRenderer>(renderers: readonly T[]): T[] {
   return renderers.flatMap((renderer) => {
-    if (!RENDERER_IDS.has(renderer.id)) return [];
     const definitions = (renderer.definitions ?? [])
       .filter((definition) => EXTENSIONS_BY_DEFINITION[definition.id])
       .map((definition) => ({
@@ -57,10 +39,11 @@ function limitRenderers<T extends PreviewRenderer>(renderers: readonly T[]): T[]
   });
 }
 
-const renderers = limitRenderers([
-  ...officePreset.renderers,
-  ...litePreset.renderers,
-  archiveRenderer,
+const documentRenderers = limitDocumentRenderers([
+  pdfRenderer,
+  wordRenderer,
+  spreadsheetRenderer,
+  presentationRenderer,
 ]);
 
 export function createPreviewOptions(theme: "light" | "dark"): ViewerOptions {
@@ -68,22 +51,20 @@ export function createPreviewOptions(theme: "light" | "dark"): ViewerOptions {
     theme,
     locale: "zh-CN",
     rendererMode: "replace",
-    renderers: renderers as unknown as ViewerOptions["renderers"],
+    renderers: documentRenderers as unknown as ViewerOptions["renderers"],
     styleIsolation: "shadow",
+    pdf: {
+      streaming: true,
+    },
     toolbar: {
       position: "bottom-right",
-      download: true,
+      download: false,
       print: false,
       exportHtml: false,
+      theme: false,
       permissions: { print: false, "export-html": false },
     },
     beforeOperation: (context) =>
       context.operation !== "print" && context.operation !== "export-html",
-    archive: {
-      cache: false,
-      maxArchiveSize: ARCHIVE_PREVIEW_LIMIT,
-      maxEntryPreviewSize: ARCHIVE_PREVIEW_LIMIT,
-      requestPassword: () => null,
-    },
   };
 }

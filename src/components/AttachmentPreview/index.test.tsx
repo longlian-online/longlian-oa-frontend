@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, useEffect, type ReactElement, type ReactNode } from "react";
+import { act, useEffect, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/tes
 import { clearSession, saveSession } from "@/lib/session";
 
 import AttachmentPreviewHost from "./index";
-import { ARCHIVE_PREVIEW_LIMIT } from "./previewable";
+import { ZIP_RANGE_PREVIEW_LIMIT } from "./previewable";
 import { closeAttachmentPreview, openAttachmentPreview } from "./previewSession";
 
 const viewerMock = vi.hoisted(() => ({
@@ -17,15 +17,6 @@ const viewerMock = vi.hoisted(() => ({
 
 vi.mock("@/hooks/useTheme", () => ({
   useTheme: () => ({ theme: "light" as const }),
-}));
-
-vi.mock("@/components/ui/dialog", () => ({
-  Dialog: ({ open, children }: { open: boolean; children: ReactNode }) =>
-    open ? <div data-testid="preview-dialog">{children}</div> : null,
-  DialogContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  DialogHeader: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  DialogTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
-  DialogDescription: ({ children }: { children: ReactNode }) => <p>{children}</p>,
 }));
 
 vi.mock("./AttachmentFileViewer", () => ({
@@ -40,7 +31,13 @@ vi.mock("./AttachmentFileViewer", () => ({
   },
 }));
 
-describe("AttachmentPreviewHost analytics", () => {
+async function flush(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
+}
+
+describe("AttachmentPreviewHost", () => {
   const storage = new Map<string, string>();
   let container: HTMLDivElement;
   let root: Root;
@@ -50,6 +47,7 @@ describe("AttachmentPreviewHost analytics", () => {
 
   beforeEach(() => {
     storage.clear();
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     vi.stubGlobal("localStorage", {
       getItem: (key: string): string | null => storage.get(key) ?? null,
       setItem: (key: string, value: string): void => {
@@ -74,6 +72,7 @@ describe("AttachmentPreviewHost analytics", () => {
 
   afterEach(async () => {
     await act(async () => {
+      closeAttachmentPreview();
       root.unmount();
     });
     container.remove();
@@ -87,6 +86,97 @@ describe("AttachmentPreviewHost analytics", () => {
       root.render(<AttachmentPreviewHost />);
     });
   }
+
+  test("renders text file queue, switches items with buttons/keyboard, and toggles layout modes without losing state", async () => {
+    await mountHost();
+
+    const owner = Symbol("test-owner");
+    const firstFile = new File(["第一页翻译初稿\n第二行"], "01_初稿.txt", { type: "text/plain" });
+    const secondFile = new File(["姓名,担当\n佐藤,嵌字"], "02_分工.csv", { type: "text/csv" });
+    const onDownloadFirst = vi.fn();
+
+    await act(async () => {
+      openAttachmentPreview({
+        owner,
+        source: "workflow_task",
+        fileName: firstFile.name,
+        file: firstFile,
+        onDownload: onDownloadFirst,
+        items: [
+          { key: "1", fileName: firstFile.name, file: firstFile, onDownload: onDownloadFirst },
+          { key: "2", fileName: secondFile.name, file: secondFile },
+        ],
+        initialIndex: 0,
+      });
+    });
+    await flush();
+
+    const popup = document.body.querySelector<HTMLElement>('[data-slot="dialog-content"]');
+    expect(popup).not.toBeNull();
+    expect(popup?.getAttribute("data-layout-mode")).toBe("center");
+    expect(document.body.textContent).toContain("01_初稿.txt");
+    expect(document.body.textContent).toContain("1 / 2");
+    expect(document.body.textContent).toContain("第一页翻译初稿");
+
+    const dockBtn = document.body.querySelector<HTMLButtonElement>('[aria-label="侧边停靠对照"]');
+    expect(dockBtn).not.toBeNull();
+    await act(async () => {
+      dockBtn?.click();
+    });
+    expect(popup?.getAttribute("data-layout-mode")).toBe("docked");
+    expect(document.body.querySelector('[data-slot="dialog-overlay"]')).toBeNull();
+    expect(document.body.textContent).toContain("第一页翻译初稿");
+
+    const maxBtn = document.body.querySelector<HTMLButtonElement>('[aria-label="最大化预览窗口"]');
+    await act(async () => {
+      maxBtn?.click();
+    });
+    expect(popup?.getAttribute("data-layout-mode")).toBe("maximized");
+
+    const downloadBtn = document.body.querySelector<HTMLButtonElement>(
+      '[aria-label="下载 01_初稿.txt"]',
+    );
+    await act(async () => {
+      downloadBtn?.click();
+    });
+    expect(onDownloadFirst).toHaveBeenCalledTimes(1);
+
+    const nextBtn = document.body.querySelector<HTMLButtonElement>('[aria-label="下一个文件"]');
+    await act(async () => {
+      nextBtn?.click();
+    });
+    await flush();
+
+    expect(document.body.textContent).toContain("02_分工.csv");
+    expect(document.body.textContent).toContain("2 / 2");
+    expect(document.body.textContent).toContain("佐藤");
+  });
+
+  test("provides direct download action on unsupported or rejected files instead of dead-end message", async () => {
+    await mountHost();
+
+    const onDownload = vi.fn();
+    await act(async () => {
+      openAttachmentPreview({
+        owner: Symbol("rejected"),
+        source: "org_files",
+        fileName: "巨型分卷.7z",
+        fileSize: 80 * 1024 * 1024,
+        onDownload,
+      });
+    });
+    await flush();
+
+    expect(document.body.textContent).toContain("压缩包超过 50MB，请下载后查看。");
+    const fallbackDownload = Array.from(document.body.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes("下载文件"),
+    );
+    expect(fallbackDownload).toBeDefined();
+    await act(async () => {
+      fallbackDownload?.click();
+    });
+    expect(onDownload).toHaveBeenCalledTimes(1);
+  });
 
   test("tracks click and precheck unsupported failure without leaking fileName", async () => {
     await mountHost();
@@ -129,7 +219,7 @@ describe("AttachmentPreviewHost analytics", () => {
         owner: Symbol("test"),
         source: "org_files",
         fileName: "合集.zip",
-        fileSize: ARCHIVE_PREVIEW_LIMIT + 10,
+        fileSize: ZIP_RANGE_PREVIEW_LIMIT + 10,
       });
     });
 
@@ -184,19 +274,18 @@ describe("AttachmentPreviewHost analytics", () => {
       openAttachmentPreview({
         owner: Symbol("test"),
         source: "workshop_submission",
-        fileName: "样片.mp4",
+        fileName: "样稿.pdf",
         fileSize: 20 * 1024 * 1024,
-        resolveUrl: async () => "https://cdn.test/sample.mp4",
+        resolveUrl: async () => "https://cdn.test/sample.pdf",
       });
-      await Promise.resolve();
-      await Promise.resolve();
     });
+    await flush();
 
     expect(track).toHaveBeenLastCalledWith("attachment_preview_fail", {
       org_id: "42",
       role: "admin",
       source: "workshop_submission",
-      file_ext: "mp4",
+      file_ext: "pdf",
       size_bucket: "10-50MB",
       origin: "remote",
       stage: "load",
@@ -247,8 +336,8 @@ describe("AttachmentPreviewHost analytics", () => {
         fileName: localFile.name,
         file: localFile,
       });
-      await Promise.resolve();
     });
+    await flush();
 
     const failCalls = track.mock.calls.filter(([name]) => name === "attachment_preview_fail");
     expect(failCalls).toHaveLength(1);
