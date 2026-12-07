@@ -2,6 +2,7 @@ import { expect, test } from "vite-plus/test";
 
 import {
   buildCreateItemNodes,
+  buildPresetAssignees,
   createItemDraftSignature,
   toCreateItemNodes,
   validateCreateItemNodes,
@@ -75,4 +76,32 @@ test("payload keeps renamed nodes and only assigned members", () => {
   expect(createItemDraftSignature(nodes, {})).not.toBe(
     createItemDraftSignature(nodes, { [first.localId]: "8" }),
   );
+});
+
+test("buildPresetAssignees fills only the first slot per baseTaskId and skips disabled members", () => {
+  const nodes = buildCreateItemNodes(
+    [
+      { baseTaskId: "1", baseTaskName: "翻译", sort: 1, parallelSort: 2 },
+      { baseTaskId: "1", baseTaskName: "翻译", sort: 1, parallelSort: 1 },
+      { baseTaskId: "1", baseTaskName: "二校翻译", sort: 3, parallelSort: 1 },
+      { baseTaskId: "2", baseTaskName: "嵌字", sort: 2, parallelSort: 1 },
+    ],
+    tasks,
+  );
+  const assignees = buildPresetAssignees(
+    nodes,
+    [
+      { baseTaskId: "1", userId: "8" },
+      { baseTaskId: "2", userId: "99" },
+    ],
+    new Set(["8"]),
+  );
+
+  const firstTranslateSlot = nodes.find(
+    (node) => node.baseTaskId === "1" && node.sort === 1 && node.parallelSort === 1,
+  );
+  expect(firstTranslateSlot).toBeDefined();
+  expect(assignees).toEqual({
+    [firstTranslateSlot!.localId]: "8",
+  });
 });

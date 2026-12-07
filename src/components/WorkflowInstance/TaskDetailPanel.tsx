@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Download, Eye, FileText, Loader2, UserRound } from "lucide-react";
+import { ChevronDown, ChevronUp, Download, Eye, Loader2, UserRound } from "lucide-react";
 
 import { ApiError } from "@/api/apiError";
 import {
@@ -9,6 +9,7 @@ import {
 } from "@/api/workflowInstance";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { isPlanningResourceNotFound, readPlanningResource } from "@/lib/planningResourceError";
+import FileTypeIcon from "@/components/AttachmentPreview/FileTypeIcon";
 import {
   archiveBytesFromSizeText,
   isArchiveFile,
@@ -16,6 +17,7 @@ import {
 import {
   closeAttachmentPreview,
   openAttachmentPreview,
+  type AttachmentPreviewItem,
 } from "@/components/AttachmentPreview/previewSession";
 import RemoteImage from "@/components/RemoteImage";
 import { Badge } from "@/components/ui/badge";
@@ -138,17 +140,39 @@ function AttachmentCard({
         available ? "bg-background hover:border-foreground/20" : "bg-muted/40 opacity-80",
       )}
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-        <FileText className="size-4" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block break-words text-sm font-medium text-foreground">
-          {attachment.name}
-        </span>
-        <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
-          {available ? attachment.sizeText : "附件暂不可用，请联系任务提交人"}
-        </span>
-      </span>
+      {available ? (
+        <button
+          type="button"
+          onClick={onPreview}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <FileTypeIcon fileName={attachment.name} className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block break-words text-sm font-medium text-foreground">
+              {attachment.name}
+            </span>
+            <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
+              {attachment.sizeText}
+            </span>
+          </span>
+        </button>
+      ) : (
+        <>
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <FileTypeIcon fileName={attachment.name} className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block break-words text-sm font-medium text-foreground">
+              {attachment.name}
+            </span>
+            <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
+              附件暂不可用，请联系任务提交人
+            </span>
+          </span>
+        </>
+      )}
       {available && (
         <span className="flex shrink-0 items-center gap-1">
           <Button
@@ -188,12 +212,17 @@ function VersionFields({
 }: {
   fields: TaskDetailField[];
   openingId: string | null;
-  onPreviewAttachment: (attachment: TaskAttachment) => void;
+  onPreviewAttachment: (attachment: TaskAttachment, peerAttachments: TaskAttachment[]) => void;
   onDownloadAttachment: (attachment: TaskAttachment) => void;
 }) {
   if (fields.length === 0) {
     return <p className="text-sm text-muted-foreground">该版本未填写其他提交内容。</p>;
   }
+  const availableFiles = fields.flatMap((field) =>
+    field.type === "file" && field.file && field.file.availability === "available"
+      ? [field.file]
+      : [],
+  );
   return (
     <dl>
       {fields.map((field) => (
@@ -207,7 +236,7 @@ function VersionFields({
                   attachment={field.file}
                   opening={openingId === field.file.id}
                   disabled={openingId !== null}
-                  onPreview={() => field.file && onPreviewAttachment(field.file)}
+                  onPreview={() => field.file && onPreviewAttachment(field.file, availableFiles)}
                   onDownload={() => field.file && onDownloadAttachment(field.file)}
                 />
               ) : (
@@ -391,20 +420,39 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contextKey]);
 
-  function handlePreviewAttachment(attachment: TaskAttachment): void {
+  function handlePreviewAttachment(
+    attachment: TaskAttachment,
+    peerAttachments: TaskAttachment[] = [attachment],
+  ): void {
     if (!instanceId || !isCurrent() || attachment.availability !== "available") return;
-    openAttachmentPreview({
-      owner: previewOwner.current,
-      fileName: attachment.name,
-      fileSize: isArchiveFile(attachment.name)
-        ? archiveBytesFromSizeText(attachment.sizeText)
-        : undefined,
+    const list = peerAttachments.length > 0 ? peerAttachments : [attachment];
+    const items: AttachmentPreviewItem[] = list.map((item) => ({
+      key: item.id,
+      fileName: item.name,
+      fileSize:
+        item.availability === "available" && isArchiveFile(item.name)
+          ? archiveBytesFromSizeText(item.sizeText)
+          : undefined,
       resolveUrl: async (signal) => {
         if (!isCurrent() || signal.aborted) throw new DOMException("已取消", "AbortError");
-        const { readUrl } = await getTaskAttachmentDownload(instanceId, attachment.id, signal);
+        const { readUrl } = await getTaskAttachmentDownload(instanceId, item.id, signal);
         if (!isCurrent() || signal.aborted) throw new DOMException("已取消", "AbortError");
         return readUrl;
       },
+      onDownload: () => void handleOpenAttachment(item),
+    }));
+    const initialIndex = Math.max(
+      0,
+      list.findIndex((item) => item.id === attachment.id),
+    );
+    const active = items[initialIndex];
+    if (!active) return;
+    openAttachmentPreview({
+      owner: previewOwner.current,
+      source: "workflow_task",
+      ...active,
+      items,
+      initialIndex,
     });
   }
 

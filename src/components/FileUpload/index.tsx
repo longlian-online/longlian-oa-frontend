@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Eye, FileUp, ImagePlus, Loader2, X } from "lucide-react";
 
+import FileTypeIcon from "@/components/AttachmentPreview/FileTypeIcon";
 import {
   closeAttachmentPreview,
   openAttachmentPreview,
@@ -69,11 +70,29 @@ export default function FileUpload({
   const [isDragging, setIsDragging] = useState(false);
   const [localFile, setLocalFile] = useState<File | null>(null);
   const pendingFileRef = useRef<File | null>(null);
+  const ownedBlobUrlRef = useRef<string | null>(null);
 
   const isInterrupted = progress?.phase === "interrupted";
   const isBusy = uploading || isInterrupted;
 
-  useEffect(() => () => closeAttachmentPreview(previewOwner.current), []);
+  useEffect(() => {
+    const nextUrl = value?.previewUrl?.startsWith("blob:") ? value.previewUrl : null;
+    if (ownedBlobUrlRef.current && ownedBlobUrlRef.current !== nextUrl) {
+      URL.revokeObjectURL(ownedBlobUrlRef.current);
+    }
+    ownedBlobUrlRef.current = nextUrl;
+  }, [value?.previewUrl]);
+
+  useEffect(
+    () => () => {
+      closeAttachmentPreview(previewOwner.current);
+      if (ownedBlobUrlRef.current) {
+        URL.revokeObjectURL(ownedBlobUrlRef.current);
+        ownedBlobUrlRef.current = null;
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     onBusyChange?.(isBusy);
@@ -317,7 +336,8 @@ export default function FileUpload({
       )}
 
       {value && (
-        <div className="flex w-full min-w-0 items-center gap-3 rounded-lg border bg-background/60 px-3 py-2">
+        <div className="flex w-full min-w-0 items-center gap-2.5 rounded-lg border bg-background/60 px-3 py-2">
+          <FileTypeIcon fileName={value.fileName} className="size-4 text-muted-foreground" />
           <p
             className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
             title={value.fileName}
@@ -333,6 +353,7 @@ export default function FileUpload({
               onClick={() =>
                 openAttachmentPreview({
                   owner: previewOwner.current,
+                  source: "file_upload",
                   fileName: localFile.name,
                   file: localFile,
                 })

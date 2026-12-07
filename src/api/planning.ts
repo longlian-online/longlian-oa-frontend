@@ -11,6 +11,8 @@ import type {
   PresetFieldVO,
   PresetTagVO,
   ProjectUpdateDTO,
+  ProjectWorkflowPresetUpdateDTO,
+  ProjectWorkflowPresetVO,
 } from "@/types/planning";
 import type { ProjectAttachmentDownloadVO, ProjectAttachmentVO } from "@/types/projectAttachment";
 
@@ -141,6 +143,23 @@ export async function deleteProjectAttachment(
 export async function getProjectAttachmentDownload(
   projectId: number | string,
   attachmentId: string,
+  signal?: AbortSignal,
 ): Promise<ProjectAttachmentDownloadVO> {
-  return request(`/projects/${projectId}/attachments/${attachmentId}/download`);
+  return request(`/projects/${projectId}/attachments/${attachmentId}/download`, { signal });
+}
+
+export async function getProjectWorkflowPreset(
+  projectId: number | string,
+): Promise<ProjectWorkflowPresetVO> {
+  return request(`/projects/${projectId}/workflow-preset`);
+}
+
+export async function updateProjectWorkflowPreset(
+  projectId: number | string,
+  dto: ProjectWorkflowPresetUpdateDTO,
+): Promise<void> {
+  return request(`/projects/${projectId}/workflow-preset`, {
+    method: "PUT",
+    body: JSON.stringify(dto),
+  });
 }

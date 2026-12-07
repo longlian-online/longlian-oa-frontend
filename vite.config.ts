@@ -35,7 +35,11 @@ export function umamiAnalytics(): Plugin {
   return {
     name: "umami-analytics",
     transformIndexHtml(html) {
-      return injectUmamiScript(html, process.env.VITE_UMAMI_WEBSITE_ID);
+      return injectUmamiScript(
+        html,
+        process.env.VITE_UMAMI_WEBSITE_ID,
+        process.env.VITE_UMAMI_DOMAINS,
+      );
     },
   };
 }
@@ -94,9 +98,8 @@ export default defineConfig({
     fileViewerRenderers({
       copyAssets: true,
       inject: false,
-      autoPresets: true,
-      // 已安装的 office/lite 不会带上压缩包 Worker。RAR、7z 需要 libarchive。
-      renderers: ["archive"],
+      autoPresets: false,
+      renderers: ["pdf", "word", "spreadsheet", "presentation", "archive"],
     }),
   ],
   resolve: {

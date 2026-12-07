@@ -17,11 +17,16 @@ import {
   Download,
   Eye,
   File,
+  FileArchive,
   FileImage,
+  FileSpreadsheet,
   FileText,
+  Film,
   Folder,
   LayoutGrid,
   List,
+  Music,
+  Presentation,
   Trash2,
 } from "lucide-react";
 
@@ -31,9 +36,12 @@ import {
   expandOrganizationFiles,
   getOrganizationFileDownload,
 } from "@/api/organizationAdmin";
+import { fileExtension, previewCategoryOf } from "@/components/AttachmentPreview/previewable";
 import {
   closeAttachmentPreview,
+  isAttachmentPreviewOpen,
   openAttachmentPreview,
+  type AttachmentPreviewItem,
 } from "@/components/AttachmentPreview/previewSession";
 import CenteredLoading from "@/components/CenteredLoading";
 import EmptyState from "@/components/EmptyState";
@@ -127,9 +135,22 @@ function hasActionTarget(entry: OrgFileEntryVO, location: OrgFileLocation): bool
 
 function fileIcon(entry: OrgFileEntryVO): typeof File {
   if (entry.kind === "FOLDER") return Folder;
+  const category = previewCategoryOf(entry.name);
+  const ext = fileExtension(entry.name);
   const mime = entry.fileMime ?? "";
-  if (mime.startsWith("image/")) return FileImage;
-  if (mime.startsWith("text/") || mime === "application/pdf") return FileText;
+  if (category === "image" || mime.startsWith("image/")) return FileImage;
+  if (category === "video" || mime.startsWith("video/")) return Film;
+  if (category === "audio" || mime.startsWith("audio/")) return Music;
+  if (category === "archive") return FileArchive;
+  if (category === "csv" || ext === "xls" || ext === "xlsx") return FileSpreadsheet;
+  if (ext === "ppt" || ext === "pptx") return Presentation;
+  if (
+    category === "text" ||
+    category === "pdf" ||
+    category === "office" ||
+    mime.startsWith("text/")
+  )
+    return FileText;
   return File;
 }
 
@@ -462,14 +483,38 @@ function OrganizationFilesContent(): ReactElement {
 
   function preview(entry: OrgFileEntryVO): void {
     if (!entry.taskInstanceId || !entry.fileId || entry.availability !== "available") return;
-    openAttachmentPreview({
-      owner: previewOwner.current,
-      fileName: entry.name,
-      fileSize: entry.fileSize ?? undefined,
-      resolveUrl: async () => {
-        const { readUrl } = await getOrganizationFileDownload(entry.taskInstanceId!, entry.fileId!);
+    const peerFiles = entries.filter(
+      (candidate) =>
+        candidate.kind === "FILE" &&
+        candidate.availability === "available" &&
+        Boolean(candidate.taskInstanceId && candidate.fileId),
+    );
+    const list = peerFiles.length > 0 ? peerFiles : [entry];
+    const items: AttachmentPreviewItem[] = list.map((item) => ({
+      key: item.id,
+      fileName: item.name,
+      fileSize: item.fileSize ?? undefined,
+      resolveUrl: async (signal) => {
+        const { readUrl } = await getOrganizationFileDownload(
+          item.taskInstanceId!,
+          item.fileId!,
+          signal,
+        );
         return readUrl;
       },
+    }));
+    const initialIndex = Math.max(
+      0,
+      list.findIndex((item) => item.id === entry.id),
+    );
+    const active = items[initialIndex];
+    if (!active) return;
+    openAttachmentPreview({
+      owner: previewOwner.current,
+      source: "org_files",
+      ...active,
+      items,
+      initialIndex,
     });
   }
 
@@ -773,6 +818,17 @@ function OrganizationFilesContent(): ReactElement {
             } else if (event.key === "Enter" && selected) {
               event.preventDefault();
               openEntry(selected);
+            } else if (
+              event.key === " " &&
+              selected?.kind === "FILE" &&
+              selected.availability === "available"
+            ) {
+              event.preventDefault();
+              if (isAttachmentPreviewOpen(previewOwner.current)) {
+                closeAttachmentPreview(previewOwner.current);
+              } else {
+                preview(selected);
+              }
             } else if (event.key === "Backspace" && parent) {
               event.preventDefault();
               go(parent);

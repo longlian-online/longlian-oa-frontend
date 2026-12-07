@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router/dom";
 
 import { queryClient } from "@/lib/queryClient";
+import { startAnalyticsSessionSync } from "@/lib/analytics";
 import { startFrontendReleaseWatch } from "@/lib/frontendReleaseWatch";
 import { router } from "@/router";
 import { ConfirmDialogProvider } from "@/components/ConfirmDialog";
@@ -16,6 +17,7 @@ import "./index.css";
 
 applyTheme(getStoredTheme());
 startFrontendReleaseWatch();
+startAnalyticsSessionSync();
 
 createRoot(document.getElementById("app")!).render(
   <StrictMode>

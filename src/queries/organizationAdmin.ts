@@ -1,3 +1,4 @@
+import * as orgAdminApi from "@/api/organizationAdmin";
 import {
   getDeletionRequests,
   getJoinApplications,
@@ -35,6 +36,9 @@ import type {
   OrganizationTaskTemplateVO,
   OrganizationPresetFieldVO,
   OrganizationPresetTagVO,
+  OrganizationSiteAdminVO,
+  OrganizationSiteGroupVO,
+  OrganizationSiteSettingsVO,
   ProjectTypeVO,
 } from "@/types/organizationAdmin";
 
@@ -248,4 +252,34 @@ export function organizationFilesQuery(
 
 export function organizationInfoQuery(): ApiQueryOptions<OrganizationInfoVO> {
   return { key: ["organizationInfo"], queryFn: getOrganizationInfo };
+}
+
+export function organizationAdminSitesQuery(
+  keyword = "",
+  page = 1,
+): ApiQueryOptions<OrganizationPageResult<OrganizationSiteAdminVO>> {
+  return {
+    key: ["sites", "management", keyword, page],
+    queryFn: () =>
+      orgAdminApi.getOrganizationAdminSites({
+        keyword: keyword || undefined,
+        pageNum: page,
+        pageSize: ORGANIZATION_ADMIN_PAGE_SIZE,
+      }),
+    keepPreviousData: true,
+  };
+}
+
+export function organizationSiteGroupsQuery(): ApiQueryOptions<OrganizationSiteGroupVO[]> {
+  return {
+    key: ["siteGroups", "management"],
+    queryFn: () => orgAdminApi.getOrganizationSiteGroups(),
+  };
+}
+
+export function organizationSiteSettingsQuery(): ApiQueryOptions<OrganizationSiteSettingsVO> {
+  return {
+    key: ["siteSettings", "management"],
+    queryFn: () => orgAdminApi.getOrganizationSiteSettings(),
+  };
 }
