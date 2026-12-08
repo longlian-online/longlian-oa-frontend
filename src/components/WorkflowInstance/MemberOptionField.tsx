@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 
 import { listMemberOptions } from "@/api/member";
 import { Input } from "@/components/ui/input";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
+import { cn } from "@/lib/utils";
 import type { MemberOption } from "@/types/member";
 
 interface MemberOptionFieldProps {
@@ -14,6 +16,11 @@ interface MemberOptionFieldProps {
   label?: string;
   hideLabel?: boolean;
   excludeUserId?: string;
+  placeholder?: string;
+  className?: string;
+  inputClassName?: string;
+  clearable?: boolean;
+  clearLabel?: string;
 }
 
 function memberLabel(member: MemberOption): string {
@@ -25,7 +32,7 @@ function placeMemberList(anchor: HTMLElement, list: HTMLElement): void {
   list.style.position = "fixed";
   list.style.top = `${rect.bottom + 4}px`;
   list.style.left = `${rect.left}px`;
-  list.style.width = `${rect.width}px`;
+  list.style.width = `${Math.max(rect.width, 160)}px`;
 }
 
 function FloatingMemberList({
@@ -73,6 +80,11 @@ export default function MemberOptionField({
   label = "组员",
   hideLabel = false,
   excludeUserId,
+  placeholder = "搜索组员昵称",
+  className,
+  inputClassName,
+  clearable = false,
+  clearLabel = "清除组员筛选",
 }: MemberOptionFieldProps) {
   const [memberQuery, setMemberQuery] = useState("");
   const [memberListOpen, setMemberListOpen] = useState(false);
@@ -91,14 +103,22 @@ export default function MemberOptionField({
   const visibleMembers = candidates.filter((candidate) =>
     memberLabel(candidate).toLocaleLowerCase().includes(normalizedQuery),
   );
+  const showClear = clearable && Boolean(value) && !memberListOpen;
+
+  function selectMember(userId: string): void {
+    onChange(userId);
+    setMemberQuery("");
+    setMemberListOpen(false);
+  }
 
   return (
     <div
-      className={
+      className={cn(
         hideLabel
           ? "flex flex-col text-sm text-foreground"
-          : "flex flex-col gap-2 text-sm text-foreground"
-      }
+          : "flex flex-col gap-2 text-sm text-foreground",
+        className,
+      )}
     >
       <label
         id={`${id}-label`}
@@ -116,7 +136,7 @@ export default function MemberOptionField({
       ) : candidates.length === 0 ? (
         <p className="text-muted-foreground">当前组织没有可选组员</p>
       ) : (
-        <div>
+        <div className="relative">
           <Input
             ref={memberInputRef}
             id={id}
@@ -125,7 +145,8 @@ export default function MemberOptionField({
             aria-expanded={memberListOpen}
             aria-controls={listId}
             aria-autocomplete="list"
-            placeholder="搜索组员昵称"
+            placeholder={placeholder}
+            className={cn(inputClassName, showClear && "pr-7")}
             value={memberListOpen ? memberQuery : selectedMember ? memberLabel(selectedMember) : ""}
             onClick={() => {
               setMemberQuery("");
@@ -141,9 +162,29 @@ export default function MemberOptionField({
                 setMemberQuery("");
                 setMemberListOpen(true);
               }
+              if (
+                event.key === "Enter" &&
+                !event.nativeEvent.isComposing &&
+                memberListOpen &&
+                visibleMembers.length > 0
+              ) {
+                event.preventDefault();
+                selectMember(visibleMembers[0]!.userId);
+              }
               if (event.key === "Escape") setMemberListOpen(false);
             }}
           />
+          {showClear && (
+            <button
+              type="button"
+              aria-label={clearLabel}
+              className="absolute top-1/2 right-1.5 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => selectMember("")}
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
           {memberListOpen && (
             <FloatingMemberList anchor={memberInputRef.current} listId={listId}>
               {visibleMembers.length === 0 ? (
@@ -157,11 +198,7 @@ export default function MemberOptionField({
                     aria-selected={member.userId === value}
                     className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent aria-selected:bg-accent"
                     onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                      onChange(member.userId);
-                      setMemberQuery("");
-                      setMemberListOpen(false);
-                    }}
+                    onClick={() => selectMember(member.userId)}
                   >
                     {memberLabel(member)}
                   </button>

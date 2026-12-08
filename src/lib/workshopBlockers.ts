@@ -13,6 +13,7 @@ export interface WorkshopBlockersView {
   minDays: WorkshopBlockerMinDays;
   onlyRejected: boolean;
   selectedType: string;
+  assigneeId: string;
   keyword: string;
   sortBy: WorkshopBlockerSortBy;
   page: number;
@@ -26,12 +27,14 @@ const VALID_TYPES = new Set<WorkshopBlockerType>([
 ]);
 
 const VALID_MIN_DAYS = new Set<number>([0, 3, 7, 14]);
+const POSITIVE_ID_PATTERN = /^[1-9]\d*$/;
 
 export function readWorkshopBlockersView(params: URLSearchParams): WorkshopBlockersView {
   const rawScope = params.get("scope");
   const rawType = params.get("blockerType");
   const rawDays = Number(params.get("days") ?? "0");
   const rawSort = params.get("sort");
+  const rawAssigneeId = params.get("assigneeId")?.trim() ?? "";
 
   const scope: WorkshopBlockerScope = rawScope === "ORG" ? "ORG" : "MINE";
   const blockerType: WorkshopBlockerType =
@@ -42,6 +45,8 @@ export function readWorkshopBlockersView(params: URLSearchParams): WorkshopBlock
     ? (rawDays as WorkshopBlockerMinDays)
     : 0;
   const sortBy: WorkshopBlockerSortBy = rawSort === "STALE_ASC" ? "STALE_ASC" : "STALE_DESC";
+  const assigneeId =
+    blockerType === "CLAIMED_STALE" && POSITIVE_ID_PATTERN.test(rawAssigneeId) ? rawAssigneeId : "";
 
   return {
     scope,
@@ -49,6 +54,7 @@ export function readWorkshopBlockersView(params: URLSearchParams): WorkshopBlock
     minDays,
     onlyRejected: params.get("rejected") === "1",
     selectedType: params.get("type")?.trim() || "all",
+    assigneeId,
     keyword: params.get("keyword")?.trim() ?? "",
     sortBy,
     page: readPage(params),
