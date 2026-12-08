@@ -14,6 +14,7 @@ export interface WorkshopBlockerListDTO {
   minStaleDays: number;
   onlyRejected: boolean;
   projectType?: string;
+  assigneeId?: string;
   keyword?: string;
   sortBy: WorkshopBlockerSortBy;
 }

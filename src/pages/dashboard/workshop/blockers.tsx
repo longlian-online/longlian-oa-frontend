@@ -17,6 +17,7 @@ import FilterSelectContent from "@/components/FilterSelectContent";
 import PageLoading from "@/components/PageLoading";
 import PaginationBar from "@/components/PaginationBar";
 import RemoteImage from "@/components/RemoteImage";
+import MemberOptionField from "@/components/WorkflowInstance/MemberOptionField";
 import { Button } from "@/components/ui/button";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
@@ -96,8 +97,17 @@ export default function WorkshopBlockersPage() {
   const { role, permissions } = useCurrentUser();
   const { projectTypes } = useProjectTypes();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { scope, blockerType, minDays, onlyRejected, selectedType, keyword, sortBy, page } =
-    readWorkshopBlockersView(searchParams);
+  const {
+    scope,
+    blockerType,
+    minDays,
+    onlyRejected,
+    selectedType,
+    assigneeId,
+    keyword,
+    sortBy,
+    page,
+  } = readWorkshopBlockersView(searchParams);
 
   const [searchText, setSearchText] = useState(keyword);
   const [collapsedProjectIds, setCollapsedProjectIds] = useState<ReadonlySet<string>>(
@@ -119,6 +129,7 @@ export default function WorkshopBlockersPage() {
       selectedType,
       keyword,
       sortBy,
+      assigneeId,
     ),
   );
 
@@ -140,6 +151,7 @@ export default function WorkshopBlockersPage() {
     minDays > 0 ||
     onlyRejected ||
     selectedType !== "all" ||
+    assigneeId !== "" ||
     keyword !== "",
   );
 
@@ -180,6 +192,7 @@ export default function WorkshopBlockersPage() {
       days: null,
       rejected: null,
       type: null,
+      assigneeId: null,
       keyword: null,
       page: 1,
     });
@@ -305,7 +318,13 @@ export default function WorkshopBlockersPage() {
               key={card.type}
               type="button"
               aria-pressed={active}
-              onClick={() => updateView({ blockerType: card.type, page: 1 })}
+              onClick={() =>
+                updateView({
+                  blockerType: card.type,
+                  ...(card.type !== "CLAIMED_STALE" ? { assigneeId: null } : {}),
+                  page: 1,
+                })
+              }
               className={cn(
                 "cursor-pointer rounded-xl bg-card p-3.5 text-left transition-colors",
                 active
@@ -374,6 +393,25 @@ export default function WorkshopBlockersPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {blockerType === "CLAIMED_STALE" && (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">组员</span>
+                <MemberOptionField
+                  id="blocker-assignee-filter"
+                  listId="blocker-assignee-filter-list"
+                  label="组员"
+                  hideLabel
+                  placeholder="全部组员"
+                  clearable
+                  clearLabel="清除组员筛选"
+                  className="w-36 text-xs"
+                  inputClassName="h-8.5 rounded-full border-border/80 bg-background px-3 text-xs shadow-none"
+                  value={assigneeId}
+                  onChange={(userId) => updateView({ assigneeId: userId || null, page: 1 })}
+                />
+              </div>
+            )}
+
             <Select
               value={selectedType}
               onValueChange={(value: string | null) => {

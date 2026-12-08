@@ -87,6 +87,7 @@ export function workshopBlockersQuery(
   selectedType = "all",
   keyword = "",
   sortBy: WorkshopBlockerSortBy = "STALE_DESC",
+  assigneeId = "",
 ): ApiQueryOptions<WorkshopBlockerPageVO> {
   const params = {
     pageNum,
@@ -96,6 +97,7 @@ export function workshopBlockersQuery(
     minStaleDays,
     onlyRejected,
     projectType: selectedType === "all" ? undefined : selectedType,
+    assigneeId: blockerType === "CLAIMED_STALE" && assigneeId ? assigneeId : undefined,
     keyword: keyword || undefined,
     sortBy,
   };
