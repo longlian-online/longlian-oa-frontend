@@ -405,7 +405,7 @@ export default function TaskPlaza() {
       ) : (
         <>
           <div className="space-y-3.5">
-            <div className="hidden items-center gap-4 border border-transparent px-4 pb-1 text-xs font-medium text-muted-foreground sm:flex">
+            <div className="hidden items-center gap-4 border border-transparent px-4 pb-1 text-xs font-medium text-muted-foreground @min-[36rem]:flex">
               <div className="grid min-w-0 flex-1 grid-cols-[1rem_minmax(0,1fr)_6.5rem_4.5rem] items-center gap-3">
                 <span aria-hidden="true" />
                 <span>作品</span>
@@ -530,7 +530,7 @@ function ProjectGroupSection({
       <div className="flex items-center gap-2 px-3 py-2.5 transition-colors hover:bg-muted/35 focus-within:bg-muted/35 sm:gap-4 sm:px-4">
         <button
           type="button"
-          className="group grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[auto_minmax(0,1fr)_6.5rem_4.5rem]"
+          className="group grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @min-[36rem]:grid-cols-[auto_minmax(0,1fr)_6.5rem_4.5rem]"
           aria-expanded={expanded}
           aria-controls={expanded ? panelId : undefined}
           aria-label={expanded ? `收起${group.title}` : `展开${group.title}`}
@@ -552,7 +552,7 @@ function ProjectGroupSection({
               {group.title}
             </span>
           </span>
-          <span className="hidden min-w-0 justify-center sm:flex">
+          <span className="hidden min-w-0 justify-center @min-[36rem]:flex">
             <Badge
               variant="outline"
               className="max-w-full rounded-full border-border/80 bg-secondary/60 px-2 text-[11px] font-normal text-muted-foreground"
@@ -590,7 +590,7 @@ function ProjectGroupSection({
         <>
           <div
             id={panelId}
-            className="motion-page-enter motion-stagger-grid grid grid-cols-1 gap-3 border-t border-border/70 bg-muted/20 p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3"
+            className="motion-page-enter motion-stagger-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-3 border-t border-border/70 bg-muted/20 p-3 sm:p-4"
           >
             {visibleTasks.map((task) => (
               <PlazaTaskCard

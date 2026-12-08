@@ -619,7 +619,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
             <span className="text-xs tabular-nums text-muted-foreground">{groups.length}</span>
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15.5rem),1fr))] gap-2.5">
             {groups.map((group, index) => {
               const isGroupMutating = mutatingGroupId === group.id;
               return (

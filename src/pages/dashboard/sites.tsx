@@ -479,7 +479,7 @@ export default function OrganizationSitesPage(): ReactElement | null {
                   </span>
                 </div>
 
-                <div className="motion-stagger-grid grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="motion-stagger-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,15.5rem),1fr))] gap-3.5">
                   {group.items.map((site) => {
                     const host = formatSiteHost(site.url);
                     const isCopied = copiedId === site.id;

@@ -294,7 +294,10 @@ export default function WorkshopBlockersPage() {
         )}
       </div>
 
-      <section aria-label="阻塞类型筛选" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <section
+        aria-label="阻塞类型筛选"
+        className="grid grid-cols-2 gap-3 @min-[36rem]:grid-cols-4"
+      >
         {BLOCKER_TYPE_CARDS.map((card) => {
           const active = blockerType === card.type;
           return (
@@ -582,9 +585,9 @@ export default function WorkshopBlockersPage() {
                       {project.items.map((item) => (
                         <div
                           key={item.itemId}
-                          className="flex flex-col justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/35 md:flex-row md:items-center"
+                          className="flex flex-col justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/35 @min-[42rem]:flex-row @min-[42rem]:items-center"
                         >
-                          <div className="min-w-0 shrink-0 space-y-0.5 md:w-56">
+                          <div className="min-w-0 shrink-0 space-y-0.5 @min-[42rem]:w-56">
                             <button
                               type="button"
                               onClick={() => handleOpenItem(project, item)}

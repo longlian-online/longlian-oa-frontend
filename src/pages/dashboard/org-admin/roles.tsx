@@ -209,7 +209,7 @@ function OrganizationRolesContent(): ReactElement {
           正在加载角色配置...
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-5 @min-[48rem]:grid-cols-[16rem_minmax(0,1fr)]">
           <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-3">
             <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">
               组织角色（{roles.length}）
@@ -258,7 +258,7 @@ function OrganizationRolesContent(): ReactElement {
             ) : null}
           </div>
 
-          <div className="rounded-xl border border-border bg-card p-5">
+          <div className="@container min-w-0 rounded-xl border border-border bg-card p-5">
             {!isEditingForm ? (
               <div className="flex min-h-64 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
                 <ShieldCheck className="size-8 text-muted-foreground/50" />
@@ -266,7 +266,7 @@ function OrganizationRolesContent(): ReactElement {
               </div>
             ) : (
               <form onSubmit={(event) => void handleSave(event)} className="flex flex-col gap-5">
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 @min-[32rem]:grid-cols-2">
                   <div className="grid gap-1.5">
                     <Label htmlFor="org-role-name">角色名称</Label>
                     <Input
@@ -321,7 +321,7 @@ function OrganizationRolesContent(): ReactElement {
                             {allChecked ? "取消本组" : "全选本组"}
                           </Button>
                         </div>
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-2 @min-[32rem]:grid-cols-2">
                           {items.map((perm) => {
                             const checked = selectedPermissionCodes.has(perm.code);
                             return (
