@@ -22,6 +22,7 @@ function json(data: unknown): Response {
 
 let failMyTasks = false;
 let omitProjectName = false;
+let markSubmittableRejected = false;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -30,6 +31,7 @@ beforeEach(() => {
   seenRequests = [];
   failMyTasks = false;
   omitProjectName = false;
+  markSubmittableRejected = false;
   vi.stubGlobal("fetch", async (input: string, init?: RequestInit): Promise<Response> => {
     const url = new URL(input, "http://localhost");
     seenRequests.push({ path: url.pathname, search: url.search });
@@ -57,6 +59,7 @@ beforeEach(() => {
               slotTotal: 3,
               serialStep: null,
               claimedAt: "2026-11-05 12:00:00",
+              rejected: markSubmittableRejected,
             },
           ],
           total: 1,
@@ -82,6 +85,7 @@ beforeEach(() => {
             waitingSlotTotal: 1,
             waitingSerialStep: 2,
             claimedAt: "2026-11-06 09:00:00",
+            rejected: true,
           },
         ],
         total: 1,
@@ -255,4 +259,24 @@ test("待办缺少企划名时不渲染孤立中点且可访问名称不含空�
   expect(submitItem).not.toBeNull();
   const metaRow = submitItem?.querySelector("span.col-span-2");
   expect(metaRow?.textContent?.trim()).toBe("11-05");
+});
+
+test("可提交处被打回的任务展示已打回标识并同步可访问名称，等待中不展示", async () => {
+  markSubmittableRejected = true;
+  await mount();
+
+  const submitItem = container.querySelector<HTMLButtonElement>(
+    'button[aria-label="第一话 · 翻译 · 2/3，已打回，星海漫游，去提交"]',
+  );
+  expect(submitItem).not.toBeNull();
+  const badge = submitItem?.querySelector(".bg-status-danger-soft");
+  expect(badge?.textContent?.trim()).toBe("已打回");
+  expect(badge?.className).toContain("rounded-full");
+  expect(badge?.className).toContain("text-status-danger");
+
+  const waitingItem = container.querySelector<HTMLButtonElement>(
+    'button[aria-label="第二话 · 嵌字，等校对（第 2 步），星海漫游，看进度"]',
+  );
+  expect(waitingItem).not.toBeNull();
+  expect(waitingItem?.querySelector(".bg-status-danger-soft")).toBeNull();
 });

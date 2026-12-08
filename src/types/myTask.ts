@@ -31,6 +31,8 @@ export interface MyTaskInstanceVO {
   waitingSlotIndex?: number | null;
   waitingSlotTotal?: number | null;
   waitingSerialStep?: number | null;
+  /** 仅 SUBMITTABLE 桶返回：当前接取是否因被打回待重提 */
+  rejected?: boolean;
 }
 
 export interface MyTaskPage {
