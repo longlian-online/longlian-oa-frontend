@@ -26,9 +26,9 @@
 - **企划展柜网格**：单卡最小 `20rem`、浏览器足够宽时自动排满最多 **4 列**（`grid-cols-[repeat(auto-fill,minmax(min(100%,max(20rem,calc((100%_-_3rem)_/_4))),1fr))] gap-4`），保留 `aspect-[5/3] min-h-52` 与 `40%` 宽封面比例。
 - **容器查询优先原则（防边界挤压）**：
   - [PageContainer.tsx](../src/components/layout/PageContainer.tsx) 与 [AdminLayout](../src/components/AdminLayout/index.tsx) 主内容区已默认启用 `@container`。由于存在左侧固定导航栏（`224px`）及右侧可停靠附件预览栏（`≥ 368px`），视口宽度不等于内容区宽度，**禁止在主内容区内使用 `sm:` / `md:` / `lg:` / `xl:` 视口断点控制两栏分栏或内部多列排版**。
-  - **两栏/多栏分栏**：按容器实际最小可用宽度（主栏最小宽 + 侧栏宽 + 间距）使用 `@min-[...]` 切换，并为每个分栏子列单独声明 `@container` 与 `min-w-0`，避免内外层共用同一断点导致子组件溢出。
+  - **两栏/多栏分栏**：按容器实际最小可用宽度（主栏最小宽 + 侧栏宽 + 间距）使用 `@min-[<width>]` 容器断点（例如 `@min-[44rem]`）切换，并为每个分栏子列单独声明 `@container` 与 `min-w-0`，避免内外层共用同一断点导致子组件溢出。
   - **卡片网格**：优先使用 `grid-cols-[repeat(auto-fill,minmax(min(100%,<min-width>),1fr))]`（例如站点卡 `15.5rem`、任务卡 `18rem`、通用卡片 `19rem~20rem`、工作流模板卡 `21rem`），保证在任意缩放或分屏宽度下卡片都不会被压窄变形。
-  - **顶栏/概览卡左右排布**：避免在 `flex-wrap` 容器里直接放无最小宽度的 `flex-1 min-w-0`（会导致浏览器把左区压成极窄竖排而不换行）；统一用 `flex-col @min-[...]:flex-row @min-[...]:items-center @min-[...]:justify-between` 显式切换上下/左右结构，或给 `flex-1` 子项显式设置 `basis-*` 最小宽度。
+  - **顶栏/概览卡左右排布**：避免在 `flex-wrap` 容器里直接放无最小宽度的 `flex-1 min-w-0`（会导致浏览器把左区压成极窄竖排而不换行）；统一用容器断点显式切换上下/左右结构（例如 `flex-col @min-[44rem]:flex-row @min-[44rem]:items-center @min-[44rem]:justify-between`），或给 `flex-1` 子项显式设置 `basis-*` 最小宽度。
 
 ---
 
