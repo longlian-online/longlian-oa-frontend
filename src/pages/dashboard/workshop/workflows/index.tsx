@@ -139,7 +139,7 @@ function WorkshopWorkflowsPageContent() {
         />
       ) : (
         <>
-          <div className="motion-stagger-grid grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))] gap-4">
+          <div className="motion-stagger-grid grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-4">
             <CreateWorkflowTemplateCard onClick={openCreate} />
             {templates.map((template) => (
               <WorkflowTemplateCard key={template.id} template={template} onEdit={handleEdit} />
