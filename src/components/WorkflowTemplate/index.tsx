@@ -1,7 +1,9 @@
+import { Fragment } from "react";
 import { Ban, CheckCircle2, ChevronRight, Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
 import type {
@@ -26,11 +28,11 @@ interface CreateWorkflowTemplateCardProps {
 interface WorkflowStage {
   label: string;
   parallelCount: number;
+  taskLabels: string[];
   taskName: string;
   iconName?: string;
 }
 
-/** Max stage chips shown on a card before collapsing the rest into「共 N 步」. */
 const MAX_VISIBLE_STAGES = 5;
 
 const SCOPE_LABELS: Record<WorkflowTemplateScope, string> = {
@@ -57,11 +59,13 @@ function getStages(nodes: WorkshopTaskTemplateNodeVO[]): WorkflowStage[] {
       const sortedGroup = [...group].sort(
         (prev, next) => (prev.parallelSort ?? 1) - (next.parallelSort ?? 1),
       );
-      const label = getNodeLabel(sortedGroup[0]);
+      const taskLabels = sortedGroup.map(getNodeLabel);
+      const label = taskLabels[0];
 
       return {
         label,
         parallelCount: sortedGroup.length,
+        taskLabels,
         taskName: sortedGroup[0].baseTaskName || label,
         iconName: sortedGroup[0].baseTaskIcon,
       };
@@ -70,6 +74,7 @@ function getStages(nodes: WorkshopTaskTemplateNodeVO[]): WorkflowStage[] {
 
 function getDiagramStages(nodes: WorkshopTaskTemplateNodeVO[]): {
   visible: WorkflowStage[];
+  hidden: WorkflowStage[];
   totalSteps: number;
   hasOverflow: boolean;
 } {
@@ -77,11 +82,12 @@ function getDiagramStages(nodes: WorkshopTaskTemplateNodeVO[]): {
   const totalSteps = stages.length;
 
   if (totalSteps <= MAX_VISIBLE_STAGES) {
-    return { visible: stages, totalSteps, hasOverflow: false };
+    return { visible: stages, hidden: [], totalSteps, hasOverflow: false };
   }
 
   return {
     visible: stages.slice(0, MAX_VISIBLE_STAGES - 1),
+    hidden: stages.slice(MAX_VISIBLE_STAGES - 1),
     totalSteps,
     hasOverflow: true,
   };
@@ -102,21 +108,49 @@ function WorkflowParallelBadge({ count }: { count: number }) {
   );
 }
 
-function WorkflowStageOverflowSummary({ totalSteps }: { totalSteps: number }) {
+function WorkflowStageOverflowSummary({
+  hidden,
+  startIndex,
+  totalSteps,
+}: {
+  hidden: WorkflowStage[];
+  startIndex: number;
+  totalSteps: number;
+}) {
   return (
-    <div className="flex w-14 shrink-0 flex-col items-center" title={`共 ${totalSteps} 步`}>
-      <div className="flex size-9 items-center justify-center rounded-full border border-dashed border-foreground/25 bg-muted/80 text-xs font-semibold text-muted-foreground">
-        …
-      </div>
-      <div className="mt-2 max-w-14 truncate text-[11px] font-medium leading-4 tabular-nums text-muted-foreground">
-        共 {totalSteps} 步
-      </div>
-    </div>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <div
+            tabIndex={0}
+            className="group/stage flex min-w-0 flex-1 flex-col items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        }
+      >
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-dashed border-foreground/25 bg-muted/80 text-xs font-semibold tabular-nums text-muted-foreground transition-colors group-hover/stage:border-foreground/50 group-hover/stage:text-foreground">
+          +{hidden.length}
+        </div>
+        <div className="mt-2 w-full truncate px-0.5 text-center text-[11px] font-medium leading-4 tabular-nums text-muted-foreground transition-colors group-hover/stage:text-foreground">
+          共 {totalSteps} 步
+        </div>
+      </TooltipTrigger>
+      <TooltipContent className="flex-col items-start gap-1 py-2">
+        <div className="font-medium">后续阶段（共 {totalSteps} 步）</div>
+        <ol className="flex flex-col gap-0.5 text-background/85">
+          {hidden.map((stage, offset) => (
+            <li key={`${stage.label}-${startIndex + offset}`}>
+              {startIndex + offset}. {stage.label}
+              {stage.parallelCount > 1 ? `（并行 ${stage.parallelCount}）` : ""}
+            </li>
+          ))}
+        </ol>
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
 function WorkflowDiagram({ nodes }: { nodes: WorkshopTaskTemplateNodeVO[] }) {
-  const { visible, totalSteps, hasOverflow } = getDiagramStages(nodes);
+  const { visible, hidden, totalSteps, hasOverflow } = getDiagramStages(nodes);
 
   if (totalSteps === 0) {
     return (
@@ -129,38 +163,67 @@ function WorkflowDiagram({ nodes }: { nodes: WorkshopTaskTemplateNodeVO[] }) {
   const itemCount = visible.length + (hasOverflow ? 1 : 0);
 
   return (
-    <div className="flex w-full min-w-0 items-start justify-center overflow-hidden px-1">
-      <div className="inline-flex max-w-full items-start justify-center">
+    <TooltipProvider>
+      <div
+        className={cn(
+          "flex min-w-0 items-start justify-between px-1",
+          itemCount <= 3 ? "w-full max-w-[260px]" : "w-full",
+        )}
+      >
         {visible.map((stage, index) => {
           const showConnector = index < itemCount - 1;
 
           return (
-            <div key={`${stage.label}-${index}`} className="flex shrink-0 items-start">
-              <div className="flex w-14 flex-col items-center">
-                <div className="relative flex size-9 items-center justify-center rounded-full bg-foreground text-background shadow-2xs">
-                  <WorkflowTaskIcon
-                    taskName={stage.taskName}
-                    iconName={stage.iconName}
-                    className="size-4"
-                  />
-                  <WorkflowParallelBadge count={stage.parallelCount} />
-                </div>
-                <div className="mt-2 max-w-14 truncate text-[11px] font-medium leading-4 text-muted-foreground">
-                  {stage.label}
-                </div>
-              </div>
+            <Fragment key={`${stage.label}-${index}`}>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <div
+                      tabIndex={0}
+                      className="group/stage flex min-w-0 flex-1 flex-col items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  }
+                >
+                  <div className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background shadow-2xs">
+                    <WorkflowTaskIcon
+                      taskName={stage.taskName}
+                      iconName={stage.iconName}
+                      className="size-4"
+                    />
+                    <WorkflowParallelBadge count={stage.parallelCount} />
+                  </div>
+                  <div className="mt-2 w-full truncate px-0.5 text-center text-[11px] font-medium leading-4 text-muted-foreground transition-colors group-hover/stage:text-foreground">
+                    {stage.label}
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent className="flex-col items-start gap-0.5 py-1.5">
+                  <div className="font-medium">
+                    第 {index + 1} 阶段：{stage.label}
+                    {stage.parallelCount > 1 ? `（并行 ${stage.parallelCount} 项）` : ""}
+                  </div>
+                  {stage.parallelCount > 1 && (
+                    <div className="text-background/85">{stage.taskLabels.join(" / ")}</div>
+                  )}
+                </TooltipContent>
+              </Tooltip>
               {showConnector && (
                 <div
-                  className="mt-[17px] h-[1.5px] w-6 shrink-0 rounded-full bg-foreground/20"
+                  className="mt-[17px] h-[1.5px] min-w-2 max-w-5 flex-1 shrink rounded-full bg-foreground/20"
                   aria-hidden="true"
                 />
               )}
-            </div>
+            </Fragment>
           );
         })}
-        {hasOverflow && <WorkflowStageOverflowSummary totalSteps={totalSteps} />}
+        {hasOverflow && (
+          <WorkflowStageOverflowSummary
+            hidden={hidden}
+            startIndex={visible.length + 1}
+            totalSteps={totalSteps}
+          />
+        )}
       </div>
-    </div>
+    </TooltipProvider>
   );
 }
 
