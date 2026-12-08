@@ -6,6 +6,7 @@ import type {
   LoginByCodeDTO,
   LoginByPwdDTO,
   LoginVO,
+  MfaLoginVerifyDTO,
   RegisterByInviteDTO,
   ResetPasswordDTO,
 } from "@/types/auth";
@@ -81,6 +82,13 @@ export async function adminLogin(dto: AdminLoginDTO): Promise<AdminLoginVO> {
     method: "POST",
     body: JSON.stringify(dto),
     captcha: "admin_login",
+  });
+}
+
+export async function verifyAdminMfaLogin(dto: MfaLoginVerifyDTO): Promise<AdminLoginVO> {
+  return adminRequest("/admin/session/mfa/verify", {
+    method: "POST",
+    body: JSON.stringify(dto),
   });
 }
 

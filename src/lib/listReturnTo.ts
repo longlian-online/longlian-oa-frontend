@@ -19,6 +19,7 @@ const LIST_PATHS = new Set([
   "/dashboard/org-admin/tasks",
   "/dashboard/org-admin/workflows",
   "/admin/admins",
+  "/admin/users",
   "/admin/organizations",
   "/admin/scheduled-tasks",
   "/admin/storage-stats",

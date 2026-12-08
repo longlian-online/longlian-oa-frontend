@@ -65,10 +65,15 @@ export function clearSession(): void {
 
 export function saveAdminSession(session: AdminLoginVO): void {
   forceAdminScope = true;
-  localStorage.setItem(ADMIN_TOKEN_KEY, session.token);
-  localStorage.setItem(ADMIN_ID_KEY, session.adminId);
-  localStorage.setItem(ADMIN_USERNAME_KEY, session.username);
-  localStorage.setItem(ADMIN_ROLE_KEY, session.role);
+  if (session.token) localStorage.setItem(ADMIN_TOKEN_KEY, session.token);
+  if (session.adminId) localStorage.setItem(ADMIN_ID_KEY, session.adminId);
+  if (session.username) localStorage.setItem(ADMIN_USERNAME_KEY, session.username);
+  if (session.role) localStorage.setItem(ADMIN_ROLE_KEY, session.role);
+  notifySessionChange();
+}
+
+export function saveAdminToken(token: string): void {
+  localStorage.setItem(ADMIN_TOKEN_KEY, token);
   notifySessionChange();
 }
 
@@ -94,6 +99,10 @@ export function rotatedFrom(): string | null {
 
 export function getAdminToken(): string | null {
   return localStorage.getItem(ADMIN_TOKEN_KEY);
+}
+
+export function getAdminId(): string | null {
+  return localStorage.getItem(ADMIN_ID_KEY);
 }
 
 export function getAdminUsername(): string | null {
