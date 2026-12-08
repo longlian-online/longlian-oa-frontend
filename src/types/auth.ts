@@ -51,14 +51,26 @@ export interface JoinByInviteCodeDTO {
   inviteCode: string;
 }
 
+export type MfaVerifyMethod = "TOTP" | "RECOVERY_CODE";
+
+export interface MfaLoginVerifyDTO {
+  challengeToken: string;
+  method: MfaVerifyMethod;
+  code: string;
+}
+
 export interface AdminLoginDTO {
   username: string;
   password: string;
 }
 
 export interface AdminLoginVO {
-  adminId: string;
-  username: string;
-  role: string;
-  token: string;
+  adminId?: string;
+  username?: string;
+  role?: string;
+  token?: string;
+  mfaRequired?: boolean;
+  mfaChallengeToken?: string;
+  mfaMethods?: string[];
+  remainingRecoveryCodes?: number;
 }

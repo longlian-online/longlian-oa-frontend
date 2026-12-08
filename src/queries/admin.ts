@@ -1,6 +1,8 @@
 import {
   getAdminList,
+  getAdminMfaStatus,
   getAdminOrganizations,
+  getAdminUsers,
   getScheduledTasks,
   getStorageStats,
 } from "@/api/admin";
@@ -8,8 +10,10 @@ import { getSystemInfo } from "@/api/system";
 import type { ApiQueryOptions } from "@/lib/apiQuery";
 import type {
   AdminPageResult,
+  AdminUserSecurityVO,
   AdminVO,
   AdminOrganizationVO,
+  MfaStatusVO,
   ScheduledTaskVO,
   StorageStatsVO,
 } from "@/types/admin";
@@ -67,6 +71,31 @@ export function storageStatsQuery(
     queryFn: () =>
       getStorageStats({
         orgName: keyword.trim(),
+        pageNum: page,
+        pageSize: ADMIN_PAGE_SIZE,
+      }),
+    scope: "admin",
+    keepPreviousData: true,
+  };
+}
+
+export function adminMfaStatusQuery(): ApiQueryOptions<MfaStatusVO> {
+  return {
+    key: ["adminMfaStatus"],
+    queryFn: getAdminMfaStatus,
+    scope: "admin",
+  };
+}
+
+export function adminUsersQuery(
+  page = 1,
+  keyword = "",
+): ApiQueryOptions<AdminPageResult<AdminUserSecurityVO>> {
+  return {
+    key: ["adminUsers", "security", page, keyword],
+    queryFn: () =>
+      getAdminUsers({
+        keyword: keyword.trim(),
         pageNum: page,
         pageSize: ADMIN_PAGE_SIZE,
       }),

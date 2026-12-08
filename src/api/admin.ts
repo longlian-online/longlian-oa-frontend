@@ -4,15 +4,22 @@ import type {
   AdminCreateDTO,
   AdminInviteCodeVO,
   AdminListDTO,
+  AdminMfaDisableVO,
   AdminOrganizationListDTO,
   AdminOrganizationVO,
   AdminPageResult,
+  AdminUserListDTO,
+  AdminUserSecurityVO,
   AdminVO,
+  MfaRecoveryCodesVO,
+  MfaStatusVO,
+  MfaTotpInitVO,
   ScheduleTriggerDTO,
   ScheduledTaskVO,
   StorageStatsQueryDTO,
   StorageStatsVO,
 } from "@/types/admin";
+import type { MfaVerifyMethod } from "@/types/auth";
 import type { GenerateInviteCodeDTO, OrganizationResourceStatus } from "@/types/organizationAdmin";
 
 export async function getAdminList(dto: AdminListDTO): Promise<AdminPageResult<AdminVO>> {
@@ -95,4 +102,69 @@ export async function getStorageStats(
       pageSize: dto.pageSize,
     }),
   );
+}
+
+export async function getAdminMfaStatus(): Promise<MfaStatusVO> {
+  return adminRequest("/admin/profile/mfa/status");
+}
+
+export async function initAdminTotpSetup(password: string): Promise<MfaTotpInitVO> {
+  return adminRequest("/admin/profile/mfa/totp/init", {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  });
+}
+
+export async function confirmAdminTotpSetup(
+  setupToken: string,
+  code: string,
+): Promise<MfaRecoveryCodesVO> {
+  return adminRequest("/admin/profile/mfa/totp/confirm", {
+    method: "POST",
+    body: JSON.stringify({ setupToken, code }),
+  });
+}
+
+export async function regenerateAdminRecoveryCodes(code: string): Promise<MfaRecoveryCodesVO> {
+  return adminRequest("/admin/profile/mfa/recovery-codes/regenerate", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}
+
+export async function disableAdminMfa(dto: {
+  password: string;
+  method: MfaVerifyMethod;
+  code: string;
+}): Promise<AdminMfaDisableVO> {
+  return adminRequest("/admin/profile/mfa/disable", {
+    method: "POST",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function getAdminUsers(
+  dto: AdminUserListDTO,
+): Promise<AdminPageResult<AdminUserSecurityVO>> {
+  return adminRequest(
+    withQuery("/admin/users/", {
+      keyword: dto.keyword,
+      pageNum: dto.pageNum,
+      pageSize: dto.pageSize,
+    }),
+  );
+}
+
+export async function resetAdminUserMfa(userId: string, reason: string): Promise<void> {
+  return adminRequest(`/admin/users/${userId}/mfa/reset`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export async function resetAdminAccountMfa(adminId: string, reason: string): Promise<void> {
+  return adminRequest(`/admin/admins/${adminId}/mfa/reset`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
 }

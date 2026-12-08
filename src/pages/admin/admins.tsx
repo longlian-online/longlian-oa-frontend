@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { Loader2, Plus, Trash2, UserRound } from "lucide-react";
+import { Loader2, Plus, RotateCcw, Trash2, UserRound } from "lucide-react";
 
 import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
 import { useConfirm } from "@/hooks/useConfirm";
 import { usePageQuery } from "@/hooks/usePageQuery";
-import { createAdmin, deleteAdmin } from "@/api/admin";
+import { createAdmin, deleteAdmin, resetAdminAccountMfa } from "@/api/admin";
 import AdminLayout from "@/components/AdminLayout";
 import EmptyState from "@/components/EmptyState";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
 import { $tip } from "@/components/tip";
 import { formatDate } from "@/lib/format";
+import { getAdminId, getAdminRole } from "@/lib/session";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -30,6 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 
 import { ADMIN_PAGE_SIZE as PAGE_SIZE, adminListQuery } from "@/queries/admin";
 import type { AdminCreateDTO, AdminVO } from "@/types/admin";
@@ -43,11 +45,24 @@ export default function AdminsPage() {
     Awaited<ReturnType<typeof deleteAdmin>>,
     Parameters<typeof deleteAdmin>
   >({ mutationFn: (args) => deleteAdmin(...args), invalidate: [["adminAdmins"]], scope: "admin" });
+  const resetMfaMutation = useApiMutation<
+    Awaited<ReturnType<typeof resetAdminAccountMfa>>,
+    Parameters<typeof resetAdminAccountMfa>
+  >({
+    mutationFn: (args) => resetAdminAccountMfa(...args),
+    invalidate: [["adminAdmins"]],
+    scope: "admin",
+  });
   const confirm = useConfirm();
   const [page, setPage] = usePageQuery();
-  const saving = createAdminMutation.isPending || deleteAdminMutation.isPending;
+  const saving =
+    createAdminMutation.isPending || deleteAdminMutation.isPending || resetMfaMutation.isPending;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState<AdminCreateDTO>({ username: "", password: "" });
+  const [resetTarget, setResetTarget] = useState<AdminVO | null>(null);
+  const [resetReason, setResetReason] = useState("");
+  const currentAdminId = getAdminId();
+  const isRootAdmin = getAdminRole() === "root";
 
   const listQuery = useApiQuery(adminListQuery(page));
   const admins = listQuery.data?.list ?? [];
@@ -83,6 +98,23 @@ export default function AdminsPage() {
       if (!confirmed) return;
       await deleteAdminMutation.mutateAsync([admin.id]);
       $tip("管理员已删除", "success");
+    } catch {
+      /* QueryClient 统一显示最终错误，草稿保留。 */
+    }
+  }
+
+  async function handleConfirmResetMfa(): Promise<void> {
+    if (!resetTarget) return;
+    const reason = resetReason.trim();
+    if (!reason) {
+      $tip("请填写重置原因", "error");
+      return;
+    }
+    try {
+      await resetMfaMutation.mutateAsync([resetTarget.id, reason]);
+      $tip(`已重置管理员「${resetTarget.username}」的两步验证`, "success");
+      setResetTarget(null);
+      setResetReason("");
     } catch {
       /* QueryClient 统一显示最终错误，草稿保留。 */
     }
@@ -127,6 +159,9 @@ export default function AdminsPage() {
                       角色
                     </TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">
+                      两步验证
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-muted-foreground">
                       创建时间
                     </TableHead>
                     <TableHead className="text-xs font-medium text-muted-foreground">
@@ -148,7 +183,19 @@ export default function AdminsPage() {
                           variant="outline"
                           className="border-border bg-muted/60 text-foreground"
                         >
-                          管理员
+                          {admin.role === "root" ? "超级管理员" : "管理员"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="py-3.5">
+                        <Badge
+                          variant="outline"
+                          className={
+                            admin.mfaEnabled
+                              ? "border-status-success/20 bg-status-success-soft text-status-success"
+                              : "border-border bg-muted/60 text-muted-foreground"
+                          }
+                        >
+                          {admin.mfaEnabled ? "已开启" : "未开启"}
                         </Badge>
                       </TableCell>
                       <TableCell className="py-3.5 text-muted-foreground tabular-nums">
@@ -158,16 +205,34 @@ export default function AdminsPage() {
                         {formatDate(admin.lastLoginAt)}
                       </TableCell>
                       <TableCell className="py-3.5 pr-5 text-right">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          onClick={() => void handleDelete(admin)}
-                        >
-                          <Trash2 className="size-4 text-destructive" />
-                          删除
-                        </Button>
+                        <div className="inline-flex items-center justify-end gap-1">
+                          {isRootAdmin && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={!admin.mfaEnabled || admin.id === currentAdminId}
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
+                              onClick={() => {
+                                setResetTarget(admin);
+                                setResetReason("");
+                              }}
+                            >
+                              <RotateCcw className="size-4" />
+                              重置 2FA
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            onClick={() => void handleDelete(admin)}
+                          >
+                            <Trash2 className="size-4 text-destructive" />
+                            删除
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -222,6 +287,60 @@ export default function AdminsPage() {
             </Button>
             <Button type="button" disabled={saving} onClick={() => void handleCreate()}>
               {saving && <Loader2 className="size-4 animate-spin" />}创建管理员
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={resetTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setResetTarget(null);
+            setResetReason("");
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>重置管理员两步验证</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4">
+            <p className="text-sm text-muted-foreground">
+              将清空管理员「
+              <span className="font-medium text-foreground">{resetTarget?.username}</span>
+              」的两步验证配置与恢复码，并强制退出其当前登录会话。
+            </p>
+            <div className="grid gap-2">
+              <Label htmlFor="reset-admin-mfa-reason">重置原因 *</Label>
+              <Textarea
+                id="reset-admin-mfa-reason"
+                value={resetReason}
+                onChange={(event) => setResetReason(event.target.value)}
+                maxLength={500}
+                rows={3}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setResetTarget(null);
+                setResetReason("");
+              }}
+            >
+              取消
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={resetMfaMutation.isPending}
+              onClick={() => void handleConfirmResetMfa()}
+            >
+              {resetMfaMutation.isPending && <Loader2 className="size-4 animate-spin" />}
+              确认重置
             </Button>
           </DialogFooter>
         </DialogContent>

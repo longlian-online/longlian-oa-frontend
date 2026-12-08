@@ -9,6 +9,7 @@ import {
   MonitorCog,
   Network,
   ScrollText,
+  ShieldCheck,
   UserRound,
   Users,
 } from "lucide-react";
@@ -32,6 +33,7 @@ interface AdminLayoutProps {
 
 const navItems = [
   { to: "/admin/admins", label: "管理员", icon: Users },
+  { to: "/admin/users", label: "用户安全", icon: ShieldCheck },
   { to: "/admin/organizations", label: "组织", icon: Building2 },
   { to: "/admin/storage-stats", label: "存储", icon: HardDrive },
   { to: "/admin/scheduled-tasks", label: "定时任务", icon: CalendarClock },
@@ -181,6 +183,17 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
                         </div>
                       </div>
                       <div className="my-1 border-t border-border" />
+                      <button
+                        type="button"
+                        className="flex h-9 w-full cursor-pointer items-center justify-start gap-2.5 rounded-lg px-2.5 text-sm text-foreground transition-colors hover:bg-muted/70"
+                        onClick={() => {
+                          setIsAdminMenuOpen(false);
+                          void navigate("/admin/security");
+                        }}
+                      >
+                        <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />
+                        账号安全
+                      </button>
                       <button
                         type="button"
                         className="flex h-9 w-full cursor-pointer items-center justify-start gap-2.5 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:pointer-events-none disabled:opacity-50"

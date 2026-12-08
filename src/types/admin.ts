@@ -16,6 +16,7 @@ export interface AdminVO {
   role: string;
   createdAt?: string;
   lastLoginAt?: string;
+  mfaEnabled?: boolean;
 }
 
 export interface AdminOrganizationListDTO {
@@ -83,4 +84,41 @@ export interface StorageStatsVO {
   cover: StorageCategoryStatsVO;
   thumbnail: StorageCategoryStatsVO;
   taskSubmit: StorageCategoryStatsVO;
+}
+
+export interface MfaStatusVO {
+  enabled: boolean;
+  enabledAt?: string | null;
+  methods: string[];
+  remainingRecoveryCodes: number;
+}
+
+export interface MfaTotpInitVO {
+  setupToken: string;
+  otpauthUri: string;
+  manualSecret: string;
+}
+
+export interface MfaRecoveryCodesVO {
+  recoveryCodes: string[];
+}
+
+export interface AdminMfaDisableVO {
+  token: string;
+}
+
+export interface AdminUserListDTO {
+  keyword?: string;
+  pageNum?: number;
+  pageSize?: number;
+}
+
+export interface AdminUserSecurityVO {
+  id: string;
+  username: string;
+  nickname?: string | null;
+  email?: string | null;
+  status?: number | null;
+  mfaEnabled: boolean;
+  createdAt?: string;
 }

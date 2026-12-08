@@ -2,12 +2,20 @@ import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
 import {
   changeAdminOrganizationStatus,
+  confirmAdminTotpSetup,
   createAdmin,
   createOrganizationInviteCode,
+  disableAdminMfa,
   getAdminList,
+  getAdminMfaStatus,
   getAdminOrganizations,
+  getAdminUsers,
   getScheduledTasks,
   getStorageStats,
+  initAdminTotpSetup,
+  regenerateAdminRecoveryCodes,
+  resetAdminAccountMfa,
+  resetAdminUserMfa,
   triggerScheduledTask,
 } from "@/api/admin";
 
@@ -81,5 +89,50 @@ describe("admin api", () => {
       "/admin/storage-stats/?orgName=%E7%94%B2%E7%BB%84&pageNum=2&pageSize=10",
     );
     expect(adminRequest).toHaveBeenNthCalledWith(2, "/admin/storage-stats/?pageNum=1&pageSize=10");
+  });
+
+  test("handles admin 2FA profile and reset endpoints", async () => {
+    await getAdminMfaStatus();
+    await initAdminTotpSetup("Admin123");
+    await confirmAdminTotpSetup("setup-1", "123456");
+    await regenerateAdminRecoveryCodes("654321");
+    await disableAdminMfa({ password: "Admin123", method: "TOTP", code: "123456" });
+    await getAdminUsers({ keyword: "alice", pageNum: 1, pageSize: 20 });
+    await resetAdminUserMfa("100", "手机丢失");
+    await resetAdminAccountMfa("2", "更换设备");
+
+    expect(adminRequest).toHaveBeenNthCalledWith(1, "/admin/profile/mfa/status");
+    expect(adminRequest).toHaveBeenNthCalledWith(2, "/admin/profile/mfa/totp/init", {
+      method: "POST",
+      body: JSON.stringify({ password: "Admin123" }),
+    });
+    expect(adminRequest).toHaveBeenNthCalledWith(3, "/admin/profile/mfa/totp/confirm", {
+      method: "POST",
+      body: JSON.stringify({ setupToken: "setup-1", code: "123456" }),
+    });
+    expect(adminRequest).toHaveBeenNthCalledWith(
+      4,
+      "/admin/profile/mfa/recovery-codes/regenerate",
+      {
+        method: "POST",
+        body: JSON.stringify({ code: "654321" }),
+      },
+    );
+    expect(adminRequest).toHaveBeenNthCalledWith(5, "/admin/profile/mfa/disable", {
+      method: "POST",
+      body: JSON.stringify({ password: "Admin123", method: "TOTP", code: "123456" }),
+    });
+    expect(adminRequest).toHaveBeenNthCalledWith(
+      6,
+      "/admin/users/?keyword=alice&pageNum=1&pageSize=20",
+    );
+    expect(adminRequest).toHaveBeenNthCalledWith(7, "/admin/users/100/mfa/reset", {
+      method: "POST",
+      body: JSON.stringify({ reason: "手机丢失" }),
+    });
+    expect(adminRequest).toHaveBeenNthCalledWith(8, "/admin/admins/2/mfa/reset", {
+      method: "POST",
+      body: JSON.stringify({ reason: "更换设备" }),
+    });
   });
 });
