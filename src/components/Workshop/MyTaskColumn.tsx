@@ -97,8 +97,10 @@ export function MyTaskColumn({
               : "等待中";
             const claimedAt = formatClaimedAt(task.claimedAt);
             const projectName = task.projectName?.trim() ?? "";
+            const isRejected = submittable && Boolean(task.rejected);
             const accessibleLabel = [
               titleText,
+              isRejected ? "已打回" : "",
               !submittable ? waitingText : "",
               projectName,
               action,
@@ -138,6 +140,11 @@ export function MyTaskColumn({
                   <ChevronRight className="size-3.5 shrink-0 transition-transform duration-150 motion-safe:group-hover:translate-x-0.5" />
                 </span>
                 <span className="col-span-2 flex min-h-5 min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                  {isRejected && (
+                    <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-status-danger-soft px-2 text-[11px] font-medium leading-none text-status-danger">
+                      已打回
+                    </span>
+                  )}
                   {!submittable && (
                     <span className="inline-flex h-5 max-w-[55%] shrink-0 items-center truncate rounded-full bg-status-warning-soft px-2 text-[11px] font-medium leading-none text-status-warning">
                       {waitingText}
