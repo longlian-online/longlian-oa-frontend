@@ -73,7 +73,7 @@ export default function ProjectTypeCustomFormEditor({
         </div>
       ) : (
         <ol
-          className="flex max-h-60 min-w-0 flex-col gap-2 overflow-y-auto"
+          className="@container flex max-h-60 min-w-0 flex-col gap-2 overflow-y-auto"
           aria-label="默认自定义表单"
         >
           {value.map((item, index) => (
@@ -209,7 +209,7 @@ function FieldRow({
   }
 
   return (
-    <li className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-border bg-muted/20 p-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+    <li className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-border bg-muted/20 p-2.5 @min-[28rem]:grid-cols-[minmax(0,1fr)_auto] @min-[28rem]:items-center">
       <div ref={presetFieldRef} className="relative min-w-0">
         <Input
           value={item.name}

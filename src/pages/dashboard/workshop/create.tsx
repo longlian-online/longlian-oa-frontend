@@ -164,7 +164,7 @@ function CreateWorkflowPageContent() {
         </Button>
       </div>
 
-      <div className="grid gap-3 border-b border-border bg-card px-4 py-3 md:grid-cols-[280px_minmax(0,1fr)] md:px-6 lg:px-8">
+      <div className="grid gap-3 border-b border-border bg-card px-4 py-3 @min-[40rem]:grid-cols-[17.5rem_minmax(0,1fr)] md:px-6 lg:px-8">
         <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           流程名
           <Input

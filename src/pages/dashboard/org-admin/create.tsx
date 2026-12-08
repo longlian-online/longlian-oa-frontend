@@ -187,7 +187,7 @@ function OrganizationAdminCreateWorkflowContent() {
         </Button>
       </div>
 
-      <div className="grid gap-4 border-b border-border bg-card/35 px-4 py-3.5 md:grid-cols-[280px_minmax(0,1fr)] md:px-6 lg:px-8">
+      <div className="grid gap-4 border-b border-border bg-card/35 px-4 py-3.5 @min-[40rem]:grid-cols-[17.5rem_minmax(0,1fr)] md:px-6 lg:px-8">
         <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           流程名
           <Input

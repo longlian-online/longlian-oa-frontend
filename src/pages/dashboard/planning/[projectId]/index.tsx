@@ -231,7 +231,7 @@ export default function ProjectDetail() {
     <div ref={pageRef} className="flex w-full flex-col gap-4">
       <header
         id="project-overview"
-        className="flex scroll-mt-6 flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
+        className="flex scroll-mt-6 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] @min-[48rem]:flex-row @min-[48rem]:items-center @min-[48rem]:justify-between dark:shadow-none"
       >
         <div className="flex min-w-0 flex-1 items-center gap-3.5">
           <div className="relative flex aspect-[2/3] h-16 w-auto shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground after:pointer-events-none after:absolute after:inset-0 after:ring-1 after:ring-inset after:ring-foreground/8">
@@ -291,7 +291,7 @@ export default function ProjectDetail() {
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {canManage ? (
             <>
               <Button size="sm" className="rounded-full" onClick={handleOpenCreateItem}>
@@ -391,8 +391,8 @@ export default function ProjectDetail() {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="grid grid-cols-1 items-start gap-4 @min-[58rem]:grid-cols-[minmax(0,1fr)_21rem] @min-[72rem]:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="@container flex min-w-0 flex-col gap-4">
           <ProjectItemSection
             key={projectId}
             projectId={projectId!}
@@ -404,7 +404,7 @@ export default function ProjectDetail() {
           <ProjectAttachments projectId={projectId!} isCreator={canManage} />
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4">
+        <aside className="@container flex min-w-0 flex-col gap-4">
           <section
             aria-labelledby="project-info-title"
             className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"

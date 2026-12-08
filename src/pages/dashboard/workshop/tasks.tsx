@@ -336,7 +336,7 @@ function BaseTaskManagementContent() {
         />
       ) : (
         <>
-          <div className="motion-stagger-grid grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="motion-stagger-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4">
             {tasks.map((task) => {
               const taskName = task.name ?? "未命名任务";
               const Icon = getWorkflowTaskIcon(taskName, task.icon);

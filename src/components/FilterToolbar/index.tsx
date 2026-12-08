@@ -100,7 +100,7 @@ export default function FilterToolbar({
   return (
     <div
       className={cn(
-        "flex flex-col gap-2.5 rounded-2xl border border-border bg-card/80 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.03)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none",
+        "flex flex-col gap-2.5 rounded-2xl border border-border bg-card/80 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.03)] @min-[38rem]:flex-row @min-[38rem]:items-center @min-[38rem]:justify-between dark:shadow-none",
         className,
       )}
     >
@@ -108,11 +108,11 @@ export default function FilterToolbar({
         <>
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">{children}</div>
           {(searchControl || actions) && (
-            <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+            <div className="flex shrink-0 flex-wrap items-center gap-2 @min-[38rem]:flex-nowrap">
               {searchControl}
               {searchControl && actions && (
                 <div
-                  className="hidden h-4 w-px shrink-0 bg-border/80 sm:block"
+                  className="hidden h-4 w-px shrink-0 bg-border/80 @min-[38rem]:block"
                   aria-hidden="true"
                 />
               )}
@@ -122,7 +122,7 @@ export default function FilterToolbar({
         </>
       ) : (
         <>
-          <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 flex-col gap-2.5 @min-[38rem]:flex-row @min-[38rem]:items-center">
             {searchControl}
           </div>
           {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
