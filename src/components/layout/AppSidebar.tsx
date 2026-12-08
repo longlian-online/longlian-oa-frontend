@@ -109,13 +109,6 @@ const orgAdminSections: readonly SidebarSection[] = [
         activePrefixes: ["/dashboard/org-admin/preset-fields"],
         permission: "org:preset-fields",
       },
-      {
-        to: "/dashboard/org-admin/sites",
-        label: "站点导航",
-        icon: Globe,
-        activePrefixes: ["/dashboard/org-admin/sites"],
-        permission: "org:sites",
-      },
     ],
   },
   {
@@ -188,6 +181,18 @@ const orgAdminSections: readonly SidebarSection[] = [
         icon: Settings,
         activePrefixes: ["/dashboard/org-admin/settings"],
         permission: "org:settings",
+      },
+    ],
+  },
+  {
+    title: "可选模块",
+    items: [
+      {
+        to: "/dashboard/org-admin/sites",
+        label: "站点导航",
+        icon: Globe,
+        activePrefixes: ["/dashboard/org-admin/sites"],
+        permission: "org:sites",
       },
     ],
   },
