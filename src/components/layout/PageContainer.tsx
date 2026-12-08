@@ -22,7 +22,9 @@ export default function PageContainer({
   children,
 }: PageContainerProps): ReactElement {
   return (
-    <div className={cn("flex min-h-full min-w-0 flex-col", SIZE_CLASSES[size], className)}>
+    <div
+      className={cn("@container flex min-h-full min-w-0 flex-col", SIZE_CLASSES[size], className)}
+    >
       {children}
     </div>
   );

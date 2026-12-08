@@ -10,7 +10,7 @@ import {
 describe("readWorkshopBlockersView", () => {
   test("parses valid query params", () => {
     const params = new URLSearchParams(
-      "scope=ORG&blockerType=CLAIMED_STALE&days=7&rejected=1&type=漫画&keyword=%20星尘%20&sort=STALE_ASC&page=3",
+      "scope=ORG&blockerType=CLAIMED_STALE&days=7&rejected=1&type=漫画&assigneeId=42&keyword=%20星尘%20&sort=STALE_ASC&page=3",
     );
     expect(readWorkshopBlockersView(params)).toEqual({
       scope: "ORG",
@@ -18,15 +18,31 @@ describe("readWorkshopBlockersView", () => {
       minDays: 7,
       onlyRejected: true,
       selectedType: "漫画",
+      assigneeId: "42",
       keyword: "星尘",
       sortBy: "STALE_ASC",
       page: 3,
     });
   });
 
+  test("ignores assigneeId when blockerType is not CLAIMED_STALE or id is invalid", () => {
+    expect(
+      readWorkshopBlockersView(new URLSearchParams("blockerType=UNCLAIMED&assigneeId=42"))
+        .assigneeId,
+    ).toBe("");
+    expect(
+      readWorkshopBlockersView(new URLSearchParams("blockerType=CLAIMED_STALE&assigneeId=0"))
+        .assigneeId,
+    ).toBe("");
+    expect(
+      readWorkshopBlockersView(new URLSearchParams("blockerType=CLAIMED_STALE&assigneeId=abc"))
+        .assigneeId,
+    ).toBe("");
+  });
+
   test("falls back safely on invalid values", () => {
     const params = new URLSearchParams(
-      "scope=INVALID&blockerType=NOPE&days=5&rejected=yes&sort=UNKNOWN&page=-2",
+      "scope=INVALID&blockerType=NOPE&days=5&rejected=yes&assigneeId=-3&sort=UNKNOWN&page=-2",
     );
     expect(readWorkshopBlockersView(params)).toEqual({
       scope: "MINE",
@@ -34,6 +50,7 @@ describe("readWorkshopBlockersView", () => {
       minDays: 0,
       onlyRejected: false,
       selectedType: "all",
+      assigneeId: "",
       keyword: "",
       sortBy: "STALE_DESC",
       page: 1,

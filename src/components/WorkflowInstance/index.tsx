@@ -655,8 +655,8 @@ function ItemWorkflowInstance({
   }
 
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
-      <header className="flex flex-wrap items-start justify-between gap-4 xl:col-span-2">
+    <div className="grid items-start gap-5 @min-[62rem]:grid-cols-[minmax(0,1fr)_22rem] @min-[76rem]:grid-cols-[minmax(0,1fr)_24rem] @min-[88rem]:grid-cols-[minmax(0,1fr)_26rem]">
+      <header className="flex flex-wrap items-start justify-between gap-4 @min-[62rem]:col-span-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="break-words text-xl font-semibold tracking-tight text-foreground">

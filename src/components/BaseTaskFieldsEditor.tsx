@@ -51,9 +51,9 @@ export default function BaseTaskFieldsEditor({
           {fields.map((field, index) => (
             <div
               key={field.key}
-              className="rounded-xl border border-border bg-muted/20 p-3 transition-colors motion-reduce:transition-none"
+              className="@container rounded-xl border border-border bg-muted/20 p-3 transition-colors motion-reduce:transition-none"
             >
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[minmax(0,1fr)_9.5rem_auto_auto] sm:items-center">
+              <div className="grid grid-cols-1 gap-2.5 @min-[30rem]:grid-cols-[minmax(0,1fr)_9.5rem_auto_auto] @min-[30rem]:items-center">
                 <Input
                   value={field.label}
                   maxLength={100}

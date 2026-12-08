@@ -19,6 +19,7 @@ export async function loader({ request }: LoaderFunctionArgs): Promise<null> {
         view.selectedType,
         view.keyword,
         view.sortBy,
+        view.assigneeId,
       ),
     ),
   ]);

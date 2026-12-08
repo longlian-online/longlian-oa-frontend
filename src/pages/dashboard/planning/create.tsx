@@ -346,7 +346,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
         </Button>
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[288px_minmax(0,1fr)]">
+      <div className="grid items-start gap-5 @min-[50rem]:grid-cols-[18rem_minmax(0,1fr)]">
         <aside>
           <section className="flex w-full flex-col rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
             <div className="mb-3 flex items-center justify-between">
@@ -437,15 +437,15 @@ export default function CreateProject({ project }: CreateProjectProps) {
           </section>
         </aside>
 
-        <main className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] sm:p-6 dark:shadow-none">
+        <main className="@container min-w-0 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] sm:p-6 dark:shadow-none">
           <section className="border-b border-border/70 pb-5">
             <div className="mb-4 flex items-center gap-2">
               <Info className="h-4 w-4 text-muted-foreground" />
               <h2 className="text-base font-medium text-foreground">基础信息</h2>
             </div>
 
-            <div className="grid gap-3.5 md:grid-cols-2">
-              <div className="space-y-2 md:col-span-2">
+            <div className="grid gap-3.5 @min-[30rem]:grid-cols-2">
+              <div className="space-y-2 @min-[30rem]:col-span-2">
                 <label className="text-sm font-medium text-foreground">
                   企划名<span className="text-destructive"> *</span>
                 </label>

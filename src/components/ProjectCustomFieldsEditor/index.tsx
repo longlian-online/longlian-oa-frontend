@@ -54,7 +54,7 @@ export default function ProjectCustomFieldsEditor({
           还没有自定义字段。
         </div>
       ) : (
-        <ol className="flex min-w-0 flex-col gap-2" aria-label="自定义字段">
+        <ol className="@container flex min-w-0 flex-col gap-2" aria-label="自定义字段">
           {fields.map((field, index) => (
             <FieldRow
               key={field.id}
@@ -127,7 +127,7 @@ function FieldRow({
   }
 
   return (
-    <li className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-border/75 bg-muted/15 p-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] sm:items-center">
+    <li className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-border/75 bg-muted/15 p-2.5 @min-[30rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] @min-[30rem]:items-center">
       <div ref={presetFieldRef} className="relative min-w-0">
         <Input
           value={field.name}

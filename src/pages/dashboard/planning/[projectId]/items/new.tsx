@@ -232,7 +232,7 @@ function TemplatePickerGallery({
           暂无可用流程模板
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3">
           {templates.map((template) => {
             const previewNodes = buildCreateItemNodes(template.nodes ?? [], baseTasks);
             const stages = buildPreviewStages(previewNodes, baseTasks);
@@ -522,7 +522,7 @@ function CreateProjectItemForm({
           创建
         </Button>
       </div>
-      <div className="grid gap-3.5 border-b bg-card px-5 py-3.5 md:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="grid gap-3.5 border-b bg-card px-5 py-3.5 @min-[40rem]:grid-cols-[minmax(0,1fr)_17.5rem]">
         <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
           项目名
           <Input value={title} onChange={(event) => setTitle(event.target.value)} />

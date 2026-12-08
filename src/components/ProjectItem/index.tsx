@@ -207,7 +207,7 @@ export default function ProjectItemSection({
       <section
         id="project-workspace"
         aria-labelledby="project-workspace-title"
-        className="scroll-mt-6 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
+        className="@container scroll-mt-6 overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
@@ -345,7 +345,7 @@ export default function ProjectItemSection({
               return (
                 <article
                   key={item.id}
-                  className="group grid gap-x-4 gap-y-2 rounded-xl border border-border/60 bg-secondary/35 px-3.5 py-2.5 transition-[border-color,background-color] hover:border-foreground/15 hover:bg-secondary/75 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center lg:grid-cols-[minmax(10rem,1.2fr)_minmax(0,2.6fr)_8.5rem_auto]"
+                  className="group grid min-w-0 gap-x-4 gap-y-2 rounded-xl border border-border/60 bg-secondary/35 px-3.5 py-2.5 transition-[border-color,background-color] hover:border-foreground/15 hover:bg-secondary/75 @min-[30rem]:grid-cols-[minmax(0,1fr)_auto] @min-[30rem]:items-center @min-[48rem]:grid-cols-[minmax(8rem,1.1fr)_minmax(0,2.5fr)_8.5rem_auto]"
                 >
                   <h3
                     className="min-w-0 truncate text-sm font-medium text-foreground"
@@ -354,13 +354,13 @@ export default function ProjectItemSection({
                     {item.title}
                   </h3>
 
-                  <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+                  <div className="min-w-0 @min-[30rem]:order-3 @min-[30rem]:col-span-2 @min-[48rem]:order-none @min-[48rem]:col-span-1">
                     <ProjectItemNodeList nodes={item.nodes} />
                   </div>
 
                   <div
                     aria-label={`${item.title}完成度`}
-                    className="hidden items-center justify-end gap-2 lg:flex"
+                    className="hidden items-center justify-end gap-2 @min-[48rem]:flex"
                   >
                     {segments.length > 0 && (
                       <div className="flex items-center gap-0.5" aria-hidden>

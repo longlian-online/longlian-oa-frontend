@@ -202,7 +202,7 @@ test("loader prefetches exact query params parsed from URL", async () => {
   fetchApiQueryMock.mockResolvedValue(null);
 
   const url =
-    "http://localhost/dashboard/workshop/blockers?scope=ORG&blockerType=UNCLAIMED&days=7&rejected=1&type=%E6%BC%AB%E7%94%BB&keyword=%E6%98%9F%E5%B0%98&sort=STALE_ASC&page=2";
+    "http://localhost/dashboard/workshop/blockers?scope=ORG&blockerType=CLAIMED_STALE&days=7&rejected=1&type=%E6%BC%AB%E7%94%BB&assigneeId=3&keyword=%E6%98%9F%E5%B0%98&sort=STALE_ASC&page=2";
   await loader({
     request: new Request(url),
     params: {},
@@ -219,10 +219,11 @@ test("loader prefetches exact query params parsed from URL", async () => {
     pageNum: 2,
     pageSize: 8,
     scope: "ORG",
-    blockerType: "UNCLAIMED",
+    blockerType: "CLAIMED_STALE",
     minStaleDays: 7,
     onlyRejected: true,
     projectType: "漫画",
+    assigneeId: "3",
     keyword: "星尘",
     sortBy: "STALE_ASC",
   });
@@ -334,4 +335,78 @@ test("renders error state with retry button when request fails", () => {
     retryBtn?.click();
   });
   expect(refetch).toHaveBeenCalledTimes(1);
+});
+
+test("shows member filter only under CLAIMED_STALE, selects first match on Enter, and clears when switching type", () => {
+  useApiQueryMock.mockImplementation((options: { key: unknown[] }) => {
+    if (options.key[0] === "memberOptions") {
+      return {
+        data: [
+          { userId: "3", nickname: "阿橘" },
+          { userId: "4", nickname: "白茶" },
+        ],
+        isLoading: false,
+        isError: false,
+      };
+    }
+    return {
+      data: samplePage(),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    };
+  });
+
+  renderBlockers("/dashboard/workshop/blockers?scope=ORG&page=2");
+  expect(container.querySelector("#blocker-assignee-filter")).toBeNull();
+
+  const claimedCard = Array.from(container.querySelectorAll("button")).find((btn) =>
+    btn.textContent?.includes("已接取未提交"),
+  );
+  act(() => {
+    claimedCard?.click();
+  });
+
+  const memberInput = container.querySelector<HTMLInputElement>("#blocker-assignee-filter");
+  expect(memberInput).not.toBeNull();
+
+  act(() => {
+    memberInput?.click();
+  });
+  act(() => {
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    if (descriptor?.set) {
+      Reflect.apply(descriptor.set, memberInput!, ["白"]);
+    }
+    memberInput!.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  act(() => {
+    memberInput!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    );
+  });
+
+  let probe = container.querySelector('[data-testid="location-probe"]')?.textContent ?? "";
+  expect(probe).toContain("blockerType=CLAIMED_STALE");
+  expect(probe).toContain("assigneeId=4");
+  expect(probe).not.toContain("page=2");
+
+  const blockersCall = useApiQueryMock.mock.calls
+    .map((call) => call[0] as { key: [string, string, WorkshopBlockerListDTO] })
+    .filter((opt) => opt.key[0] === "workshop")
+    .at(-1);
+  expect(blockersCall?.key[2].assigneeId).toBe("4");
+
+  // 切换到其他阻塞类型时原子清除 assigneeId
+  const unclaimedCard = Array.from(container.querySelectorAll("button")).find((btn) =>
+    btn.textContent?.includes("无人接取"),
+  );
+  act(() => {
+    unclaimedCard?.click();
+  });
+
+  probe = container.querySelector('[data-testid="location-probe"]')?.textContent ?? "";
+  expect(probe).toContain("blockerType=UNCLAIMED");
+  expect(probe).not.toContain("assigneeId=");
+  expect(container.querySelector("#blocker-assignee-filter")).toBeNull();
 });

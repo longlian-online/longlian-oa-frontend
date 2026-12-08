@@ -165,7 +165,7 @@ export default function WorkshopPage() {
             </FilterSelectContent>
           </Select>
         </div>
-        <div className="grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-4 @min-[44rem]:grid-cols-2">
           <MyTaskColumn
             bucket="SUBMITTABLE"
             title="可提交"
@@ -343,7 +343,7 @@ export default function WorkshopPage() {
           />
         ) : (
           <>
-            <div className="motion-stagger-grid grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="motion-stagger-grid grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
               {projects.map((project) => (
                 <WorkshopProjectCard
                   key={project.id}
