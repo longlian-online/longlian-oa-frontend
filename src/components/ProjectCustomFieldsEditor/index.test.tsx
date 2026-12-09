@@ -124,9 +124,10 @@ test("required fields keep their name and cannot be removed", async () => {
     );
   });
 
-  const name = container.querySelector<HTMLInputElement>('input[aria-label="字段 1 名称"]');
+  const nameInput = container.querySelector<HTMLInputElement>('input[aria-label="字段 1 名称"]');
   const value = container.querySelector<HTMLInputElement>('input[aria-label="字段 1 值"]');
-  expect(name?.readOnly).toBe(true);
+  expect(nameInput).toBeNull();
+  expect(container.textContent).toContain("作者");
   expect(value?.getAttribute("aria-invalid")).toBe("true");
   expect(container.querySelector('button[aria-label="删除字段 1"]')).toBeNull();
   expect(container.textContent).toContain("必填");
