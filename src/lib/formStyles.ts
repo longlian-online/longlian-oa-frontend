@@ -10,10 +10,10 @@ export const DOC_FORM_HEADER_CLASS =
   "flex flex-col gap-3 rounded-2xl border border-border bg-card px-5 py-3.5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none";
 
 export const DOC_TITLE_INPUT_CLASS =
-  "h-auto w-full rounded-none border-0 border-b border-border bg-transparent px-0 pb-2.5 text-2xl font-semibold tracking-tight shadow-none transition-colors placeholder:font-medium placeholder:text-muted-foreground/55 hover:border-foreground/30 focus-visible:border-foreground/60 focus-visible:bg-transparent focus-visible:ring-0 md:text-2xl dark:bg-transparent dark:focus-visible:bg-transparent";
+  "h-auto w-full rounded-none border-0 border-b border-border bg-transparent px-0 pb-2.5 text-2xl font-semibold tracking-tight shadow-none transition-colors placeholder:text-base placeholder:font-normal placeholder:text-muted-foreground/45 hover:border-foreground/30 focus-visible:border-foreground/60 focus-visible:bg-transparent focus-visible:ring-0 md:text-2xl dark:bg-transparent dark:focus-visible:bg-transparent";
 
 export const DOC_COMPACT_TITLE_INPUT_CLASS =
-  "h-auto w-full rounded-none border-0 border-b border-border bg-transparent px-0 pb-2 text-lg font-semibold tracking-tight shadow-none transition-colors placeholder:font-medium placeholder:text-muted-foreground/55 hover:border-foreground/30 focus-visible:border-foreground/60 focus-visible:bg-transparent focus-visible:ring-0 md:text-lg dark:bg-transparent dark:focus-visible:bg-transparent";
+  "h-auto w-full rounded-none border-0 border-b border-border bg-transparent px-0 pb-2 text-lg font-semibold tracking-tight shadow-none transition-colors placeholder:text-sm placeholder:font-normal placeholder:text-muted-foreground/45 hover:border-foreground/30 focus-visible:border-foreground/60 focus-visible:bg-transparent focus-visible:ring-0 md:text-lg dark:bg-transparent dark:focus-visible:bg-transparent";
 
 export const DOC_INPUT_CLASS =
   "h-9 min-w-0 flex-1 rounded-none border-0 border-b border-border/60 bg-transparent px-1.5 text-sm shadow-none transition-colors hover:border-foreground/20 group-hover:border-foreground/20 focus-visible:border-foreground/45 focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent dark:focus-visible:bg-transparent";
