@@ -12,13 +12,16 @@ import {
 } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
+  ArrowUpDown,
   CheckCircle2,
   ChevronDown,
   Edit3,
   ExternalLink,
+  Folder,
   FolderPlus,
   Globe,
   ImagePlus,
+  Link2,
   Loader2,
   Plus,
   Search,
@@ -40,6 +43,7 @@ import {
   updateOrganizationSiteSettings,
 } from "@/api/organizationAdmin";
 import CenteredLoading from "@/components/CenteredLoading";
+import { DocFieldRow, DocTitleField } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
 import { firstAccessibleOrgAdminPath } from "@/components/layout/AppSidebar";
@@ -93,6 +97,14 @@ import { readInt32 } from "@/lib/int32";
 import { loadLucideIconCatalog } from "@/lib/lucideIconCatalog";
 import { hasOrgSiteManageAccess } from "@/lib/organizationRole";
 import { getCurrentOrgId } from "@/lib/session";
+import {
+  DOC_COMPACT_TITLE_INPUT_CLASS,
+  DOC_INPUT_CLASS,
+  DOC_SECTION_LABEL_CLASS,
+  DOC_SELECT_TRIGGER_CLASS,
+  DOC_TEXTAREA_CLASS,
+  DOC_TRIGGER_BUTTON_CLASS,
+} from "@/lib/formStyles";
 import { UNGROUPED_SITE_KEY, formatSiteHost, isSafeHttpUrl } from "@/lib/siteListView";
 import { cn } from "@/lib/utils";
 import {
@@ -851,22 +863,19 @@ function OrganizationSitesAdminContent(): ReactElement | null {
             <DialogTitle>{editingGroup ? "编辑分组" : "新增分组"}</DialogTitle>
           </DialogHeader>
 
-          <div className="flex flex-col gap-4">
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-              <span>
-                分组名称 <span className="text-destructive">*</span>
-              </span>
+          <div className="@container flex flex-col gap-3">
+            <DocTitleField label="分组名称" required>
               <Input
                 aria-label="分组名称"
                 value={groupForm.name}
                 maxLength={32}
                 autoFocus
+                className={DOC_COMPACT_TITLE_INPUT_CLASS}
                 onChange={(event) => setGroupForm({ ...groupForm, name: event.target.value })}
               />
-            </label>
+            </DocTitleField>
 
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-              <span>分组权重</span>
+            <DocFieldRow label="分组权重" icon={<ArrowUpDown className="size-3.5" />} compact>
               <Input
                 aria-label="分组权重"
                 type="number"
@@ -874,22 +883,28 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                 min={-2147483648}
                 max={2147483647}
                 value={groupForm.priority}
-                className="tabular-nums"
+                className={cn(DOC_INPUT_CLASS, "tabular-nums")}
                 onChange={(event) => setGroupForm({ ...groupForm, priority: event.target.value })}
               />
-            </label>
+            </DocFieldRow>
           </div>
 
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
+              className="rounded-full"
               disabled={savingGroupForm}
               onClick={() => setGroupDialogOpen(false)}
             >
               取消
             </Button>
-            <Button type="button" disabled={savingGroupForm} onClick={() => void handleSaveGroup()}>
+            <Button
+              type="button"
+              className="rounded-full"
+              disabled={savingGroupForm}
+              onClick={() => void handleSaveGroup()}
+            >
               {savingGroupForm && <Loader2 className="size-4 animate-spin" />}
               保存
             </Button>
@@ -908,74 +923,91 @@ function OrganizationSitesAdminContent(): ReactElement | null {
             <DialogTitle>{editingSite ? "编辑站点" : "新增站点"}</DialogTitle>
           </DialogHeader>
 
-          <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-                <span>
-                  站点名称 <span className="text-destructive">*</span>
-                </span>
+          <div className="@container flex flex-col gap-4">
+            <div className="space-y-3 border-b border-border/70 pb-4">
+              <DocTitleField label="站点名称" required>
                 <Input
                   aria-label="站点名称"
                   value={form.name}
                   maxLength={50}
                   autoFocus
+                  className={DOC_COMPACT_TITLE_INPUT_CLASS}
                   onChange={(event) => setForm({ ...form, name: event.target.value })}
                 />
-              </label>
+              </DocTitleField>
 
-              <div className="flex flex-col gap-2 text-sm font-medium text-foreground">
-                <span>所属分组</span>
-                <Select
-                  value={form.groupId}
-                  onValueChange={(value: string | null) =>
-                    setForm({ ...form, groupId: value || UNGROUPED_SITE_KEY })
-                  }
+              <div className="flex flex-col gap-0.5">
+                <DocFieldRow label="所属分组" icon={<Folder className="size-3.5" />} compact>
+                  <Select
+                    value={form.groupId}
+                    onValueChange={(value: string | null) =>
+                      setForm({ ...form, groupId: value || UNGROUPED_SITE_KEY })
+                    }
+                  >
+                    <SelectTrigger
+                      aria-label="所属分组"
+                      className={cn(DOC_SELECT_TRIGGER_CLASS, "w-full")}
+                    >
+                      <SelectValue>{selectedGroupLabel}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value={UNGROUPED_SITE_KEY}>未分组（其他）</SelectItem>
+                        {groups.map((group) => (
+                          <SelectItem key={group.id} value={group.id}>
+                            {group.name}（权重 {group.priority}）
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </DocFieldRow>
+
+                <DocFieldRow
+                  label="跳转地址"
+                  icon={<Link2 className="size-3.5" />}
+                  required
+                  compact
                 >
-                  <SelectTrigger aria-label="所属分组" className="w-full">
-                    <SelectValue>{selectedGroupLabel}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value={UNGROUPED_SITE_KEY}>未分组（其他）</SelectItem>
-                      {groups.map((group) => (
-                        <SelectItem key={group.id} value={group.id}>
-                          {group.name}（权重 {group.priority}）
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
+                  <Input
+                    aria-label="跳转地址"
+                    value={form.url}
+                    maxLength={500}
+                    placeholder="https://"
+                    className={cn(DOC_INPUT_CLASS, "font-mono")}
+                    onChange={(event) => setForm({ ...form, url: event.target.value })}
+                  />
+                </DocFieldRow>
+
+                <DocFieldRow label="站点权重" icon={<ArrowUpDown className="size-3.5" />} compact>
+                  <Input
+                    aria-label="站点权重"
+                    type="number"
+                    step={1}
+                    min={-2147483648}
+                    max={2147483647}
+                    value={form.priority}
+                    className={cn(DOC_INPUT_CLASS, "tabular-nums")}
+                    onChange={(event) => setForm({ ...form, priority: event.target.value })}
+                  />
+                </DocFieldRow>
               </div>
             </div>
 
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-              <span>
-                跳转地址 <span className="text-destructive">*</span>
-              </span>
-              <Input
-                aria-label="跳转地址"
-                value={form.url}
-                maxLength={500}
-                placeholder="https://"
-                className="font-mono"
-                onChange={(event) => setForm({ ...form, url: event.target.value })}
-              />
-            </label>
-
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 border-b border-border/70 pb-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium text-foreground">站点图标</span>
+                <span className={DOC_SECTION_LABEL_CLASS}>站点图标</span>
                 <div
                   role="group"
                   aria-label="图标来源"
-                  className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs"
+                  className="inline-flex rounded-full border border-border bg-muted/40 p-0.5 text-xs"
                 >
                   <button
                     type="button"
                     aria-pressed={form.iconMode === "lucide"}
                     onClick={() => setForm({ ...form, iconMode: "lucide" })}
                     className={cn(
-                      "cursor-pointer rounded-md px-2.5 py-1 transition-colors",
+                      "cursor-pointer rounded-full px-2.5 py-1 transition-colors",
                       form.iconMode === "lucide"
                         ? "bg-background font-medium text-foreground shadow-xs"
                         : "text-muted-foreground hover:text-foreground",
@@ -991,7 +1023,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                       setForm({ ...form, iconMode: "upload" });
                     }}
                     className={cn(
-                      "cursor-pointer rounded-md px-2.5 py-1 transition-colors",
+                      "cursor-pointer rounded-full px-2.5 py-1 transition-colors",
                       form.iconMode === "upload"
                         ? "bg-background font-medium text-foreground shadow-xs"
                         : "text-muted-foreground hover:text-foreground",
@@ -1004,18 +1036,19 @@ function OrganizationSitesAdminContent(): ReactElement | null {
 
               {form.iconMode === "lucide" ? (
                 <>
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2">
                     <Input
                       aria-label="图标组件名"
                       value={form.icon}
                       maxLength={64}
+                      className={DOC_INPUT_CLASS}
                       onChange={(event) => setForm({ ...form, icon: event.target.value })}
                     />
                     <a
                       href="https://lucide.dev/icons"
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-3 text-sm text-muted-foreground transition-colors hover:border-primary/45 hover:text-foreground"
+                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-border/80 px-3 text-xs text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
                     >
                       图标库
                       <ExternalLink className="size-3.5" />
@@ -1027,7 +1060,10 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                       type="button"
                       aria-expanded={iconPickerOpen}
                       aria-haspopup="listbox"
-                      className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 text-sm transition-colors hover:border-primary/45"
+                      className={cn(
+                        DOC_TRIGGER_BUTTON_CLASS,
+                        "flex cursor-pointer items-center gap-2",
+                      )}
                       onClick={() => void handleIconPickerToggle()}
                     >
                       <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
@@ -1057,7 +1093,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                             autoFocus
                             value={iconKeyword}
                             placeholder="搜索图标..."
-                            className="h-9 pl-9"
+                            className="h-9 rounded-full pl-9"
                             onChange={(event) => setIconKeyword(event.target.value)}
                           />
                         </div>
@@ -1149,6 +1185,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="rounded-full"
                         disabled={uploadingIcon}
                         onClick={() => iconInputRef.current?.click()}
                       >
@@ -1164,6 +1201,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                           type="button"
                           variant="ghost"
                           size="sm"
+                          className="rounded-full"
                           disabled={uploadingIcon}
                           onClick={() => setForm({ ...form, iconFile: null })}
                         >
@@ -1180,35 +1218,23 @@ function OrganizationSitesAdminContent(): ReactElement | null {
               )}
             </div>
 
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-              <span>站点说明</span>
+            <label className="flex flex-col gap-2">
+              <span className={DOC_SECTION_LABEL_CLASS}>站点说明</span>
               <Textarea
                 value={form.description}
                 maxLength={200}
                 rows={2}
+                className={cn(DOC_TEXTAREA_CLASS, "min-h-20")}
                 onChange={(event) => setForm({ ...form, description: event.target.value })}
               />
             </label>
-
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/35 px-3.5 py-2.5">
-              <span className="text-sm font-medium text-foreground">站点权重</span>
-              <Input
-                aria-label="站点权重"
-                type="number"
-                step={1}
-                min={-2147483648}
-                max={2147483647}
-                value={form.priority}
-                className="w-28 tabular-nums"
-                onChange={(event) => setForm({ ...form, priority: event.target.value })}
-              />
-            </div>
           </div>
 
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
+              className="rounded-full"
               disabled={savingForm || uploadingIcon}
               onClick={() => setDialogOpen(false)}
             >
@@ -1216,6 +1242,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
             </Button>
             <Button
               type="button"
+              className="rounded-full"
               disabled={savingForm || uploadingIcon}
               onClick={() => void handleSave()}
             >

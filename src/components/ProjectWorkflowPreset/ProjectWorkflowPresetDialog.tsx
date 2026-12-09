@@ -1,8 +1,11 @@
 import { useMemo, useRef, useState, type ReactElement } from "react";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Plus, Trash2, Workflow } from "lucide-react";
 
 import { updateProjectWorkflowPreset } from "@/api/planning";
+import { DocFieldRow } from "@/components/DocForm";
 import MemberOptionField from "@/components/WorkflowInstance/MemberOptionField";
+import { DOC_SELECT_TRIGGER_CLASS } from "@/lib/formStyles";
+import { cn } from "@/lib/utils";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import {
@@ -234,15 +237,19 @@ export default function ProjectWorkflowPresetDialog({
             正在加载选项...
           </p>
         ) : (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2 text-sm text-foreground">
-              <span id="preset-default-template-label">默认流程模板</span>
+          <div className="@container flex flex-col gap-4">
+            <DocFieldRow
+              label="默认流程模板"
+              labelId="preset-default-template-label"
+              icon={<Workflow className="size-3.5" />}
+              compact
+            >
               <Select
                 value={defaultTaskTemplateId || UNSET_TEMPLATE_VALUE}
                 onValueChange={handleChangeTemplate}
               >
                 <SelectTrigger
-                  className="w-full"
+                  className={cn(DOC_SELECT_TRIGGER_CLASS, "w-full")}
                   aria-labelledby="preset-default-template-label"
                   aria-label="默认流程模板"
                 >
@@ -262,11 +269,11 @@ export default function ProjectWorkflowPresetDialog({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </DocFieldRow>
 
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2.5 border-t border-border/70 pt-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm text-foreground">固定组员</span>
+                <span className="text-sm font-medium text-foreground">固定组员</span>
                 <Button
                   type="button"
                   variant="outline"
@@ -281,13 +288,13 @@ export default function ProjectWorkflowPresetDialog({
               </div>
 
               {activeRows.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-border py-5 text-center text-xs text-muted-foreground">
+                <p className="rounded-xl border border-dashed border-border/70 bg-muted/15 py-5 text-center text-xs text-muted-foreground">
                   {selectedTemplate && selectableBaseTasks.length === 0
                     ? "所选流程模板暂无可用任务"
                     : "暂未添加固定组员"}
                 </p>
               ) : (
-                <div className="flex max-h-64 flex-col gap-2 overflow-y-auto pr-0.5">
+                <div className="flex max-h-64 flex-col gap-1 overflow-y-auto pr-0.5">
                   {activeRows.map((row, index) => {
                     const selectedTask = selectableBaseTasks.find(
                       (task) => task.id === row.baseTaskId,
@@ -295,7 +302,7 @@ export default function ProjectWorkflowPresetDialog({
                     return (
                       <div
                         key={row.rowId}
-                        className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_auto] items-start gap-2"
+                        className="group grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_auto] items-center gap-2 rounded-xl px-2 py-1 transition-colors hover:bg-muted/40 focus-within:bg-muted/50"
                       >
                         <Select
                           value={row.baseTaskId}
@@ -304,7 +311,7 @@ export default function ProjectWorkflowPresetDialog({
                           }}
                         >
                           <SelectTrigger
-                            className="w-full"
+                            className={cn(DOC_SELECT_TRIGGER_CLASS, "w-full")}
                             aria-label={`第 ${index + 1} 项原子任务`}
                           >
                             <SelectValue placeholder="选择任务">{selectedTask?.name}</SelectValue>

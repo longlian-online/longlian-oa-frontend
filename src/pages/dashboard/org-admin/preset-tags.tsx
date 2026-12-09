@@ -1,5 +1,5 @@
 import { useState, type ComponentProps, type ComponentType } from "react";
-import { Edit3, Loader2, Plus, Trash2 } from "lucide-react";
+import { ArrowUpDown, Edit3, Loader2, Palette, Plus, Trash2 } from "lucide-react";
 
 import {
   createOrganizationPresetTag,
@@ -7,6 +7,7 @@ import {
   updateOrganizationPresetTag,
 } from "@/api/organizationAdmin";
 import CenteredLoading from "@/components/CenteredLoading";
+import { DocFieldRow, DocTitleField } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
@@ -16,7 +17,13 @@ import ProjectMetadataTag, {
   PROJECT_METADATA_TAG_COLOR_LABELS,
 } from "@/components/ProjectMetadataTag";
 import { $tip } from "@/components/tip";
+import {
+  DOC_COMPACT_TITLE_INPUT_CLASS,
+  DOC_INPUT_CLASS,
+  DOC_SELECT_TRIGGER_CLASS,
+} from "@/lib/formStyles";
 import { readInt32 } from "@/lib/int32";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -297,69 +304,80 @@ function OrganizationPresetTagsContent() {
           <DialogHeader>
             <DialogTitle>{editingTag ? "编辑标签" : "新增标签"}</DialogTitle>
           </DialogHeader>
-          <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-            标签名
-            <Input
-              value={name}
-              maxLength={50}
-              autoFocus
-              onChange={(event) => setName(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") void handleSave();
-              }}
-            />
-          </label>
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 text-sm font-medium text-foreground">
-              颜色
-              <Select
-                value={color ?? "default"}
-                onValueChange={(value: string | null) =>
-                  setColor(normalizeProjectMetadataTagColor(value))
-                }
-              >
-                <SelectTrigger size="sm" className="w-28" aria-label="标签颜色">
-                  <SelectValue>
-                    {color ? PROJECT_METADATA_TAG_COLOR_LABELS[color] : "默认颜色"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="default">默认颜色</SelectItem>
-                    {PROJECT_METADATA_TAG_COLORS.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {PROJECT_METADATA_TAG_COLOR_LABELS[value]}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </label>
-            {previewName ? (
-              <ProjectMetadataTag tag={{ key: previewName, value: "", color }} />
-            ) : null}
-            <label className="flex items-center gap-2 text-sm font-medium text-foreground">
-              优先级
+          <div className="@container flex flex-col gap-3">
+            <DocTitleField label="标签名" required>
               <Input
-                type="number"
-                step={1}
-                min={-2147483648}
-                max={2147483647}
-                value={priority}
-                className="w-28"
-                onChange={(event) => setPriority(event.target.value)}
+                value={name}
+                maxLength={50}
+                autoFocus
+                className={DOC_COMPACT_TITLE_INPUT_CLASS}
+                onChange={(event) => setName(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") void handleSave();
                 }}
               />
-            </label>
+            </DocTitleField>
+            <div className="flex flex-col gap-0.5">
+              <DocFieldRow label="颜色" icon={<Palette className="size-3.5" />} compact>
+                <div className="flex items-center gap-2.5">
+                  <Select
+                    value={color ?? "default"}
+                    onValueChange={(value: string | null) =>
+                      setColor(normalizeProjectMetadataTagColor(value))
+                    }
+                  >
+                    <SelectTrigger
+                      className={cn(DOC_SELECT_TRIGGER_CLASS, "w-full")}
+                      aria-label="标签颜色"
+                    >
+                      <SelectValue>
+                        {color ? PROJECT_METADATA_TAG_COLOR_LABELS[color] : "默认颜色"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value="default">默认颜色</SelectItem>
+                        {PROJECT_METADATA_TAG_COLORS.map((value) => (
+                          <SelectItem key={value} value={value}>
+                            {PROJECT_METADATA_TAG_COLOR_LABELS[value]}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  {previewName ? (
+                    <ProjectMetadataTag tag={{ key: previewName, value: "", color }} />
+                  ) : null}
+                </div>
+              </DocFieldRow>
+              <DocFieldRow label="优先级" icon={<ArrowUpDown className="size-3.5" />} compact>
+                <Input
+                  type="number"
+                  step={1}
+                  min={-2147483648}
+                  max={2147483647}
+                  value={priority}
+                  className={cn(DOC_INPUT_CLASS, "tabular-nums")}
+                  onChange={(event) => setPriority(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") void handleSave();
+                  }}
+                />
+              </DocFieldRow>
+            </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => setDialogOpen(false)}
+            >
               取消
             </Button>
             <Button
               type="button"
+              className="rounded-full"
               disabled={mutatingId === (editingTag?.id ?? "new")}
               onClick={() => void handleSave()}
             >

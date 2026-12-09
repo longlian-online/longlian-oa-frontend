@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { listMemberOptions } from "@/api/member";
 import { Input } from "@/components/ui/input";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
+import { DOC_FIELD_LABEL_CLASS, DOC_INPUT_CLASS } from "@/lib/formStyles";
 import { cn } from "@/lib/utils";
 import type { MemberOption } from "@/types/member";
 
@@ -122,7 +123,7 @@ export default function MemberOptionField({
     >
       <label
         id={`${id}-label`}
-        className={hideLabel ? "sr-only" : undefined}
+        className={hideLabel ? "sr-only" : DOC_FIELD_LABEL_CLASS}
         onClick={() => memberInputRef.current?.focus()}
       >
         {label}
@@ -146,7 +147,7 @@ export default function MemberOptionField({
             aria-controls={listId}
             aria-autocomplete="list"
             placeholder={placeholder}
-            className={cn(inputClassName, showClear && "pr-7")}
+            className={cn(inputClassName ?? DOC_INPUT_CLASS, showClear && "pr-7")}
             value={memberListOpen ? memberQuery : selectedMember ? memberLabel(selectedMember) : ""}
             onClick={() => {
               setMemberQuery("");

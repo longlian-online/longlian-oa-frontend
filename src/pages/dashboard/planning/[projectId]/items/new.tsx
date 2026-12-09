@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from "react-router";
 
 import { listMemberOptions } from "@/api/member";
 import { createProjectItem } from "@/api/projectItem";
+import { DocTitleField } from "@/components/DocForm";
 import WorkflowEditor, { type WorkflowEditorNode } from "@/components/WorkflowEditor";
 import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
 import MemberOptionField from "@/components/WorkflowInstance/MemberOptionField";
@@ -29,6 +30,11 @@ import {
   validateCreateItemNodes,
 } from "@/lib/createItemWorkflow";
 import { formatSlotLabel, slotPosition, type SlotNode } from "@/lib/slotLabel";
+import {
+  DOC_FIELD_LABEL_CLASS,
+  DOC_SELECT_TRIGGER_CLASS,
+  DOC_TITLE_INPUT_CLASS,
+} from "@/lib/formStyles";
 import { cn } from "@/lib/utils";
 import {
   projectDetailQuery,
@@ -522,18 +528,24 @@ function CreateProjectItemForm({
           创建
         </Button>
       </div>
-      <div className="grid gap-3.5 border-b bg-card px-5 py-3.5 @min-[40rem]:grid-cols-[minmax(0,1fr)_17.5rem]">
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
-          项目名
-          <Input value={title} onChange={(event) => setTitle(event.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
-          流程模板
+      <div className="grid gap-5 border-b bg-card px-5 py-4 @min-[40rem]:grid-cols-[minmax(0,1fr)_17.5rem] @min-[40rem]:items-end">
+        <DocTitleField label="项目名" htmlFor="create-item-title" required>
+          <Input
+            id="create-item-title"
+            value={title}
+            placeholder="请输入项目名"
+            autoFocus
+            className={DOC_TITLE_INPUT_CLASS}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        </DocTitleField>
+        <label className="flex flex-col gap-1">
+          <span className={DOC_FIELD_LABEL_CLASS}>流程模板</span>
           <Select
             value={templateId}
             onValueChange={(value: string | null) => void changeTemplate(value || "")}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger className={cn(DOC_SELECT_TRIGGER_CLASS, "w-full")}>
               <SelectValue placeholder="选择流程模板">{selectedTemplate?.name}</SelectValue>
             </SelectTrigger>
             <SelectContent>

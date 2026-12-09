@@ -18,6 +18,7 @@ import {
 } from "@/api/auth";
 import { getInviteInfo } from "@/api/user";
 import { $tip } from "@/components/tip";
+import { DOC_FIELD_LABEL_CLASS, DOC_SOFT_INPUT_CLASS } from "@/lib/formStyles";
 import { cn } from "@/lib/utils";
 import { newPasswordSchema } from "@/lib/password";
 
@@ -228,14 +229,14 @@ export default function RegisterPage() {
                 className={cn("space-y-3", modePanelClassName)}
               >
                 <div className="space-y-1">
-                  <Label htmlFor="inviteCode" className="text-xs font-medium text-foreground/80">
+                  <Label htmlFor="inviteCode" className={DOC_FIELD_LABEL_CLASS}>
                     {INVITE_CODE_LABELS[mode]}
                   </Label>
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2">
                     <Input
                       id="inviteCode"
                       placeholder={`请输入${INVITE_CODE_LABELS[mode]}`}
-                      className="h-9"
+                      className={cn(DOC_SOFT_INPUT_CLASS, "h-9")}
                       {...form.register("inviteCode", {
                         onChange: () => setQueriedInvite(""),
                       })}
@@ -266,26 +267,26 @@ export default function RegisterPage() {
 
                 {mode === "create" && (
                   <div className="space-y-1">
-                    <Label htmlFor="orgName" className="text-xs font-medium text-foreground/80">
+                    <Label htmlFor="orgName" className={DOC_FIELD_LABEL_CLASS}>
                       组织
                     </Label>
                     <Input
                       id="orgName"
                       placeholder="请输入组织名称"
-                      className="h-9"
+                      className={cn(DOC_SOFT_INPUT_CLASS, "h-9")}
                       {...form.register("orgName")}
                     />
                   </div>
                 )}
 
                 <div className="space-y-1">
-                  <Label htmlFor="nickname" className="text-xs font-medium text-foreground/80">
+                  <Label htmlFor="nickname" className={DOC_FIELD_LABEL_CLASS}>
                     昵称
                   </Label>
                   <Input
                     id="nickname"
                     placeholder="请输入昵称"
-                    className="h-9"
+                    className={cn(DOC_SOFT_INPUT_CLASS, "h-9")}
                     {...form.register("nickname")}
                   />
                   {form.formState.errors.nickname && (
@@ -296,14 +297,14 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="username" className="text-xs font-medium text-foreground/80">
+                  <Label htmlFor="username" className={DOC_FIELD_LABEL_CLASS}>
                     用户名
                   </Label>
                   <Input
                     id="username"
                     autoComplete="username"
                     placeholder="4-20位英文字母、数字或下划线"
-                    className="h-9"
+                    className={cn(DOC_SOFT_INPUT_CLASS, "h-9")}
                     {...form.register("username")}
                   />
                   {form.formState.errors.username && (
@@ -314,7 +315,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="email" className="text-xs font-medium text-foreground/80">
+                  <Label htmlFor="email" className={DOC_FIELD_LABEL_CLASS}>
                     邮箱
                   </Label>
                   <Input
@@ -322,7 +323,7 @@ export default function RegisterPage() {
                     type="email"
                     autoComplete="email"
                     placeholder="请输入邮箱"
-                    className="h-9"
+                    className={cn(DOC_SOFT_INPUT_CLASS, "h-9")}
                     {...form.register("email")}
                   />
                   {form.formState.errors.email && (
@@ -333,16 +334,19 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="code" className="text-xs font-medium text-foreground/80">
+                  <Label htmlFor="code" className={DOC_FIELD_LABEL_CLASS}>
                     验证码
                   </Label>
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2">
                     <Input
                       id="code"
                       autoComplete="one-time-code"
                       placeholder="请输入 6 位大写字母或数字验证码"
                       maxLength={6}
-                      className="h-9 font-medium uppercase tabular-nums tracking-[0.18em] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal"
+                      className={cn(
+                        DOC_SOFT_INPUT_CLASS,
+                        "h-9 font-medium uppercase tabular-nums tracking-[0.18em] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal",
+                      )}
                       {...form.register("code")}
                       onChange={(event) => {
                         event.target.value = event.target.value.toUpperCase();
@@ -365,7 +369,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="password" className="text-xs font-medium text-foreground/80">
+                  <Label htmlFor="password" className={DOC_FIELD_LABEL_CLASS}>
                     密码
                   </Label>
                   <div className="relative">
@@ -374,14 +378,14 @@ export default function RegisterPage() {
                       type={showPassword ? "text" : "password"}
                       autoComplete="new-password"
                       placeholder="6-20位，含大写、小写和数字"
-                      className="h-9 pr-10"
+                      className={cn(DOC_SOFT_INPUT_CLASS, "h-9 pr-10")}
                       {...form.register("password")}
                     />
                     <button
                       type="button"
                       aria-label={showPassword ? "隐藏密码" : "显示密码"}
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="absolute right-1.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {showPassword ? (
                         <EyeOff aria-hidden="true" className="size-4" />
@@ -398,10 +402,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <Label
-                    htmlFor="confirmPassword"
-                    className="text-xs font-medium text-foreground/80"
-                  >
+                  <Label htmlFor="confirmPassword" className={DOC_FIELD_LABEL_CLASS}>
                     确认密码
                   </Label>
                   <div className="relative">
@@ -410,14 +411,14 @@ export default function RegisterPage() {
                       type={showConfirmPassword ? "text" : "password"}
                       autoComplete="new-password"
                       placeholder="请再次输入密码"
-                      className="h-9 pr-10"
+                      className={cn(DOC_SOFT_INPUT_CLASS, "h-9 pr-10")}
                       {...form.register("confirmPassword")}
                     />
                     <button
                       type="button"
                       aria-label={showConfirmPassword ? "隐藏确认密码" : "显示确认密码"}
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="absolute right-1.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {showConfirmPassword ? (
                         <EyeOff aria-hidden="true" className="size-4" />

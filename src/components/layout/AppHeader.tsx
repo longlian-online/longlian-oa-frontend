@@ -1,6 +1,6 @@
 import { Popover } from "@base-ui/react/popover";
 import { useEffect, useState, type ReactElement } from "react";
-import { BookOpen, Check, LogOut, ScrollText, Settings, UserRound } from "lucide-react";
+import { BookOpen, Check, LogOut, ScrollText, Settings, Ticket, UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
 import { hasAnyOrgAdminAccess } from "@/lib/organizationRole";
@@ -19,8 +19,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DocFieldRow } from "@/components/DocForm";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { DOC_INPUT_CLASS } from "@/lib/formStyles";
 import { usePendingPathname } from "@/hooks/usePendingPathname";
 import { useSlidingPill } from "@/hooks/useSlidingPill";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -308,22 +309,34 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
           <DialogHeader>
             <DialogTitle>加入组织</DialogTitle>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="invite-code">邀请码</Label>
-            <Input
-              id="invite-code"
-              value={inviteCode}
-              onChange={(event) => {
-                setInviteCode(event.target.value);
-                setQueriedInvite("");
-              }}
-            />
+          <div className="@container">
+            <DocFieldRow
+              label="邀请码"
+              htmlFor="invite-code"
+              icon={<Ticket className="size-3.5" />}
+              required
+              compact
+            >
+              <Input
+                id="invite-code"
+                value={inviteCode}
+                className={DOC_INPUT_CLASS}
+                onChange={(event) => {
+                  setInviteCode(event.target.value);
+                  setQueriedInvite("");
+                }}
+              />
+            </DocFieldRow>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsJoinOpen(false)}>
+            <Button variant="outline" className="rounded-full" onClick={() => setIsJoinOpen(false)}>
               取消
             </Button>
-            <Button onClick={handleJoinOrganization} disabled={isJoining || isLoadingInviteInfo}>
+            <Button
+              className="rounded-full"
+              onClick={handleJoinOrganization}
+              disabled={isJoining || isLoadingInviteInfo}
+            >
               {isLoadingInviteInfo ? "查询中..." : "下一步"}
             </Button>
           </DialogFooter>
@@ -352,6 +365,7 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
           <DialogFooter>
             <Button
               variant="outline"
+              className="rounded-full"
               onClick={() => {
                 setIsInviteConfirmOpen(false);
                 setIsJoinOpen(true);
@@ -359,7 +373,11 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
             >
               返回修改
             </Button>
-            <Button onClick={() => void handleConfirmJoinOrganization()} disabled={isJoining}>
+            <Button
+              className="rounded-full"
+              onClick={() => void handleConfirmJoinOrganization()}
+              disabled={isJoining}
+            >
               {isJoining ? "加入中..." : "确认加入"}
             </Button>
           </DialogFooter>

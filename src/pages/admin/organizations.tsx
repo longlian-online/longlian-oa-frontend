@@ -254,33 +254,47 @@ export default function AdminOrganizationsPage() {
           <DialogHeader>
             <DialogTitle>创建组织邀请码</DialogTitle>
           </DialogHeader>
-          <InviteExpiryField
-            value={expiredAt}
-            disabled={createOrganizationInviteCodeMutation.isPending}
-            onChange={setExpiredAt}
-          />
-          {invite?.inviteCode ? (
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 px-4 py-3">
-                <code className="font-mono font-medium tracking-widest text-foreground select-all">
-                  {invite.inviteCode}
-                </code>
-                <Button type="button" variant="outline" size="sm" onClick={() => void handleCopy()}>
-                  <Copy className="size-4" />
-                  复制
-                </Button>
+          <div className="@container flex flex-col gap-3">
+            <InviteExpiryField
+              value={expiredAt}
+              disabled={createOrganizationInviteCodeMutation.isPending}
+              onChange={setExpiredAt}
+            />
+            {invite?.inviteCode ? (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between rounded-xl bg-muted/25 px-4 py-3 dark:bg-muted/20">
+                  <code className="font-mono font-medium tracking-widest text-foreground select-all">
+                    {invite.inviteCode}
+                  </code>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full"
+                    onClick={() => void handleCopy()}
+                  >
+                    <Copy className="size-4" />
+                    复制
+                  </Button>
+                </div>
+                <p className="text-sm text-muted-foreground tabular-nums">
+                  有效期至 {formatDate(invite.expireAt)}。
+                </p>
               </div>
-              <p className="text-sm text-muted-foreground tabular-nums">
-                有效期至 {formatDate(invite.expireAt)}。
-              </p>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => handleInviteOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => handleInviteOpenChange(false)}
+            >
               关闭
             </Button>
             <Button
               type="button"
+              className="rounded-full"
               disabled={createOrganizationInviteCodeMutation.isPending || !selectedExpiry}
               onClick={() => void handleCreateInvite()}
             >

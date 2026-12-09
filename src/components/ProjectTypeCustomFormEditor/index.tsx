@@ -5,6 +5,8 @@ import { ArrowDown, ArrowUp, ChevronDown, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { DOC_DASHED_INPUT_CLASS } from "@/lib/formStyles";
+import { cn } from "@/lib/utils";
 
 export interface ProjectTypeCustomFormItem {
   id: string;
@@ -58,6 +60,7 @@ export default function ProjectTypeCustomFormEditor({
           type="button"
           variant="outline"
           size="sm"
+          className="rounded-full"
           disabled={disabled}
           onClick={() =>
             onChange([...value, { id: crypto.randomUUID(), name: "", required: false }])
@@ -68,12 +71,12 @@ export default function ProjectTypeCustomFormEditor({
         </Button>
       </div>
       {value.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-5 text-sm text-muted-foreground">
+        <div className="rounded-xl border border-dashed border-border/70 bg-muted/15 px-4 py-4 text-sm text-muted-foreground">
           还没有默认字段。
         </div>
       ) : (
         <ol
-          className="@container flex max-h-60 min-w-0 flex-col gap-2 overflow-y-auto"
+          className="@container flex max-h-60 min-w-0 flex-col gap-0.5 overflow-y-auto"
           aria-label="默认自定义表单"
         >
           {value.map((item, index) => (
@@ -209,7 +212,7 @@ function FieldRow({
   }
 
   return (
-    <li className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-border bg-muted/20 p-2.5 @min-[28rem]:grid-cols-[minmax(0,1fr)_auto] @min-[28rem]:items-center">
+    <li className="group grid min-w-0 grid-cols-1 gap-2 rounded-xl px-2.5 py-1.5 transition-colors hover:bg-muted/40 focus-within:bg-muted/50 @min-[28rem]:grid-cols-[minmax(0,1fr)_auto] @min-[28rem]:items-center">
       <div ref={presetFieldRef} className="relative min-w-0">
         <Input
           value={item.name}
@@ -220,7 +223,7 @@ function FieldRow({
           aria-autocomplete="list"
           aria-expanded={presetMenuOpen}
           aria-controls={`${inputId}-presets`}
-          className="pr-8"
+          className={cn(DOC_DASHED_INPUT_CLASS, "w-full pr-8")}
           onChange={(event) =>
             onChange({ ...item, name: event.target.value, presetFieldId: undefined })
           }
@@ -237,10 +240,12 @@ function FieldRow({
           aria-controls={`${inputId}-presets`}
           title={presetsStatus === "loading" ? "正在加载预置表单字段" : "选择预置表单字段"}
           disabled={disabled}
-          className="absolute top-1/2 right-1 -translate-y-1/2"
+          className="absolute top-1/2 right-0 size-6 -translate-y-1/2 rounded-md text-muted-foreground/70 hover:bg-muted hover:text-foreground"
           onClick={() => setPresetMenuOpen((open) => !open)}
         >
-          <ChevronDown />
+          <ChevronDown
+            className={cn("size-3.5 transition-transform", presetMenuOpen && "rotate-180")}
+          />
         </Button>
         {presetMenuOpen ? (
           <FloatingPresetList anchor={presetFieldRef.current} listId={`${inputId}-presets`}>
@@ -274,11 +279,12 @@ function FieldRow({
             onCheckedChange={(required) => onChange({ ...item, required })}
           />
         </label>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
+            className="rounded-full"
             aria-label={`上移字段 ${label}`}
             disabled={disabled || isFirst}
             onClick={() => onMove(-1)}
@@ -289,6 +295,7 @@ function FieldRow({
             type="button"
             variant="ghost"
             size="icon-sm"
+            className="rounded-full"
             aria-label={`下移字段 ${label}`}
             disabled={disabled || isLast}
             onClick={() => onMove(1)}
@@ -299,6 +306,7 @@ function FieldRow({
             type="button"
             variant="ghost"
             size="icon-sm"
+            className="rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             aria-label={`移除字段 ${label}`}
             disabled={disabled}
             onClick={onRemove}

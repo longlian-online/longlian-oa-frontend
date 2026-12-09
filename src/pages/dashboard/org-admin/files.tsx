@@ -65,6 +65,7 @@ import { useApiMutation, useApiQuery, useSessionSnapshot } from "@/hooks/queries
 import { useConfirm } from "@/hooks/useConfirm";
 import { usePageQuery } from "@/hooks/usePageQuery";
 import { formatBytes, formatDate } from "@/lib/format";
+import { DOC_SELECT_TRIGGER_CLASS } from "@/lib/formStyles";
 import { cn } from "@/lib/utils";
 import { ORGANIZATION_FILE_PAGE_SIZE, organizationFilesQuery } from "@/queries/organizationAdmin";
 import type { OrgFileExpansionTarget, OrgFileEntryVO } from "@/types/organizationAdmin";
@@ -969,7 +970,7 @@ function OrganizationFilesContent(): ReactElement {
               if (value === "item" || value === "task") setDownloadView(value);
             }}
           >
-            <SelectTrigger aria-label="下载视图" className="w-full">
+            <SelectTrigger aria-label="下载视图" className={cn(DOC_SELECT_TRIGGER_CLASS, "w-full")}>
               <SelectValue>{LEAF_LABEL[downloadView]}视图</SelectValue>
             </SelectTrigger>
             <FilterSelectContent>
@@ -978,8 +979,12 @@ function OrganizationFilesContent(): ReactElement {
             </FilterSelectContent>
           </Select>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>取消</DialogClose>
-            <Button onClick={() => void downloadSelected()}>开始下载</Button>
+            <DialogClose render={<Button variant="outline" className="rounded-full" />}>
+              取消
+            </DialogClose>
+            <Button className="rounded-full" onClick={() => void downloadSelected()}>
+              开始下载
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
