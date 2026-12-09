@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { Switch } from "@/components/ui/switch";
 import {
   DOC_DASHED_INPUT_CLASS,
   DOC_INPUT_CLASS,
@@ -100,14 +101,14 @@ export default function BaseTaskFieldsEditor({
                     ))}
                   </SelectContent>
                 </Select>
-                <label className="flex h-8 cursor-pointer items-center gap-1.5 px-1 text-sm whitespace-nowrap text-muted-foreground select-none">
-                  <input
-                    type="checkbox"
-                    checked={field.required}
-                    className="size-4 accent-primary"
-                    onChange={(event) => onChange(field.key, { required: event.target.checked })}
-                  />
+                <label className="flex h-8 cursor-pointer items-center gap-1.5 px-1 text-xs whitespace-nowrap text-muted-foreground select-none">
                   必填
+                  <Switch
+                    size="sm"
+                    checked={field.required}
+                    aria-label={`字段 ${index + 1} 是否必填`}
+                    onCheckedChange={(required) => onChange(field.key, { required })}
+                  />
                 </label>
                 <Button
                   type="button"

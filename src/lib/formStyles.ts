@@ -30,6 +30,14 @@ export const DOC_TRIGGER_BUTTON_CLASS =
 export const DOC_TEXTAREA_CLASS =
   "min-h-[104px] resize-none rounded-xl border-transparent bg-muted/25 px-3.5 py-3 shadow-none transition-colors hover:bg-muted/40 focus-visible:border-foreground/25 focus-visible:bg-background focus-visible:ring-0 dark:bg-muted/20 dark:hover:bg-muted/30 dark:focus-visible:bg-background/60";
 
+/** 认证页等密集凭证录入场景：与多行文本同源的无硬边框柔底圆角输入，自然承接浏览器自动填充。 */
+export const DOC_SOFT_INPUT_CLASS =
+  "h-10 w-full rounded-xl border-transparent bg-muted/30 px-3.5 text-sm shadow-none transition-colors hover:bg-muted/45 focus-visible:border-foreground/25 focus-visible:bg-background focus-visible:ring-0 dark:bg-muted/25 dark:hover:bg-muted/35 dark:focus-visible:bg-background/60";
+
+/** 表单内轻量行内下拉（如标签颜色选择）：无硬边框柔底胶囊形态。 */
+export const DOC_PILL_SELECT_TRIGGER_CLASS =
+  "w-auto shrink-0 gap-2 rounded-full border-transparent bg-muted/40 px-3 shadow-none transition-colors hover:bg-muted/65 focus-visible:border-foreground/25 focus-visible:ring-0 dark:bg-muted/30 dark:hover:bg-muted/50";
+
 export const DOC_SUB_PANEL_CLASS = "rounded-xl bg-muted/25 p-3.5 dark:bg-muted/20";
 
 export const DOC_ADD_BUTTON_CLASS =

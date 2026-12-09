@@ -1,6 +1,6 @@
 import { Popover } from "@base-ui/react/popover";
 import { useEffect, useState, type ReactElement } from "react";
-import { BookOpen, Check, LogOut, ScrollText, Settings, UserRound } from "lucide-react";
+import { BookOpen, Check, LogOut, ScrollText, Settings, Ticket, UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
 import { hasAnyOrgAdminAccess } from "@/lib/organizationRole";
@@ -19,9 +19,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { DocTitleField } from "@/components/DocForm";
+import { DocFieldRow } from "@/components/DocForm";
 import { Input } from "@/components/ui/input";
-import { DOC_COMPACT_TITLE_INPUT_CLASS } from "@/lib/formStyles";
+import { DOC_INPUT_CLASS } from "@/lib/formStyles";
 import { usePendingPathname } from "@/hooks/usePendingPathname";
 import { useSlidingPill } from "@/hooks/useSlidingPill";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -309,17 +309,25 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
           <DialogHeader>
             <DialogTitle>加入组织</DialogTitle>
           </DialogHeader>
-          <DocTitleField label="邀请码" htmlFor="invite-code" required>
-            <Input
-              id="invite-code"
-              value={inviteCode}
-              className={DOC_COMPACT_TITLE_INPUT_CLASS}
-              onChange={(event) => {
-                setInviteCode(event.target.value);
-                setQueriedInvite("");
-              }}
-            />
-          </DocTitleField>
+          <div className="@container">
+            <DocFieldRow
+              label="邀请码"
+              htmlFor="invite-code"
+              icon={<Ticket className="size-3.5" />}
+              required
+              compact
+            >
+              <Input
+                id="invite-code"
+                value={inviteCode}
+                className={DOC_INPUT_CLASS}
+                onChange={(event) => {
+                  setInviteCode(event.target.value);
+                  setQueriedInvite("");
+                }}
+              />
+            </DocFieldRow>
+          </div>
           <DialogFooter>
             <Button variant="outline" className="rounded-full" onClick={() => setIsJoinOpen(false)}>
               取消

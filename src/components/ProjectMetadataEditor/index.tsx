@@ -14,7 +14,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DOC_INPUT_CLASS, DOC_SUB_PANEL_CLASS } from "@/lib/formStyles";
+import {
+  DOC_INPUT_CLASS,
+  DOC_PILL_SELECT_TRIGGER_CLASS,
+  DOC_SUB_PANEL_CLASS,
+} from "@/lib/formStyles";
 import { cn } from "@/lib/utils";
 import {
   PROJECT_METADATA_TAG_COLORS,
@@ -69,7 +73,11 @@ function TagColorSelect({ color, label, onChange, disabled }: TagColorSelectProp
       onValueChange={(value: string | null) => onChange(normalizeProjectMetadataTagColor(value))}
       disabled={disabled}
     >
-      <SelectTrigger size="sm" className="w-auto min-w-32 shrink-0 gap-2 px-3" aria-label={label}>
+      <SelectTrigger
+        size="sm"
+        className={cn(DOC_PILL_SELECT_TRIGGER_CLASS, "min-w-32")}
+        aria-label={label}
+      >
         <SelectValue className="line-clamp-none shrink-0 overflow-visible whitespace-nowrap">
           <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
             <span

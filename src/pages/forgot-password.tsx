@@ -7,7 +7,7 @@ import { Eye, EyeOff } from "lucide-react";
 
 import { useApiMutation } from "@/hooks/queries/useApiQuery";
 import { resetPassword, sendVerificationCode } from "@/api/auth";
-import { DOC_FIELD_LABEL_CLASS, DOC_INPUT_CLASS } from "@/lib/formStyles";
+import { DOC_FIELD_LABEL_CLASS, DOC_SOFT_INPUT_CLASS } from "@/lib/formStyles";
 import { newPasswordSchema } from "@/lib/password";
 import { cn } from "@/lib/utils";
 import ThemeToggle from "@/components/theme/ThemeToggle";
@@ -108,7 +108,7 @@ export default function ForgotPasswordPage() {
                 type="email"
                 autoComplete="email"
                 placeholder="请输入邮箱"
-                className={cn(DOC_INPUT_CLASS, "h-10 w-full px-0.5")}
+                className={DOC_SOFT_INPUT_CLASS}
                 {...form.register("email")}
               />
               {form.formState.errors.email && (
@@ -127,8 +127,8 @@ export default function ForgotPasswordPage() {
                   placeholder="请输入 6 位大写字母或数字验证码"
                   maxLength={6}
                   className={cn(
-                    DOC_INPUT_CLASS,
-                    "h-10 px-0.5 font-medium uppercase tabular-nums tracking-[0.18em] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal",
+                    DOC_SOFT_INPUT_CLASS,
+                    "font-medium uppercase tabular-nums tracking-[0.18em] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal",
                   )}
                   {...form.register("code")}
                   onChange={(event) => {
@@ -139,7 +139,7 @@ export default function ForgotPasswordPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-9 shrink-0 rounded-full px-3.5 tabular-nums"
+                  className="h-10 shrink-0 rounded-full px-3.5 tabular-nums"
                   disabled={isSending}
                   onClick={() => void handleSendCode()}
                 >
@@ -161,7 +161,7 @@ export default function ForgotPasswordPage() {
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
                   placeholder="6-20位，含大写、小写和数字"
-                  className={cn(DOC_INPUT_CLASS, "h-10 w-full pr-10 pl-0.5")}
+                  className={cn(DOC_SOFT_INPUT_CLASS, "pr-10")}
                   {...form.register("password")}
                 />
                 <button
@@ -192,7 +192,7 @@ export default function ForgotPasswordPage() {
                   type={showConfirmPassword ? "text" : "password"}
                   autoComplete="new-password"
                   placeholder="再次输入新密码"
-                  className={cn(DOC_INPUT_CLASS, "h-10 w-full pr-10 pl-0.5")}
+                  className={cn(DOC_SOFT_INPUT_CLASS, "pr-10")}
                   {...form.register("confirmPassword")}
                 />
                 <button

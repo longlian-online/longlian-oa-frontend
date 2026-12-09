@@ -1,9 +1,9 @@
 import { useState, type ReactElement } from "react";
-import { LoaderCircle, Plus, RotateCw } from "lucide-react";
+import { KeyRound, LoaderCircle, Plus, RotateCw } from "lucide-react";
 
 import { ApiError } from "@/api/apiError";
 import { createOpenApiKey, listOpenApiKeys, revokeOpenApiKey } from "@/api/openApiKey";
-import { DocTitleField } from "@/components/DocForm";
+import { DocFieldRow } from "@/components/DocForm";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,7 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
-import { DOC_COMPACT_TITLE_INPUT_CLASS } from "@/lib/formStyles";
+import { DOC_INPUT_CLASS } from "@/lib/formStyles";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -182,31 +182,30 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
               </DialogDescription>
             </DialogHeader>
             <form
-              className="flex flex-col gap-3"
+              className="@container flex flex-col gap-3"
               onSubmit={(event) => {
                 event.preventDefault();
                 void handleCreate();
               }}
             >
-              <DocTitleField
+              <DocFieldRow
                 label="名称"
                 htmlFor="openapi-key-name"
+                icon={<KeyRound className="size-3.5" />}
                 invalid={nameError !== null}
                 required
+                compact
               >
                 <Input
                   id="openapi-key-name"
                   value={name}
-                  className={cn(
-                    DOC_COMPACT_TITLE_INPUT_CLASS,
-                    nameError !== null && "border-destructive",
-                  )}
+                  className={cn(DOC_INPUT_CLASS, nameError !== null && "border-destructive")}
                   onChange={(event) => {
                     setName(event.target.value);
                     if (nameError !== null) setNameError(null);
                   }}
                 />
-              </DocTitleField>
+              </DocFieldRow>
               {nameError !== null ? (
                 <p id="openapi-key-name-error" className="text-xs text-destructive">
                   {nameError}

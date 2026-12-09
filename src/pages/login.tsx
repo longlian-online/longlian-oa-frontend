@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { loginByPassword, loginByCode, sendVerificationCode } from "@/api/auth";
 import { $tip } from "@/components/tip";
-import { DOC_FIELD_LABEL_CLASS, DOC_INPUT_CLASS } from "@/lib/formStyles";
+import { DOC_FIELD_LABEL_CLASS, DOC_SOFT_INPUT_CLASS } from "@/lib/formStyles";
 import { saveSession } from "@/lib/session";
 import { loginResumePath } from "@/lib/externalEntry";
 import { cn } from "@/lib/utils";
@@ -159,7 +159,7 @@ export default function LoginPage() {
                     id="username"
                     autoComplete="username"
                     placeholder="请输入用户名"
-                    className={cn(DOC_INPUT_CLASS, "h-10 w-full px-0.5")}
+                    className={DOC_SOFT_INPUT_CLASS}
                     {...passwordForm.register("username")}
                   />
                   {passwordForm.formState.errors.username && (
@@ -188,7 +188,7 @@ export default function LoginPage() {
                       type={showPassword ? "text" : "password"}
                       autoComplete="current-password"
                       placeholder="请输入密码"
-                      className={cn(DOC_INPUT_CLASS, "h-10 w-full pr-10 pl-0.5")}
+                      className={cn(DOC_SOFT_INPUT_CLASS, "pr-10")}
                       {...passwordForm.register("password")}
                     />
                     <button
@@ -235,7 +235,7 @@ export default function LoginPage() {
                     type="email"
                     autoComplete="email"
                     placeholder="请输入邮箱"
-                    className={cn(DOC_INPUT_CLASS, "h-10 w-full px-0.5")}
+                    className={DOC_SOFT_INPUT_CLASS}
                     {...codeForm.register("email")}
                   />
                   {codeForm.formState.errors.email && (
@@ -256,8 +256,8 @@ export default function LoginPage() {
                       placeholder="请输入 6 位大写字母或数字验证码"
                       maxLength={6}
                       className={cn(
-                        DOC_INPUT_CLASS,
-                        "h-10 px-0.5 font-medium uppercase tabular-nums tracking-[0.18em] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal",
+                        DOC_SOFT_INPUT_CLASS,
+                        "font-medium uppercase tabular-nums tracking-[0.18em] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal",
                       )}
                       {...codeForm.register("code")}
                       onChange={(event) => {
@@ -268,7 +268,7 @@ export default function LoginPage() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-9 min-w-16 shrink-0 rounded-full tabular-nums"
+                      className="h-10 min-w-16 shrink-0 rounded-full tabular-nums"
                       onClick={handleSendCode}
                       disabled={countdown > 0 || sendCode.isPending}
                     >

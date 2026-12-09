@@ -12,7 +12,7 @@ import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DOC_FIELD_LABEL_CLASS, DOC_INPUT_CLASS } from "@/lib/formStyles";
+import { DOC_FIELD_LABEL_CLASS, DOC_SOFT_INPUT_CLASS } from "@/lib/formStyles";
 import { saveAdminSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -75,7 +75,7 @@ export default function AdminLoginPage() {
                 id="admin-username"
                 autoComplete="username"
                 placeholder="请输入管理员账号"
-                className={cn(DOC_INPUT_CLASS, "h-10 w-full px-0.5")}
+                className={DOC_SOFT_INPUT_CLASS}
                 {...form.register("username")}
               />
               {form.formState.errors.username && (
@@ -93,7 +93,7 @@ export default function AdminLoginPage() {
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   placeholder="请输入密码"
-                  className={cn(DOC_INPUT_CLASS, "h-10 w-full pr-10 pl-0.5")}
+                  className={cn(DOC_SOFT_INPUT_CLASS, "pr-10")}
                   {...form.register("password")}
                 />
                 <button
