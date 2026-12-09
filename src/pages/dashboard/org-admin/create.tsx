@@ -8,6 +8,7 @@ import {
   createOrganizationTaskTemplate,
   updateOrganizationTaskTemplate,
 } from "@/api/organizationAdmin";
+import { DocTitleField } from "@/components/DocForm";
 import WorkflowEditor, {
   buildEditorNodes,
   toCreateNodes,
@@ -199,15 +200,15 @@ function OrganizationAdminCreateWorkflowContent() {
       </div>
 
       <div className="grid gap-4 border-b border-border bg-card px-4 py-3.5 @min-[40rem]:grid-cols-[17.5rem_minmax(0,1fr)] @min-[40rem]:items-end md:px-6 lg:px-8">
-        <label className="flex flex-col gap-1">
-          <span className={DOC_FIELD_LABEL_CLASS}>流程名</span>
+        <DocTitleField label="流程名" htmlFor="org-admin-workflow-name" required>
           <Input
+            id="org-admin-workflow-name"
             value={formData.name}
             onChange={(event) => setFormData({ ...formData, name: event.target.value })}
             placeholder="请输入流程名"
             className={DOC_COMPACT_TITLE_INPUT_CLASS}
           />
-        </label>
+        </DocTitleField>
         <label className="flex flex-col gap-1">
           <span className={DOC_FIELD_LABEL_CLASS}>简介</span>
           <Textarea
