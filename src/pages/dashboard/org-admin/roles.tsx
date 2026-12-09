@@ -9,16 +9,23 @@ import {
   listOrgRoles,
   updateOrgRole,
 } from "@/api/organizationAdmin";
+import { DocTitleField } from "@/components/DocForm";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import { $tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import {
+  DOC_FORM_CARD_CLASS,
+  DOC_SECTION_LABEL_CLASS,
+  DOC_SUB_PANEL_CLASS,
+  DOC_TEXTAREA_CLASS,
+  DOC_TITLE_INPUT_CLASS,
+} from "@/lib/formStyles";
 import { isOrganizationOwnerRole } from "@/lib/organizationRole";
 import { cn } from "@/lib/utils";
 import type { OrgPermissionVO, OrgRoleVO } from "@/types/organizationAdmin";
@@ -197,7 +204,7 @@ function OrganizationRolesContent(): ReactElement {
             为本组织创建自定义管理角色并勾选页面权限。成员可同时绑定多个角色，权限取并集。
           </p>
         </div>
-        <Button type="button" onClick={startCreateRole}>
+        <Button type="button" className="rounded-full" onClick={startCreateRole}>
           <Plus className="size-4" aria-hidden="true" />
           新建角色
         </Button>
@@ -258,40 +265,43 @@ function OrganizationRolesContent(): ReactElement {
             ) : null}
           </div>
 
-          <div className="@container min-w-0 rounded-xl border border-border bg-card p-5">
+          <div className={DOC_FORM_CARD_CLASS}>
             {!isEditingForm ? (
               <div className="flex min-h-64 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
                 <ShieldCheck className="size-8 text-muted-foreground/50" />
                 <span>选择左侧角色查看或编辑权限，或点击右上角新建角色</span>
               </div>
             ) : (
-              <form onSubmit={(event) => void handleSave(event)} className="flex flex-col gap-5">
-                <div className="grid gap-4 @min-[32rem]:grid-cols-2">
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="org-role-name">角色名称</Label>
+              <form onSubmit={(event) => void handleSave(event)} className="flex flex-col">
+                <div className="space-y-4 border-b border-border/70 pb-5">
+                  <DocTitleField label="角色名称" htmlFor="org-role-name" required>
                     <Input
                       id="org-role-name"
                       value={name}
                       maxLength={32}
                       placeholder="例如：招新组长、文件管理员"
+                      className={DOC_TITLE_INPUT_CLASS}
                       onChange={(event) => setName(event.target.value)}
                       required
                     />
-                  </div>
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="org-role-desc">说明（选填）</Label>
+                  </DocTitleField>
+                  <div className="space-y-2">
+                    <label htmlFor="org-role-desc" className={DOC_SECTION_LABEL_CLASS}>
+                      说明（选填）
+                    </label>
                     <Textarea
                       id="org-role-desc"
                       value={description}
                       maxLength={200}
-                      rows={1}
+                      rows={2}
                       placeholder="简要描述职责范围"
+                      className={cn(DOC_TEXTAREA_CLASS, "min-h-20")}
                       onChange={(event) => setDescription(event.target.value)}
                     />
                   </div>
                 </div>
 
-                <div className="space-y-4">
+                <div className="space-y-4 py-5">
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium text-foreground">
                       页面与管理权限（已选 {selectedPermissionCodes.size} / {permissions.length}）
@@ -303,10 +313,7 @@ function OrganizationRolesContent(): ReactElement {
                       selectedPermissionCodes.has(item.code),
                     );
                     return (
-                      <div
-                        key={groupName}
-                        className="rounded-xl border border-border bg-background/50 p-4"
-                      >
+                      <div key={groupName} className={cn(DOC_SUB_PANEL_CLASS, "p-4")}>
                         <div className="mb-3 flex items-center justify-between">
                           <span className="text-xs font-medium tracking-wide text-muted-foreground">
                             {groupName}
@@ -315,7 +322,7 @@ function OrganizationRolesContent(): ReactElement {
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="h-7 px-2 text-xs text-muted-foreground"
+                            className="h-7 rounded-full px-2.5 text-xs text-muted-foreground"
                             onClick={() => toggleGroup(items)}
                           >
                             {allChecked ? "取消本组" : "全选本组"}
@@ -332,10 +339,10 @@ function OrganizationRolesContent(): ReactElement {
                                 aria-checked={checked}
                                 onClick={() => togglePermission(perm.code)}
                                 className={cn(
-                                  "flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors",
+                                  "flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors",
                                   checked
                                     ? "border-primary/40 bg-accent-soft/60"
-                                    : "border-border bg-card hover:bg-muted/50",
+                                    : "border-border/70 bg-card hover:bg-muted/50",
                                 )}
                               >
                                 <span
@@ -372,12 +379,12 @@ function OrganizationRolesContent(): ReactElement {
                   })}
                 </div>
 
-                <div className="flex items-center justify-between border-t border-border pt-4">
+                <div className="flex items-center justify-between border-t border-border/70 pt-4">
                   {selectedRole ? (
                     <Button
                       type="button"
                       variant="outline"
-                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      className="rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
                       disabled={deleteMutation.isPending || saving}
                       onClick={() => void handleDelete()}
                     >
@@ -387,7 +394,7 @@ function OrganizationRolesContent(): ReactElement {
                   ) : (
                     <div />
                   )}
-                  <Button type="submit" disabled={saving}>
+                  <Button type="submit" className="min-w-24 rounded-full" disabled={saving}>
                     {saving && <Loader2 className="size-4 animate-spin" />}
                     {selectedRole ? "保存修改" : "创建角色"}
                   </Button>

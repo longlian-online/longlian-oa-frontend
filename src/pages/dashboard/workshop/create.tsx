@@ -16,6 +16,12 @@ import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  DOC_COMPACT_TITLE_INPUT_CLASS,
+  DOC_FIELD_LABEL_CLASS,
+  DOC_TEXTAREA_CLASS,
+} from "@/lib/formStyles";
+import { cn } from "@/lib/utils";
 
 import type {
   WorkshopTaskTemplateCreateDTO,
@@ -164,24 +170,24 @@ function CreateWorkflowPageContent() {
         </Button>
       </div>
 
-      <div className="grid gap-3 border-b border-border bg-card px-4 py-3 @min-[40rem]:grid-cols-[17.5rem_minmax(0,1fr)] md:px-6 lg:px-8">
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
-          流程名
+      <div className="grid gap-4 border-b border-border bg-card px-4 py-3.5 @min-[40rem]:grid-cols-[17.5rem_minmax(0,1fr)] @min-[40rem]:items-end md:px-6 lg:px-8">
+        <label className="flex flex-col gap-1">
+          <span className={DOC_FIELD_LABEL_CLASS}>流程名</span>
           <Input
             value={formData.name}
             onChange={(event) => setFormData({ ...formData, name: event.target.value })}
             placeholder="请输入流程名"
-            className="h-10 rounded-xl"
+            className={DOC_COMPACT_TITLE_INPUT_CLASS}
           />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
-          简介
+        <label className="flex flex-col gap-1">
+          <span className={DOC_FIELD_LABEL_CLASS}>简介</span>
           <Textarea
             rows={1}
             value={formData.description}
             onChange={(event) => setFormData({ ...formData, description: event.target.value })}
             placeholder="描述流程适用场景"
-            className="h-10 min-h-10 resize-none rounded-xl py-2 leading-5"
+            className={cn(DOC_TEXTAREA_CLASS, "h-10 min-h-10 py-2 leading-5")}
           />
         </label>
       </div>

@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useApiMutation, useApiQuery, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
 import { useConfirm } from "@/hooks/useConfirm";
+import { DOC_INPUT_CLASS } from "@/lib/formStyles";
 import { cn } from "@/lib/utils";
 import type { ProjectItemOrderEntryVO, ProjectItemReorderDTO } from "@/types/projectItem";
 
@@ -292,7 +293,7 @@ export default function ProjectItemOrderDialog({
                   min={1}
                   max={draft.length}
                   step={1}
-                  className="h-8 w-20"
+                  className={cn(DOC_INPUT_CLASS, "h-8 w-16 flex-none text-center tabular-nums")}
                   value={destination}
                   disabled={busy}
                   aria-invalid={Boolean(positionError)}

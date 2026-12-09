@@ -1,5 +1,5 @@
 import { useState, type ComponentProps, type ComponentType } from "react";
-import { CheckCircle2, Edit3, Loader2, Plus, Trash2, XCircle } from "lucide-react";
+import { ArrowUpDown, CheckCircle2, Edit3, Loader2, Plus, Trash2, XCircle } from "lucide-react";
 
 import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
 import { usePageQuery } from "@/hooks/usePageQuery";
@@ -11,6 +11,7 @@ import {
   updateOrganizationProjectType,
 } from "@/api/organizationAdmin";
 import CenteredLoading from "@/components/CenteredLoading";
+import { DocFieldRow, DocTitleField } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
@@ -18,7 +19,9 @@ import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
 import ProjectTypeCustomFormEditor from "@/components/ProjectTypeCustomFormEditor";
 import { $tip } from "@/components/tip";
+import { DOC_COMPACT_TITLE_INPUT_CLASS, DOC_INPUT_CLASS } from "@/lib/formStyles";
 import { readInt32 } from "@/lib/int32";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -391,33 +394,33 @@ function OrganizationProjectTypesContent() {
           <DialogHeader>
             <DialogTitle>{editingType ? "编辑企划类型" : "新增企划类型"}</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-              类型名称
+          <div className="@container flex flex-col gap-3 border-b border-border/70 pb-4">
+            <DocTitleField label="类型名称" required>
               <Input
                 value={name}
                 maxLength={50}
                 autoFocus
+                className={DOC_COMPACT_TITLE_INPUT_CLASS}
                 onChange={(event) => setName(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") void handleSaveType();
                 }}
               />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-              优先级
+            </DocTitleField>
+            <DocFieldRow label="优先级" icon={<ArrowUpDown className="size-3.5" />} compact>
               <Input
                 type="number"
                 step={1}
                 min={-2147483648}
                 max={2147483647}
                 value={priority}
+                className={cn(DOC_INPUT_CLASS, "tabular-nums")}
                 onChange={(event) => setPriority(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") void handleSaveType();
                 }}
               />
-            </label>
+            </DocFieldRow>
           </div>
           <ProjectTypeCustomFormEditor
             value={customFields}
@@ -432,11 +435,17 @@ function OrganizationProjectTypesContent() {
             onChange={setCustomFields}
           />
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => setDialogOpen(false)}
+            >
               取消
             </Button>
             <Button
               type="button"
+              className="rounded-full"
               disabled={mutatingId === (editingType?.id ?? "new")}
               onClick={() => void handleSaveType()}
             >

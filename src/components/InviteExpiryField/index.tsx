@@ -1,4 +1,8 @@
+import { Clock3 } from "lucide-react";
+
 import DateTimeField from "@/components/DateTimeField";
+import { DocFieldRow } from "@/components/DocForm";
+import { DOC_TRIGGER_BUTTON_CLASS } from "@/lib/formStyles";
 
 interface InviteExpiryFieldProps {
   value: string;
@@ -18,16 +22,16 @@ export default function InviteExpiryField({
   onChange,
 }: InviteExpiryFieldProps): React.JSX.Element {
   return (
-    <label className="flex flex-col gap-2 text-sm">
-      <span className="font-medium text-foreground">到期时间</span>
+    <DocFieldRow label="到期时间" icon={<Clock3 className="size-3.5" />} align="start" compact>
       <DateTimeField
         mode="datetime"
         value={value}
         min={currentMinute()}
         disabled={disabled}
+        className={DOC_TRIGGER_BUTTON_CLASS}
         onChange={onChange}
       />
-      <span className="text-muted-foreground">邀请码在该时间后失效。</span>
-    </label>
+      <span className="px-1.5 text-xs text-muted-foreground">邀请码在该时间后失效。</span>
+    </DocFieldRow>
   );
 }

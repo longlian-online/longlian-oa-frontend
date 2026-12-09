@@ -29,6 +29,11 @@ import {
   validateCreateItemNodes,
 } from "@/lib/createItemWorkflow";
 import { formatSlotLabel, slotPosition, type SlotNode } from "@/lib/slotLabel";
+import {
+  DOC_COMPACT_TITLE_INPUT_CLASS,
+  DOC_FIELD_LABEL_CLASS,
+  DOC_SELECT_TRIGGER_CLASS,
+} from "@/lib/formStyles";
 import { cn } from "@/lib/utils";
 import {
   projectDetailQuery,
@@ -522,18 +527,22 @@ function CreateProjectItemForm({
           创建
         </Button>
       </div>
-      <div className="grid gap-3.5 border-b bg-card px-5 py-3.5 @min-[40rem]:grid-cols-[minmax(0,1fr)_17.5rem]">
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
-          项目名
-          <Input value={title} onChange={(event) => setTitle(event.target.value)} />
+      <div className="grid gap-4 border-b bg-card px-5 py-3.5 @min-[40rem]:grid-cols-[minmax(0,1fr)_17.5rem] @min-[40rem]:items-end">
+        <label className="flex flex-col gap-1">
+          <span className={DOC_FIELD_LABEL_CLASS}>项目名</span>
+          <Input
+            value={title}
+            className={DOC_COMPACT_TITLE_INPUT_CLASS}
+            onChange={(event) => setTitle(event.target.value)}
+          />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
-          流程模板
+        <label className="flex flex-col gap-1">
+          <span className={DOC_FIELD_LABEL_CLASS}>流程模板</span>
           <Select
             value={templateId}
             onValueChange={(value: string | null) => void changeTemplate(value || "")}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger className={cn(DOC_SELECT_TRIGGER_CLASS, "w-full")}>
               <SelectValue placeholder="选择流程模板">{selectedTemplate?.name}</SelectValue>
             </SelectTrigger>
             <SelectContent>

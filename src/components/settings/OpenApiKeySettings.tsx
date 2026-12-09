@@ -3,6 +3,7 @@ import { LoaderCircle, Plus, RotateCw } from "lucide-react";
 
 import { ApiError } from "@/api/apiError";
 import { createOpenApiKey, listOpenApiKeys, revokeOpenApiKey } from "@/api/openApiKey";
+import { DocTitleField } from "@/components/DocForm";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,10 +15,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
+import { DOC_COMPACT_TITLE_INPUT_CLASS } from "@/lib/formStyles";
 import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 import type { OpenApiKeyVO } from "@/types/openApiKey";
 
@@ -180,33 +182,46 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
               </DialogDescription>
             </DialogHeader>
             <form
-              className="flex flex-col gap-2"
+              className="flex flex-col gap-3"
               onSubmit={(event) => {
                 event.preventDefault();
                 void handleCreate();
               }}
             >
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="openapi-key-name">名称</Label>
+              <DocTitleField
+                label="名称"
+                htmlFor="openapi-key-name"
+                invalid={nameError !== null}
+                required
+              >
                 <Input
                   id="openapi-key-name"
                   value={name}
+                  className={cn(
+                    DOC_COMPACT_TITLE_INPUT_CLASS,
+                    nameError !== null && "border-destructive",
+                  )}
                   onChange={(event) => {
                     setName(event.target.value);
                     if (nameError !== null) setNameError(null);
                   }}
                 />
-              </div>
+              </DocTitleField>
               {nameError !== null ? (
-                <p id="openapi-key-name-error" className="text-sm text-destructive">
+                <p id="openapi-key-name-error" className="text-xs text-destructive">
                   {nameError}
                 </p>
               ) : null}
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={closeDialog}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={closeDialog}
+                >
                   取消
                 </Button>
-                <Button type="submit" disabled={createMutation.isPending}>
+                <Button type="submit" className="rounded-full" disabled={createMutation.isPending}>
                   {createMutation.isPending ? "创建中..." : "创建"}
                 </Button>
               </DialogFooter>
@@ -226,12 +241,14 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
               <code className="min-w-0 flex-1 rounded-xl border border-border bg-muted/60 p-3 font-mono text-xs break-all text-foreground">
                 {created?.key}
               </code>
-              <Button variant="outline" onClick={() => void handleCopy()}>
+              <Button variant="outline" className="rounded-full" onClick={() => void handleCopy()}>
                 复制
               </Button>
             </div>
             <DialogFooter>
-              <Button onClick={closeDialog}>完成</Button>
+              <Button className="rounded-full" onClick={closeDialog}>
+                完成
+              </Button>
             </DialogFooter>
           </>
         )}

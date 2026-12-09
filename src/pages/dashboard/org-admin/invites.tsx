@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Copy, Loader2, Ticket, TicketX } from "lucide-react";
+import { Copy, Hash, Loader2, Repeat, Ticket, TicketX } from "lucide-react";
 
 import { createJoinInviteCode, revokeJoinInviteCode } from "@/api/organizationAdmin";
 import CenteredLoading from "@/components/CenteredLoading";
+import { DocFieldRow } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import FilterSelectContent from "@/components/FilterSelectContent";
 import InviteExpiryField from "@/components/InviteExpiryField";
@@ -20,7 +21,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Table,
@@ -34,7 +34,9 @@ import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useConfirm } from "@/hooks/useConfirm";
 import { usePageQuery } from "@/hooks/usePageQuery";
 import { useListQueryState } from "@/hooks/useListQueryState";
+import { DOC_INPUT_CLASS, DOC_SELECT_TRIGGER_CLASS } from "@/lib/formStyles";
 import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { defaultInviteExpiry, toInviteExpiredAt } from "@/lib/inviteExpiry";
 import {
   ORGANIZATION_ADMIN_PAGE_SIZE as PAGE_SIZE,
@@ -177,9 +179,13 @@ function OrganizationInvitesContent(): React.JSX.Element {
           <DialogHeader>
             <DialogTitle>生成邀请码</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-4">
-            <div className="grid gap-1.5">
-              <Label htmlFor="invite-usage-mode">使用规则</Label>
+          <div className="@container flex flex-col gap-0.5">
+            <DocFieldRow
+              label="使用规则"
+              htmlFor="invite-usage-mode"
+              icon={<Repeat className="size-3.5" />}
+              compact
+            >
               <Select
                 value={usageMode}
                 disabled={createMutation.isPending}
@@ -188,7 +194,10 @@ function OrganizationInvitesContent(): React.JSX.Element {
                   setUsageMode(value);
                 }}
               >
-                <SelectTrigger id="invite-usage-mode" className="w-full">
+                <SelectTrigger
+                  id="invite-usage-mode"
+                  className={cn(DOC_SELECT_TRIGGER_CLASS, "w-full")}
+                >
                   <SelectValue>{usageMode === "limited" ? "指定次数" : "不限次数"}</SelectValue>
                 </SelectTrigger>
                 <FilterSelectContent>
@@ -196,18 +205,23 @@ function OrganizationInvitesContent(): React.JSX.Element {
                   <SelectItem value="limited">指定次数</SelectItem>
                 </FilterSelectContent>
               </Select>
-            </div>
+            </DocFieldRow>
             {usageMode === "limited" ? (
-              <div className="grid gap-1.5">
-                <Label htmlFor="invite-max-uses">使用次数</Label>
+              <DocFieldRow
+                label="使用次数"
+                htmlFor="invite-max-uses"
+                icon={<Hash className="size-3.5" />}
+                compact
+              >
                 <Input
                   id="invite-max-uses"
                   inputMode="numeric"
                   value={maxUses}
                   disabled={createMutation.isPending}
+                  className={cn(DOC_INPUT_CLASS, "tabular-nums")}
                   onChange={(event) => setMaxUses(event.target.value.replace(/\D/g, ""))}
                 />
-              </div>
+              </DocFieldRow>
             ) : null}
             <InviteExpiryField
               value={expiredAt}
@@ -218,12 +232,17 @@ function OrganizationInvitesContent(): React.JSX.Element {
           <DialogFooter>
             <Button
               variant="outline"
+              className="rounded-full"
               disabled={createMutation.isPending}
               onClick={() => handleCreateOpenChange(false)}
             >
               取消
             </Button>
-            <Button disabled={createMutation.isPending} onClick={() => void handleCreate()}>
+            <Button
+              className="rounded-full"
+              disabled={createMutation.isPending}
+              onClick={() => void handleCreate()}
+            >
               {createMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
               生成邀请码
             </Button>

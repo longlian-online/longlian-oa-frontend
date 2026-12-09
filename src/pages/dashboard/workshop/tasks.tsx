@@ -23,6 +23,7 @@ import {
   updateOrganizationBaseTask,
 } from "@/api/organizationAdmin";
 import BaseTaskFieldsEditor from "@/components/BaseTaskFieldsEditor";
+import { DocTitleField } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
@@ -42,6 +43,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useConfirm } from "@/hooks/useConfirm";
+import {
+  DOC_COMPACT_TITLE_INPUT_CLASS,
+  DOC_INPUT_CLASS,
+  DOC_SECTION_LABEL_CLASS,
+  DOC_TEXTAREA_CLASS,
+  DOC_TRIGGER_BUTTON_CLASS,
+} from "@/lib/formStyles";
 import { cn } from "@/lib/utils";
 import { getWorkflowTaskIcon } from "@/lib/workflowVisuals";
 import { BASE_TASK_PAGE_SIZE as PAGE_SIZE, organizationBaseTasksQuery } from "@/queries/workshop";
@@ -444,38 +452,42 @@ function BaseTaskManagementContent() {
           <DialogHeader>
             <DialogTitle>{editingTask ? "编辑任务" : "创建任务"}</DialogTitle>
           </DialogHeader>
-          <div className="flex flex-col gap-4">
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-              任务名称
-              <Input
-                value={form.name}
-                maxLength={100}
-                placeholder="例如：翻译、审核、嵌字"
-                onChange={(event) => setForm({ ...form, name: event.target.value })}
-              />
-            </label>
-            <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-              任务说明
-              <Textarea
-                value={form.description}
-                maxLength={500}
-                placeholder="说明成员需要完成的工作"
-                onChange={(event) => setForm({ ...form, description: event.target.value })}
-              />
-            </label>
-            <div className="flex flex-col gap-2">
-              <span className="text-sm font-medium text-foreground">节点图标</span>
-              <div className="flex gap-2">
+          <div className="@container flex flex-col gap-4">
+            <div className="space-y-4 border-b border-border/70 pb-4">
+              <DocTitleField label="任务名称" required>
+                <Input
+                  value={form.name}
+                  maxLength={100}
+                  placeholder="例如：翻译、审核、嵌字"
+                  className={DOC_COMPACT_TITLE_INPUT_CLASS}
+                  onChange={(event) => setForm({ ...form, name: event.target.value })}
+                />
+              </DocTitleField>
+              <label className="flex flex-col gap-2">
+                <span className={DOC_SECTION_LABEL_CLASS}>任务说明</span>
+                <Textarea
+                  value={form.description}
+                  maxLength={500}
+                  placeholder="说明成员需要完成的工作"
+                  className={cn(DOC_TEXTAREA_CLASS, "min-h-20")}
+                  onChange={(event) => setForm({ ...form, description: event.target.value })}
+                />
+              </label>
+            </div>
+            <div className="flex flex-col gap-2 border-b border-border/70 pb-4">
+              <span className={DOC_SECTION_LABEL_CLASS}>节点图标</span>
+              <div className="flex items-center gap-2">
                 <Input
                   value={form.icon || ""}
                   placeholder="输入或粘贴图标名，例如 Languages"
+                  className={DOC_INPUT_CLASS}
                   onChange={(event) => setForm({ ...form, icon: event.target.value || undefined })}
                 />
                 <a
                   href="https://lucide.dev/icons"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-3 text-sm text-muted-foreground transition-colors hover:border-primary/45 hover:text-foreground"
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-border/80 px-3 text-xs text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
                 >
                   图标库
                   <ExternalLink className="size-3.5" />
@@ -486,7 +498,7 @@ function BaseTaskManagementContent() {
                   type="button"
                   aria-expanded={iconPickerOpen}
                   aria-haspopup="listbox"
-                  className="flex h-10 w-full items-center gap-2 rounded-lg border bg-background px-3 text-sm transition-colors hover:border-primary/45"
+                  className={cn(DOC_TRIGGER_BUTTON_CLASS, "flex cursor-pointer items-center gap-2")}
                   onClick={() => void handleIconPickerToggle()}
                 >
                   <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
@@ -507,14 +519,14 @@ function BaseTaskManagementContent() {
                   />
                 </button>
                 {iconPickerOpen && (
-                  <div className="motion-panel-enter absolute inset-x-0 z-50 mt-2 origin-top rounded-lg border border-border bg-popover p-3 shadow-[0_8px_24px_rgb(0_0_0/0.08)] dark:shadow-none">
+                  <div className="motion-panel-enter absolute inset-x-0 z-50 mt-2 origin-top rounded-xl border border-border bg-popover p-3 shadow-[0_8px_24px_rgb(0_0_0/0.08)] dark:shadow-none">
                     <div className="relative">
                       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
                         autoFocus
                         value={iconKeyword}
                         placeholder="搜索图标名，例如 Languages"
-                        className="h-9 pl-9"
+                        className="h-9 rounded-full pl-9"
                         onChange={(event) => setIconKeyword(event.target.value)}
                       />
                     </div>

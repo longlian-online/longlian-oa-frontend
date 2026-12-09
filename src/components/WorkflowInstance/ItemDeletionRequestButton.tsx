@@ -17,7 +17,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { useApiMutation } from "@/hooks/queries/useApiQuery";
 import { useDeleteProjectItem } from "@/hooks/queries/usePlanningDeletion";
 import { useConfirm } from "@/hooks/useConfirm";
+import { DOC_TEXTAREA_CLASS } from "@/lib/formStyles";
 import { getProjectItemsReturnTo } from "@/lib/listReturnTo";
+import { cn } from "@/lib/utils";
 
 interface ItemDeletionRequestButtonProps {
   projectId: string;
@@ -112,7 +114,7 @@ export default function ItemDeletionRequestButton({
               value={reason}
               maxLength={500}
               aria-label={`删除${itemTitle}的原因`}
-              className="min-h-24 resize-none"
+              className={cn(DOC_TEXTAREA_CLASS, "min-h-24")}
               onChange={(event) => setReason(event.target.value)}
             />
             <span className="text-right text-xs tabular-nums text-muted-foreground">

@@ -3,6 +3,7 @@ import { ChevronDown, Plus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DOC_ADD_BUTTON_CLASS, DOC_DASHED_INPUT_CLASS, DOC_INPUT_CLASS } from "@/lib/formStyles";
 import { missingRequiredFieldNames } from "@/lib/projectMetadata";
 import { cn } from "@/lib/utils";
 
@@ -60,7 +61,7 @@ export default function ProjectCustomFieldsEditor({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 rounded-xl px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+          className={DOC_ADD_BUTTON_CLASS}
           disabled={disabled}
           onClick={() => onChange([...fields, { id: crypto.randomUUID(), name: "", value: "" }])}
         >
@@ -169,7 +170,7 @@ function FieldRow({
               aria-autocomplete="list"
               aria-expanded={presetMenuOpen}
               aria-controls={`${inputId}-presets`}
-              className="h-9 min-w-0 flex-1 rounded-none border-0 border-b border-dashed border-border/70 bg-transparent pr-7 pl-1.5 text-sm font-medium text-muted-foreground shadow-none transition-colors placeholder:font-normal placeholder:text-muted-foreground/60 group-hover:border-foreground/25 focus-visible:border-solid focus-visible:border-foreground/45 focus-visible:bg-transparent focus-visible:text-foreground focus-visible:ring-0 group-focus-within:text-foreground dark:bg-transparent dark:focus-visible:bg-transparent"
+              className={cn(DOC_DASHED_INPUT_CLASS, "pr-7")}
               onFocus={() => {
                 if (!disabled && presets.length > 0) setPresetMenuOpen(true);
               }}
@@ -235,7 +236,7 @@ function FieldRow({
           aria-required={locked}
           placeholder={locked ? "必填" : undefined}
           className={cn(
-            "h-9 min-w-0 flex-1 rounded-none border-0 border-b border-border/60 bg-transparent px-1.5 text-sm shadow-none transition-colors group-hover:border-foreground/20 focus-visible:border-foreground/45 focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent dark:focus-visible:bg-transparent",
+            DOC_INPUT_CLASS,
             invalid && "border-destructive placeholder:text-destructive/70",
           )}
           onChange={(event) => onChange({ ...field, value: event.target.value })}

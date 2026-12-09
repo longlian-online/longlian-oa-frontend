@@ -4,8 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { getTaskDraft, getTaskHandoverNotes } from "@/api/workflowInstance";
 import { Loader2 } from "lucide-react";
 
+import { DocFieldRow } from "@/components/DocForm";
 import FileUpload from "@/components/FileUpload";
 import { $tip } from "@/components/tip";
+import {
+  DOC_INPUT_CLASS,
+  DOC_SECTION_LABEL_CLASS,
+  DOC_SELECT_TRIGGER_CLASS,
+  DOC_TEXTAREA_CLASS,
+} from "@/lib/formStyles";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -212,7 +220,7 @@ export default function TaskSubmitPanel({
           <PreviousStageHandoverNotes notes={previousNotes} />
 
           {/* fieldset 默认 min-inline-size: min-content，超长文件名会把弹窗撑出边界 */}
-          <fieldset disabled={submitting || restoring} className="min-w-0 space-y-4">
+          <fieldset disabled={submitting || restoring} className="@container min-w-0 space-y-3">
             {restoring && (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" />
@@ -228,25 +236,37 @@ export default function TaskSubmitPanel({
               submitFields.map((field) => {
                 const value = values[field.key];
                 const textValue = typeof value === "string" ? value : "";
-                return (
-                  <div
-                    key={field.key}
-                    className="flex min-w-0 flex-col gap-1.5 text-sm text-foreground"
-                  >
-                    <label htmlFor={`task-field-${field.key}`} className="font-medium">
-                      {field.label}
-                      {field.required && <span className="ml-1 text-destructive">*</span>}
-                    </label>
-                    {field.type === "textarea" ? (
+                if (field.type === "textarea") {
+                  return (
+                    <div key={field.key} className="flex min-w-0 flex-col gap-1.5">
+                      <label
+                        htmlFor={`task-field-${field.key}`}
+                        className={DOC_SECTION_LABEL_CLASS}
+                      >
+                        {field.label}
+                        {field.required && <span className="ml-0.5 text-destructive">*</span>}
+                      </label>
                       <Textarea
                         id={`task-field-${field.key}`}
                         value={textValue}
-                        className="min-h-24 resize-none"
+                        className={cn(DOC_TEXTAREA_CLASS, "min-h-24")}
                         onChange={(event) =>
                           setValues((current) => ({ ...current, [field.key]: event.target.value }))
                         }
                       />
-                    ) : field.type === "file" ? (
+                    </div>
+                  );
+                }
+                if (field.type === "file") {
+                  return (
+                    <div key={field.key} className="flex min-w-0 flex-col gap-1.5">
+                      <label
+                        htmlFor={`task-field-${field.key}`}
+                        className={DOC_SECTION_LABEL_CLASS}
+                      >
+                        {field.label}
+                        {field.required && <span className="ml-0.5 text-destructive">*</span>}
+                      </label>
                       <FileUpload
                         bizType="task_submit"
                         bizId={taskInstanceId}
@@ -269,7 +289,18 @@ export default function TaskSubmitPanel({
                           }));
                         }}
                       />
-                    ) : field.type === "select" ? (
+                    </div>
+                  );
+                }
+                return (
+                  <DocFieldRow
+                    key={field.key}
+                    label={field.label}
+                    htmlFor={`task-field-${field.key}`}
+                    required={field.required}
+                    compact
+                  >
+                    {field.type === "select" ? (
                       <Select
                         disabled={submitting}
                         value={textValue}
@@ -277,7 +308,10 @@ export default function TaskSubmitPanel({
                           setValues((current) => ({ ...current, [field.key]: nextValue ?? "" }))
                         }
                       >
-                        <SelectTrigger id={`task-field-${field.key}`} className="w-full">
+                        <SelectTrigger
+                          id={`task-field-${field.key}`}
+                          className={cn(DOC_SELECT_TRIGGER_CLASS, "w-full")}
+                        >
                           <SelectValue placeholder={`选择${field.label}`} />
                         </SelectTrigger>
                         <SelectContent>
@@ -294,21 +328,22 @@ export default function TaskSubmitPanel({
                         type={field.type === "number" ? "number" : "text"}
                         step={field.type === "number" ? "any" : undefined}
                         value={textValue}
+                        className={DOC_INPUT_CLASS}
                         onChange={(event) =>
                           setValues((current) => ({ ...current, [field.key]: event.target.value }))
                         }
                       />
                     )}
-                  </div>
+                  </DocFieldRow>
                 );
               })
             )}
             {showHandoverNoteInput && (
-              <div className="flex min-w-0 flex-col gap-1.5 border-t border-border/80 pt-4 text-sm text-foreground">
+              <div className="flex min-w-0 flex-col gap-1.5 border-t border-border/70 pt-4 text-sm text-foreground">
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="task-handover-note"
-                    className="flex items-center gap-1.5 font-medium"
+                    className={cn(DOC_SECTION_LABEL_CLASS, "flex items-center gap-1.5")}
                   >
                     <span>交接备注</span>
                     <span className="rounded-full bg-secondary px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
@@ -323,7 +358,7 @@ export default function TaskSubmitPanel({
                   id="task-handover-note"
                   maxLength={HANDOVER_NOTE_MAX_LENGTH}
                   value={handoverNote}
-                  className="min-h-20 resize-none"
+                  className={cn(DOC_TEXTAREA_CLASS, "min-h-20")}
                   onChange={(event) => setHandoverNote(event.target.value)}
                 />
               </div>

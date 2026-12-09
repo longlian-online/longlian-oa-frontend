@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { CalendarClock, Loader2, Play } from "lucide-react";
+import { CalendarClock, Clock3, Loader2, Play } from "lucide-react";
 
 import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
 import { triggerScheduledTask } from "@/api/admin";
 import { scheduledTasksQuery } from "@/queries/admin";
 import AdminLayout from "@/components/AdminLayout";
 import DateTimeField from "@/components/DateTimeField";
+import { DocFieldRow } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
+import { DOC_TRIGGER_BUTTON_CLASS } from "@/lib/formStyles";
 import { $tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -150,21 +151,38 @@ export default function ScheduledTasksPage() {
             <DialogTitle>手动触发任务</DialogTitle>
             <DialogDescription>{selectedTask?.taskName}</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-2">
-            <Label htmlFor="scheduled-task-time">执行时间</Label>
-            <DateTimeField
-              id="scheduled-task-time"
-              mode="datetime"
-              ariaLabel="执行时间"
-              value={executeTime}
-              onChange={setExecuteTime}
-            />
+          <div className="@container">
+            <DocFieldRow
+              label="执行时间"
+              htmlFor="scheduled-task-time"
+              icon={<Clock3 className="size-3.5" />}
+              compact
+            >
+              <DateTimeField
+                id="scheduled-task-time"
+                mode="datetime"
+                ariaLabel="执行时间"
+                value={executeTime}
+                className={DOC_TRIGGER_BUTTON_CLASS}
+                onChange={setExecuteTime}
+              />
+            </DocFieldRow>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setSelectedTask(null)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => setSelectedTask(null)}
+            >
               取消
             </Button>
-            <Button type="button" disabled={triggering} onClick={() => void handleTrigger()}>
+            <Button
+              type="button"
+              className="rounded-full"
+              disabled={triggering}
+              onClick={() => void handleTrigger()}
+            >
               {triggering && <Loader2 className="size-4 animate-spin" />}确认触发
             </Button>
           </DialogFooter>

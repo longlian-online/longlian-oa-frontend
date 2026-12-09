@@ -13,8 +13,10 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { loginByPassword, loginByCode, sendVerificationCode } from "@/api/auth";
 import { $tip } from "@/components/tip";
+import { DOC_FIELD_LABEL_CLASS, DOC_INPUT_CLASS } from "@/lib/formStyles";
 import { saveSession } from "@/lib/session";
 import { loginResumePath } from "@/lib/externalEntry";
+import { cn } from "@/lib/utils";
 
 const passwordSchema = z.object({
   username: z.string().min(1, "请输入用户名"),
@@ -149,15 +151,15 @@ export default function LoginPage() {
               className={activeTab === "password" ? tabPanelClassName : undefined}
             >
               <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="username" className="text-xs font-medium text-foreground/80">
+                <div className="space-y-1">
+                  <Label htmlFor="username" className={DOC_FIELD_LABEL_CLASS}>
                     用户名
                   </Label>
                   <Input
                     id="username"
                     autoComplete="username"
                     placeholder="请输入用户名"
-                    className="h-10"
+                    className={cn(DOC_INPUT_CLASS, "h-10 w-full px-0.5")}
                     {...passwordForm.register("username")}
                   />
                   {passwordForm.formState.errors.username && (
@@ -167,9 +169,9 @@ export default function LoginPage() {
                   )}
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="password" className="text-xs font-medium text-foreground/80">
+                    <Label htmlFor="password" className={DOC_FIELD_LABEL_CLASS}>
                       密码
                     </Label>
                     <button
@@ -186,14 +188,14 @@ export default function LoginPage() {
                       type={showPassword ? "text" : "password"}
                       autoComplete="current-password"
                       placeholder="请输入密码"
-                      className="h-10 pr-10"
+                      className={cn(DOC_INPUT_CLASS, "h-10 w-full pr-10 pl-0.5")}
                       {...passwordForm.register("password")}
                     />
                     <button
                       type="button"
                       aria-label={showPassword ? "隐藏密码" : "显示密码"}
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="absolute right-1.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {showPassword ? (
                         <EyeOff aria-hidden="true" className="size-4" />
@@ -224,8 +226,8 @@ export default function LoginPage() {
               className={activeTab === "code" ? tabPanelClassName : undefined}
             >
               <form onSubmit={codeForm.handleSubmit(onCodeSubmit)} className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="email" className="text-xs font-medium text-foreground/80">
+                <div className="space-y-1">
+                  <Label htmlFor="email" className={DOC_FIELD_LABEL_CLASS}>
                     邮箱
                   </Label>
                   <Input
@@ -233,7 +235,7 @@ export default function LoginPage() {
                     type="email"
                     autoComplete="email"
                     placeholder="请输入邮箱"
-                    className="h-10"
+                    className={cn(DOC_INPUT_CLASS, "h-10 w-full px-0.5")}
                     {...codeForm.register("email")}
                   />
                   {codeForm.formState.errors.email && (
@@ -243,17 +245,20 @@ export default function LoginPage() {
                   )}
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="code" className="text-xs font-medium text-foreground/80">
+                <div className="space-y-1">
+                  <Label htmlFor="code" className={DOC_FIELD_LABEL_CLASS}>
                     验证码
                   </Label>
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2">
                     <Input
                       id="code"
                       autoComplete="one-time-code"
                       placeholder="请输入 6 位大写字母或数字验证码"
                       maxLength={6}
-                      className="h-10 font-medium uppercase tabular-nums tracking-[0.18em] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal"
+                      className={cn(
+                        DOC_INPUT_CLASS,
+                        "h-10 px-0.5 font-medium uppercase tabular-nums tracking-[0.18em] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal",
+                      )}
                       {...codeForm.register("code")}
                       onChange={(event) => {
                         event.target.value = event.target.value.toUpperCase();
@@ -263,7 +268,7 @@ export default function LoginPage() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-10 min-w-16 shrink-0 rounded-full tabular-nums"
+                      className="h-9 min-w-16 shrink-0 rounded-full tabular-nums"
                       onClick={handleSendCode}
                       disabled={countdown > 0 || sendCode.isPending}
                     >

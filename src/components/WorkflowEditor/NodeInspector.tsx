@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { DOC_FIELD_LABEL_CLASS, DOC_INPUT_CLASS } from "@/lib/formStyles";
 import { getWorkflowTaskDescription } from "@/lib/workflowVisuals";
 import type { BaseTaskVO } from "@/types/workflowTemplate";
 import type { WorkflowEditorNode } from "./utils";
@@ -67,11 +68,12 @@ export default function NodeInspector({
       </div>
 
       <div className="flex flex-col gap-5 p-4">
-        <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-          节点名称
+        <label className="flex flex-col gap-1">
+          <span className={DOC_FIELD_LABEL_CLASS}>节点名称</span>
           <Input
             value={node.customName}
             placeholder={baseTask?.name || "请输入节点名称"}
+            className={DOC_INPUT_CLASS}
             onChange={(event) => onRename(node.localId, event.target.value)}
           />
         </label>

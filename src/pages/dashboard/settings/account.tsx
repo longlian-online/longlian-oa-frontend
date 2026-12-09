@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from "react";
 import { z } from "zod";
 import { useNavigate } from "react-router";
-import { UserRound } from "lucide-react";
+import { KeyRound, Lock, Mail, ShieldCheck, UserRound } from "lucide-react";
 
 import { sendVerificationCode } from "@/api/auth";
 import { bindEmail, changePassword, updateMyInfo } from "@/api/user";
+import { DocFieldRow } from "@/components/DocForm";
 import { $tip } from "@/components/tip";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { DOC_INPUT_CLASS, DOC_SUB_PANEL_CLASS } from "@/lib/formStyles";
+import { cn } from "@/lib/utils";
 import { useApiMutation } from "@/hooks/queries/useApiQuery";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useUploadFile } from "@/hooks/useUploadFile";
@@ -209,7 +211,7 @@ export default function AccountSettingsPage(): ReactElement {
     <div className="flex flex-col gap-5">
       <h1 className="text-xl font-semibold tracking-tight text-foreground">账号与安全</h1>
 
-      <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+      <section className="@container flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
         <div className="flex items-start gap-4">
           <input
             ref={avatarInputRef}
@@ -234,6 +236,7 @@ export default function AccountSettingsPage(): ReactElement {
                   autoComplete="nickname"
                   aria-invalid={Boolean(nicknameError)}
                   aria-describedby={nicknameError ? "nickname-error" : undefined}
+                  className={cn(DOC_INPUT_CLASS, nicknameError && "border-destructive")}
                   onChange={(event) => {
                     const next = event.target.value;
                     setNicknameDraft(next);
@@ -248,6 +251,7 @@ export default function AccountSettingsPage(): ReactElement {
                 <div className="flex gap-2">
                   <Button
                     size="sm"
+                    className="rounded-full"
                     onClick={() => void handleChangeNickname()}
                     disabled={updateProfile.isPending || isUploadingAvatar}
                   >
@@ -256,6 +260,7 @@ export default function AccountSettingsPage(): ReactElement {
                   <Button
                     size="sm"
                     variant="ghost"
+                    className="rounded-full"
                     onClick={handleCancelNickname}
                     disabled={updateProfile.isPending}
                   >
@@ -268,7 +273,12 @@ export default function AccountSettingsPage(): ReactElement {
                 <span className="truncate text-base font-medium text-foreground">
                   {user.nickname?.trim() || "未设置昵称"}
                 </span>
-                <Button size="sm" variant="outline" onClick={handleStartNickname}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={handleStartNickname}
+                >
                   修改昵称
                 </Button>
               </div>
@@ -291,7 +301,7 @@ export default function AccountSettingsPage(): ReactElement {
               type="button"
               size="sm"
               variant="outline"
-              className="mt-1 w-fit"
+              className="mt-1 w-fit rounded-full"
               disabled={isUploadingAvatar || updateProfile.isPending}
               onClick={() => avatarInputRef.current?.click()}
             >
@@ -300,60 +310,81 @@ export default function AccountSettingsPage(): ReactElement {
           </div>
         </div>
         {!emailBound && bindingEmail ? (
-          <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-muted/35 p-4">
-            <div className="space-y-2">
-              <Label htmlFor="bind-email">邮箱</Label>
-              <Input
-                id="bind-email"
-                type="email"
-                value={bindEmailAddress}
-                autoComplete="email"
-                onChange={(event) => {
-                  setBindEmailAddress(event.target.value);
-                  setBindErrors((current) => ({ ...current, email: undefined }));
-                }}
-              />
-              {bindErrors.email ? (
-                <p className="text-xs text-destructive">{bindErrors.email}</p>
-              ) : null}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="bind-code">验证码</Label>
-              <div className="flex gap-2">
+          <div className={cn("@container flex flex-col gap-3", DOC_SUB_PANEL_CLASS)}>
+            <div className="flex flex-col gap-0.5">
+              <DocFieldRow
+                label="邮箱"
+                htmlFor="bind-email"
+                icon={<Mail className="size-3.5" />}
+                invalid={Boolean(bindErrors.email)}
+                compact
+              >
                 <Input
-                  id="bind-code"
-                  value={bindCode}
-                  maxLength={6}
-                  autoComplete="one-time-code"
-                  placeholder="请输入 6 位大写字母或数字验证码"
+                  id="bind-email"
+                  type="email"
+                  value={bindEmailAddress}
+                  autoComplete="email"
+                  className={cn(DOC_INPUT_CLASS, bindErrors.email && "border-destructive")}
                   onChange={(event) => {
-                    setBindCode(event.target.value.toUpperCase());
-                    setBindErrors((current) => ({ ...current, code: undefined }));
+                    setBindEmailAddress(event.target.value);
+                    setBindErrors((current) => ({ ...current, email: undefined }));
                   }}
                 />
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-w-12.5 tabular-nums"
-                  onClick={() => void handleSendBindCode()}
-                  disabled={!bindEmailReady || bindCountdown > 0 || sendBindCode.isPending}
-                >
-                  {bindCountdown > 0 ? `${bindCountdown}s` : "发送"}
-                </Button>
-              </div>
-              {bindErrors.code ? (
-                <p className="text-xs text-destructive">{bindErrors.code}</p>
-              ) : null}
+                {bindErrors.email ? (
+                  <p className="text-xs text-destructive">{bindErrors.email}</p>
+                ) : null}
+              </DocFieldRow>
+              <DocFieldRow
+                label="验证码"
+                htmlFor="bind-code"
+                icon={<ShieldCheck className="size-3.5" />}
+                invalid={Boolean(bindErrors.code)}
+                compact
+              >
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="bind-code"
+                    value={bindCode}
+                    maxLength={6}
+                    autoComplete="one-time-code"
+                    placeholder="请输入 6 位大写字母或数字验证码"
+                    className={cn(DOC_INPUT_CLASS, bindErrors.code && "border-destructive")}
+                    onChange={(event) => {
+                      setBindCode(event.target.value.toUpperCase());
+                      setBindErrors((current) => ({ ...current, code: undefined }));
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-w-14 shrink-0 rounded-full tabular-nums"
+                    onClick={() => void handleSendBindCode()}
+                    disabled={!bindEmailReady || bindCountdown > 0 || sendBindCode.isPending}
+                  >
+                    {bindCountdown > 0 ? `${bindCountdown}s` : "发送"}
+                  </Button>
+                </div>
+                {bindErrors.code ? (
+                  <p className="text-xs text-destructive">{bindErrors.code}</p>
+                ) : null}
+              </DocFieldRow>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 pt-1">
               <Button
                 size="sm"
+                className="rounded-full"
                 onClick={() => void handleBindEmail()}
                 disabled={bindEmailMutation.isPending}
               >
                 {bindEmailMutation.isPending ? "绑定中..." : "绑定邮箱"}
               </Button>
-              <Button size="sm" variant="ghost" onClick={handleCancelBindEmail}>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="rounded-full"
+                onClick={handleCancelBindEmail}
+              >
                 取消
               </Button>
             </div>
@@ -361,49 +392,70 @@ export default function AccountSettingsPage(): ReactElement {
         ) : null}
       </section>
 
-      <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+      <section className="@container flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-medium text-foreground">修改密码</h2>
           {editingPassword ? null : (
-            <Button size="sm" variant="outline" onClick={() => setEditingPassword(true)}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => setEditingPassword(true)}
+            >
               修改
             </Button>
           )}
         </div>
         {editingPassword ? (
-          <div className="flex flex-col gap-4">
-            <p className="text-sm text-muted-foreground">
+          <div className="flex flex-col gap-3">
+            <p className="text-xs text-muted-foreground">
               {NEW_PASSWORD_HINT}。修改成功后，全部设备需要重新登录。
             </p>
-            <div className="space-y-2">
-              <Label htmlFor="old-password">原密码</Label>
-              <Input
-                id="old-password"
-                type="password"
-                value={oldPassword}
-                autoComplete="current-password"
-                onChange={(event) => setOldPassword(event.target.value)}
-              />
+            <div className="flex flex-col gap-0.5">
+              <DocFieldRow
+                label="原密码"
+                htmlFor="old-password"
+                icon={<Lock className="size-3.5" />}
+                compact
+              >
+                <Input
+                  id="old-password"
+                  type="password"
+                  value={oldPassword}
+                  autoComplete="current-password"
+                  className={DOC_INPUT_CLASS}
+                  onChange={(event) => setOldPassword(event.target.value)}
+                />
+              </DocFieldRow>
+              <DocFieldRow
+                label="新密码"
+                htmlFor="new-password"
+                icon={<KeyRound className="size-3.5" />}
+                compact
+              >
+                <Input
+                  id="new-password"
+                  type="password"
+                  value={newPassword}
+                  autoComplete="new-password"
+                  className={DOC_INPUT_CLASS}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                />
+              </DocFieldRow>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="new-password">新密码</Label>
-              <Input
-                id="new-password"
-                type="password"
-                value={newPassword}
-                autoComplete="new-password"
-                onChange={(event) => setNewPassword(event.target.value)}
-              />
-            </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 pt-1">
               <Button
+                size="sm"
+                className="rounded-full"
                 onClick={() => void handleChangePassword()}
                 disabled={passwordMutation.isPending}
               >
                 {passwordMutation.isPending ? "修改中..." : "保存"}
               </Button>
               <Button
+                size="sm"
                 variant="ghost"
+                className="rounded-full"
                 onClick={handleCancelPassword}
                 disabled={passwordMutation.isPending}
               >

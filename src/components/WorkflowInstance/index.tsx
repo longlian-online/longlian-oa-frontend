@@ -28,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useConfirm } from "@/hooks/useConfirm";
 import { getUserId } from "@/lib/session";
 import { formatSlotLabel, formatTaskTitle, slotPosition } from "@/lib/slotLabel";
+import { DOC_TEXTAREA_CLASS } from "@/lib/formStyles";
 import { cn } from "@/lib/utils";
 import { itemFlowQuery, itemInstancesQuery } from "@/queries/planning";
 import { buildParticipantRoster } from "./participantRoster";
@@ -933,7 +934,7 @@ function ItemWorkflowInstance({
               value={rejectComment}
               aria-label="打回意见"
               maxLength={500}
-              className="min-h-28 resize-none"
+              className={cn(DOC_TEXTAREA_CLASS, "min-h-28")}
               onChange={(event) => setRejectComment(event.target.value)}
             />
             <span className="text-right text-xs tabular-nums text-muted-foreground">

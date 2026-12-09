@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import DateTimeField from "@/components/DateTimeField";
+import { DOC_FIELD_LABEL_CLASS, DOC_TRIGGER_BUTTON_CLASS } from "@/lib/formStyles";
 import type { TaskFormField } from "@/types/task";
 import type { TaskProxySubmitDTO } from "@/types/workflowInstance";
 
@@ -74,12 +75,15 @@ export default function ProxySubmitDialog({
               onChange={setAssigneeId}
             />
             <div className="flex flex-col gap-2 text-sm text-foreground">
-              <label htmlFor="proxy-submit-time">提交时间</label>
+              <label htmlFor="proxy-submit-time" className={DOC_FIELD_LABEL_CLASS}>
+                提交时间
+              </label>
               <DateTimeField
                 id="proxy-submit-time"
                 mode="datetime"
                 max={toDateTimeLocalValue(new Date())}
                 value={submittedAt}
+                className={DOC_TRIGGER_BUTTON_CLASS}
                 onChange={setSubmittedAt}
               />
               {submittedAt && !timestamp && (

@@ -14,6 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { DOC_INPUT_CLASS, DOC_SUB_PANEL_CLASS } from "@/lib/formStyles";
+import { cn } from "@/lib/utils";
 import {
   PROJECT_METADATA_TAG_COLORS,
   normalizeProjectMetadataTagColor,
@@ -274,7 +276,7 @@ export default function ProjectMetadataEditor({
         </ol>
       )}
       {showInput && (
-        <div className="flex flex-col gap-3 rounded-xl bg-muted/25 p-3.5 dark:bg-muted/20">
+        <div className={cn("flex flex-col gap-3", DOC_SUB_PANEL_CLASS)}>
           <div className="grid min-w-0 gap-3 @min-[28rem]:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-1">
               <label
@@ -294,7 +296,7 @@ export default function ProjectMetadataEditor({
                   aria-expanded={presetMenuOpen}
                   aria-controls={`${inputId}-presets`}
                   aria-describedby={missingKey ? `${inputId}-error` : undefined}
-                  className="h-9 rounded-none border-0 border-b border-border/60 bg-transparent pr-8 pl-1.5 shadow-none transition-colors hover:border-foreground/20 focus-visible:border-foreground/45 focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent dark:focus-visible:bg-transparent"
+                  className={cn(DOC_INPUT_CLASS, "pr-8")}
                   onChange={(event) => {
                     onDraftChange({ ...draft, key: event.target.value });
                     if (!disabled) setPresetMenuOpen(true);
@@ -362,7 +364,7 @@ export default function ProjectMetadataEditor({
                 placeholder="值（选填）"
                 value={draft.value}
                 disabled={disabled}
-                className="h-9 rounded-none border-0 border-b border-border/60 bg-transparent px-1.5 shadow-none transition-colors hover:border-foreground/20 focus-visible:border-foreground/45 focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent dark:focus-visible:bg-transparent"
+                className={DOC_INPUT_CLASS}
                 onChange={(event) => onDraftChange({ ...draft, value: event.target.value })}
               />
             </div>

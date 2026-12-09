@@ -26,6 +26,15 @@ import {
 import { getStatusLabel } from "@/lib/projectStatus";
 import { planningListReturnTo } from "@/lib/pageQuery";
 import { cn } from "@/lib/utils";
+import {
+  DOC_FORM_CARD_CLASS,
+  DOC_FORM_HEADER_CLASS,
+  DOC_INPUT_CLASS,
+  DOC_SECTION_LABEL_CLASS,
+  DOC_SELECT_TRIGGER_CLASS,
+  DOC_TEXTAREA_CLASS,
+  DOC_TITLE_INPUT_CLASS,
+} from "@/lib/formStyles";
 import { getCurrentOrgId } from "@/lib/session";
 import {
   centerCropSquare,
@@ -47,9 +56,6 @@ import type {
 import type { EditableProjectCustomField } from "@/components/ProjectCustomFieldsEditor";
 import type { EditableProjectMetadataTag } from "@/components/ProjectMetadataEditor";
 import type { ProjectMetadataTag } from "@/lib/projectMetadata";
-
-const titleInputClassName =
-  "h-auto w-full rounded-none border-0 border-b border-border/60 bg-transparent px-0 pb-2.5 text-2xl font-semibold tracking-tight shadow-none transition-colors hover:border-foreground/25 focus-visible:border-foreground/50 focus-visible:bg-transparent focus-visible:ring-0 md:text-2xl dark:bg-transparent dark:focus-visible:bg-transparent";
 
 interface CreateProjectProps {
   project?: ProjectDetailInfoVO;
@@ -331,7 +337,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card px-5 py-3.5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none">
+      <div className={DOC_FORM_HEADER_CLASS}>
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           {isEditing ? "编辑企划" : "发布新企划"}
         </h1>
@@ -437,7 +443,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
           </section>
         </aside>
 
-        <main className="@container min-w-0 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] sm:p-6 dark:shadow-none">
+        <main className={DOC_FORM_CARD_CLASS}>
           <section className="border-b border-border/70 pb-5">
             <div className="mb-4 space-y-1">
               <label
@@ -456,7 +462,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
                   setFormData({ ...formData, title: e.target.value })
                 }
                 className={cn(
-                  titleInputClassName,
+                  DOC_TITLE_INPUT_CLASS,
                   showInvalid && titleMissing && "border-destructive",
                 )}
               />
@@ -474,7 +480,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     setFormData({ ...formData, alias: e.target.value })
                   }
-                  className="h-9 min-w-0 flex-1 rounded-none border-0 border-b border-border/60 bg-transparent px-1.5 text-sm shadow-none transition-colors group-hover:border-foreground/20 focus-visible:border-foreground/45 focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent dark:focus-visible:bg-transparent"
+                  className={DOC_INPUT_CLASS}
                 />
               </div>
 
@@ -507,7 +513,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
                 >
                   <SelectTrigger
                     className={cn(
-                      "h-9 min-w-0 flex-1 justify-between rounded-none border-0 border-b border-border/60 bg-transparent px-1.5 text-sm font-medium shadow-none transition-colors hover:bg-transparent group-hover:border-foreground/20 focus-visible:border-foreground/45 focus-visible:ring-0 dark:bg-transparent dark:hover:bg-transparent",
+                      DOC_SELECT_TRIGGER_CLASS,
                       showInvalid && typeMissing && "border-destructive",
                     )}
                     disabled={loadingProjectTypes}
@@ -543,7 +549,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
                       setFormData({ ...formData, status: (value ?? "") as ProjectStatus | "" })
                     }
                   >
-                    <SelectTrigger className="h-9 min-w-0 flex-1 justify-between rounded-none border-0 border-b border-border/60 bg-transparent px-1.5 text-sm font-medium shadow-none transition-colors hover:bg-transparent group-hover:border-foreground/20 focus-visible:border-foreground/45 focus-visible:ring-0 dark:bg-transparent dark:hover:bg-transparent">
+                    <SelectTrigger className={DOC_SELECT_TRIGGER_CLASS}>
                       <span className={cn("truncate", !formData.status && "text-muted-foreground")}>
                         {formData.status || "选择状态"}
                       </span>
@@ -592,14 +598,14 @@ export default function CreateProject({ project }: CreateProjectProps) {
 
           <section className="pt-5">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">简介</label>
+              <label className={DOC_SECTION_LABEL_CLASS}>简介</label>
               <Textarea
                 aria-label="简介"
                 value={formData.description}
                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                   setFormData({ ...formData, description: e.target.value })
                 }
-                className="min-h-[124px] resize-none rounded-xl border-transparent bg-muted/25 px-3.5 py-3 shadow-none transition-colors hover:bg-muted/40 focus-visible:border-foreground/25 focus-visible:bg-background focus-visible:ring-0 dark:bg-muted/20 dark:hover:bg-muted/30 dark:focus-visible:bg-background/60"
+                className={cn(DOC_TEXTAREA_CLASS, "min-h-[124px]")}
               />
             </div>
           </section>
