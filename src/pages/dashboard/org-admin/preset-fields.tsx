@@ -1,5 +1,5 @@
 import { useState, type ComponentProps, type ComponentType } from "react";
-import { Edit3, Loader2, Plus, Trash2 } from "lucide-react";
+import { Edit3, Loader2, Plus, Trash2, Type } from "lucide-react";
 
 import {
   createOrganizationPresetField,
@@ -7,6 +7,7 @@ import {
   updateOrganizationPresetField,
 } from "@/api/organizationAdmin";
 import CenteredLoading from "@/components/CenteredLoading";
+import { DocFieldRow } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
@@ -34,6 +35,7 @@ import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useConfirm } from "@/hooks/useConfirm";
 import { usePageQuery } from "@/hooks/usePageQuery";
 import { useListQueryState, useListSearchDraft } from "@/hooks/useListQueryState";
+import { DOC_INPUT_CLASS } from "@/lib/formStyles";
 import { formatDate } from "@/lib/format";
 import {
   ORGANIZATION_ADMIN_PAGE_SIZE as PAGE_SIZE,
@@ -265,24 +267,39 @@ function OrganizationPresetFieldsContent() {
           <DialogHeader>
             <DialogTitle>{editingField ? "编辑字段" : "新增字段"}</DialogTitle>
           </DialogHeader>
-          <label className="flex flex-col gap-2 text-sm font-medium text-foreground">
-            字段名
-            <Input
-              value={name}
-              maxLength={50}
-              autoFocus
-              onChange={(event) => setName(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") void handleSave();
-              }}
-            />
-          </label>
+          <div className="@container">
+            <DocFieldRow
+              label="字段名"
+              htmlFor="preset-field-name"
+              icon={<Type className="size-3.5" />}
+              required
+              compact
+            >
+              <Input
+                id="preset-field-name"
+                value={name}
+                maxLength={50}
+                autoFocus
+                className={DOC_INPUT_CLASS}
+                onChange={(event) => setName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") void handleSave();
+                }}
+              />
+            </DocFieldRow>
+          </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => setDialogOpen(false)}
+            >
               取消
             </Button>
             <Button
               type="button"
+              className="rounded-full"
               disabled={mutatingId === (editingField?.id ?? "new")}
               onClick={() => void handleSave()}
             >

@@ -1,7 +1,9 @@
 import { useState, type ReactElement } from "react";
+import { Link2 } from "lucide-react";
 
 import { ApiError } from "@/api/apiError";
 import { createOrgWebhook, updateOrgWebhook } from "@/api/orgWebhook";
+import { DocFieldRow, DocTitleField } from "@/components/DocForm";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,8 +14,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useApiMutation } from "@/hooks/queries/useApiQuery";
+import {
+  DOC_COMPACT_TITLE_INPUT_CLASS,
+  DOC_INPUT_CLASS,
+  DOC_SECTION_LABEL_CLASS,
+  DOC_SUB_PANEL_CLASS,
+} from "@/lib/formStyles";
+import { cn } from "@/lib/utils";
 import { ORG_WEBHOOKS_QUERY_KEY } from "@/queries/orgWebhook";
 import {
   WEBHOOK_EVENT_GROUPS,
@@ -171,38 +179,45 @@ export default function WebhookFormDialog({
           <DialogTitle>{isEditing ? "编辑 Webhook 端点" : "新建 Webhook 端点"}</DialogTitle>
         </DialogHeader>
         <form
-          className="flex flex-col gap-4"
+          className="@container flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             void handleSubmit();
           }}
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="webhook-name">名称</Label>
+          <DocTitleField label="名称" htmlFor="webhook-name" required>
             <Input
               id="webhook-name"
               maxLength={50}
               value={name}
+              className={DOC_COMPACT_TITLE_INPUT_CLASS}
               onChange={(event) => {
                 setName(event.target.value);
                 if (formError !== null) setFormError(null);
               }}
             />
-          </div>
+          </DocTitleField>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="webhook-url">投递地址</Label>
+          <DocFieldRow
+            label="投递地址"
+            htmlFor="webhook-url"
+            icon={<Link2 className="size-3.5" />}
+            align="start"
+            required
+            compact
+          >
             <Input
               id="webhook-url"
               maxLength={500}
               placeholder={allowHttp ? "https:// 或 http://" : "https://"}
               value={url}
+              className={cn(DOC_INPUT_CLASS, "font-mono")}
               onChange={(event) => {
                 setUrl(event.target.value);
                 if (formError !== null) setFormError(null);
               }}
             />
-            <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+            <label className="mt-1 flex cursor-pointer items-center gap-2 px-1.5 text-xs text-muted-foreground">
               <input
                 type="checkbox"
                 checked={allowHttp}
@@ -214,11 +229,11 @@ export default function WebhookFormDialog({
               />
               <span>允许 HTTP 协议（含非 443 端口）</span>
             </label>
-          </div>
+          </DocFieldRow>
 
-          <div className="flex flex-col gap-2">
-            <Label>订阅事件</Label>
-            <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/20 p-3.5">
+          <div className="flex flex-col gap-2 border-t border-border/70 pt-4">
+            <span className={DOC_SECTION_LABEL_CLASS}>订阅事件</span>
+            <div className={cn("flex flex-col gap-3", DOC_SUB_PANEL_CLASS)}>
               <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
                 <input
                   type="checkbox"
@@ -232,10 +247,10 @@ export default function WebhookFormDialog({
               {WEBHOOK_EVENT_GROUPS.map((group) => (
                 <div
                   key={group.group}
-                  className="flex flex-col gap-1.5 border-t border-border pt-2"
+                  className="flex flex-col gap-1.5 border-t border-border/60 pt-2"
                 >
                   <span className="text-xs font-medium text-muted-foreground">{group.group}</span>
-                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-1.5 @min-[22rem]:grid-cols-2">
                     {group.options.map((option) => (
                       <label
                         key={option.value}
@@ -260,10 +275,16 @@ export default function WebhookFormDialog({
           {formError !== null ? <p className="text-sm text-destructive">{formError}</p> : null}
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-full"
+              onClick={onClose}
+              disabled={busy}
+            >
               取消
             </Button>
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" className="rounded-full" disabled={busy}>
               {busy ? (isEditing ? "保存中..." : "创建中...") : isEditing ? "保存" : "创建"}
             </Button>
           </DialogFooter>

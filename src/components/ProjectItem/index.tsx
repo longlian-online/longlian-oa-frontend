@@ -23,6 +23,7 @@ import { useConfirm } from "@/hooks/useConfirm";
 import { usePageQuery } from "@/hooks/usePageQuery";
 import { useListQueryState } from "@/hooks/useListQueryState";
 import { projectItemsDefaults, projectItemsChoices } from "@/lib/projectItemsListQuery";
+import { DOC_TEXTAREA_CLASS } from "@/lib/formStyles";
 import { cn } from "@/lib/utils";
 import { PROJECT_ITEMS_PAGE_SIZE as PAGE_SIZE, projectItemsQuery } from "@/queries/planning";
 import ProjectItemNodeList from "./ProjectItemNodeList";
@@ -460,6 +461,7 @@ export default function ProjectItemSection({
               value={reason}
               maxLength={500}
               aria-label="删除原因"
+              className={cn(DOC_TEXTAREA_CLASS, "min-h-24")}
               onChange={(event) => setReason(event.target.value)}
             />
             <DialogFooter>

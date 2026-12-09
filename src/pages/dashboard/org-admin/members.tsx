@@ -746,12 +746,18 @@ function OrganizationMembersContent() {
             <Button
               type="button"
               variant="outline"
+              className="rounded-full"
               onClick={() => setRoleMember(null)}
               disabled={savingRole}
             >
               取消
             </Button>
-            <Button type="button" onClick={() => void handleRoleChange()} disabled={savingRole}>
+            <Button
+              type="button"
+              className="rounded-full"
+              onClick={() => void handleRoleChange()}
+              disabled={savingRole}
+            >
               {savingRole && <Loader2 className="size-4 animate-spin" />}
               保存
             </Button>

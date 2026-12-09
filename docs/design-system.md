@@ -66,6 +66,11 @@
 - **作品封面处理**：封面容器添加 `after:ring-1 after:ring-inset after:ring-foreground/8` 内描边以柔化深色模式下的白底插图；缺图兜底使用 `bg-gradient-to-br from-muted via-muted/80 to-secondary`。
 - **卡片表面质感**：`rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] hover:border-foreground/15 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none`。
 - **工作流卡片节点图**：节点组整体居中、紧凑排布（固定节点宽度 + 柔和短连线，并行数量收拢为节点右下角标），避免节点被拉散。
+- **文档流表单规范**：全站所有录入/编辑表单（整页表单、设置页、弹窗表单、认证表单）统一对齐「创建企划」文档流风格，优先复用 [src/lib/formStyles.ts](../src/lib/formStyles.ts) 样式常量与 [DocForm](../src/components/DocForm/index.tsx)（`DocTitleField` / `DocFieldRow`），避免回归传统四边框后台表单：
+  - **主标题输入**：仅用于具备「主体名称 + 多属性/正文」结构的表单（顶部轻标签 `text-xs font-medium text-muted-foreground` + 透明底单底线大字号输入，整页用 `DOC_TITLE_INPUT_CLASS`，多字段弹窗/工具栏用 `DOC_COMPACT_TITLE_INPUT_CLASS`）；单字段小弹窗使用标准 `DocFieldRow compact`（`text-sm`），避免输入框字号大于弹窗标题。
+  - **属性行（`DocFieldRow`）**：置于 `@container` 内，左列轻图标与字段名、右列透明底单底线输入/下拉/触发按钮（`DOC_INPUT_CLASS` / `DOC_SELECT_TRIGGER_CLASS` / `DOC_TRIGGER_BUTTON_CLASS`），整行悬停与聚焦呈现 `hover:bg-muted/40 focus-within:bg-muted/50` 柔和底色；弹窗窄容器传入 `compact`。
+  - **多行文本、柔底输入与次级控件**：多行输入使用无硬边框柔底填色（`DOC_TEXTAREA_CLASS`）；认证页等密集凭证表单使用同源的无硬边框柔底圆角输入（`DOC_SOFT_INPUT_CLASS`）；内嵌分组/新建面板使用 `DOC_SUB_PANEL_CLASS`；动态可编辑字段名使用虚线底线（`DOC_DASHED_INPUT_CLASS`）；布尔必填开关统一使用 `Switch`，轻量行内颜色下拉使用 `DOC_PILL_SELECT_TRIGGER_CLASS`。
+  - **边界**：列表页顶部搜索与筛选栏继续遵循「轻盈筛选栏」，不混用文档流表单底线样式。
 
 ---
 

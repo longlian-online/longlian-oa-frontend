@@ -10,6 +10,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { Switch } from "@/components/ui/switch";
+import {
+  DOC_DASHED_INPUT_CLASS,
+  DOC_INPUT_CLASS,
+  DOC_SELECT_TRIGGER_CLASS,
+  DOC_SUB_PANEL_CLASS,
+} from "@/lib/formStyles";
+import { cn } from "@/lib/utils";
 import type { TaskFormField } from "@/types/task";
 
 export const FIELD_TYPE_LABELS: Record<TaskFormField["type"], string> = {
@@ -37,21 +45,25 @@ export default function BaseTaskFieldsEditor({
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-medium text-foreground">提交字段（可选）</span>
-        <Button type="button" variant="outline" size="sm" onClick={onAdd}>
+        <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={onAdd}>
           <Plus data-icon="inline-start" aria-hidden="true" />
           新增字段
         </Button>
       </div>
       {fields.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-5 text-sm text-muted-foreground">
+        <div className="rounded-xl border border-dashed border-border/70 bg-muted/15 px-4 py-4 text-sm text-muted-foreground">
           没有额外提交内容，成员可直接完成任务。
         </div>
       ) : (
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2">
           {fields.map((field, index) => (
             <div
               key={field.key}
-              className="@container rounded-xl border border-border bg-muted/20 p-3 transition-colors motion-reduce:transition-none"
+              className={cn(
+                "@container group transition-colors motion-reduce:transition-none",
+                DOC_SUB_PANEL_CLASS,
+                "p-2.5 hover:bg-muted/40 focus-within:bg-muted/50",
+              )}
             >
               <div className="grid grid-cols-1 gap-2.5 @min-[30rem]:grid-cols-[minmax(0,1fr)_9.5rem_auto_auto] @min-[30rem]:items-center">
                 <Input
@@ -59,6 +71,7 @@ export default function BaseTaskFieldsEditor({
                   maxLength={100}
                   aria-label={`字段 ${index + 1} 名称`}
                   placeholder={`字段 ${index + 1}，例如译文链接`}
+                  className={DOC_DASHED_INPUT_CLASS}
                   onChange={(event) => onChange(field.key, { label: event.target.value })}
                 />
                 <Select
@@ -74,7 +87,10 @@ export default function BaseTaskFieldsEditor({
                       onChange(field.key, { type: value });
                   }}
                 >
-                  <SelectTrigger aria-label={`字段 ${index + 1} 类型`} className="w-full bg-card">
+                  <SelectTrigger
+                    aria-label={`字段 ${index + 1} 类型`}
+                    className={cn(DOC_SELECT_TRIGGER_CLASS, "w-full")}
+                  >
                     <SelectValue>{FIELD_TYPE_LABELS[field.type]}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
@@ -85,14 +101,14 @@ export default function BaseTaskFieldsEditor({
                     ))}
                   </SelectContent>
                 </Select>
-                <label className="flex h-8 cursor-pointer items-center gap-1.5 px-1 text-sm whitespace-nowrap text-muted-foreground select-none">
-                  <input
-                    type="checkbox"
-                    checked={field.required}
-                    className="size-4 accent-primary"
-                    onChange={(event) => onChange(field.key, { required: event.target.checked })}
-                  />
+                <label className="flex h-8 cursor-pointer items-center gap-1.5 px-1 text-xs whitespace-nowrap text-muted-foreground select-none">
                   必填
+                  <Switch
+                    size="sm"
+                    checked={field.required}
+                    aria-label={`字段 ${index + 1} 是否必填`}
+                    onCheckedChange={(required) => onChange(field.key, { required })}
+                  />
                 </label>
                 <Button
                   type="button"
@@ -100,7 +116,7 @@ export default function BaseTaskFieldsEditor({
                   size="icon-sm"
                   aria-label={`删除字段 ${index + 1}`}
                   title="删除字段"
-                  className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  className="rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => onRemove(field.key)}
                 >
                   <Trash2 aria-hidden="true" />
@@ -111,7 +127,7 @@ export default function BaseTaskFieldsEditor({
                   value={field.options.join("、")}
                   aria-label={`字段 ${index + 1} 选项`}
                   placeholder="填写选项，以顿号分隔，例如：通过、需修改"
-                  className="mt-2.5 bg-card"
+                  className={cn(DOC_INPUT_CLASS, "mt-2 w-full")}
                   onChange={(event) =>
                     onChange(field.key, {
                       options: event.target.value.split(/[、,，]/).map((option) => option.trim()),

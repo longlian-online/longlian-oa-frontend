@@ -12,7 +12,9 @@ import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DOC_FIELD_LABEL_CLASS, DOC_SOFT_INPUT_CLASS } from "@/lib/formStyles";
 import { saveAdminSession } from "@/lib/session";
+import { cn } from "@/lib/utils";
 
 const adminLoginSchema = z.object({
   username: z.string().min(1, "请输入管理员账号").max(32, "账号最多32个字符"),
@@ -65,15 +67,15 @@ export default function AdminLoginPage() {
 
         <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="admin-username" className="text-xs font-medium text-foreground/80">
+            <div className="space-y-1">
+              <Label htmlFor="admin-username" className={DOC_FIELD_LABEL_CLASS}>
                 管理员账号
               </Label>
               <Input
                 id="admin-username"
                 autoComplete="username"
                 placeholder="请输入管理员账号"
-                className="h-10"
+                className={DOC_SOFT_INPUT_CLASS}
                 {...form.register("username")}
               />
               {form.formState.errors.username && (
@@ -81,8 +83,8 @@ export default function AdminLoginPage() {
               )}
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="admin-password" className="text-xs font-medium text-foreground/80">
+            <div className="space-y-1">
+              <Label htmlFor="admin-password" className={DOC_FIELD_LABEL_CLASS}>
                 密码
               </Label>
               <div className="relative">
@@ -91,14 +93,14 @@ export default function AdminLoginPage() {
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   placeholder="请输入密码"
-                  className="h-10 pr-10"
+                  className={cn(DOC_SOFT_INPUT_CLASS, "pr-10")}
                   {...form.register("password")}
                 />
                 <button
                   type="button"
                   aria-label={showPassword ? "隐藏密码" : "显示密码"}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="absolute right-1.5 top-1/2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {showPassword ? (
                     <EyeOff aria-hidden="true" className="size-4" />

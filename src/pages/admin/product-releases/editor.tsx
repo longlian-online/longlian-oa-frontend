@@ -1,9 +1,18 @@
 import { Link, useLocation } from "react-router";
-import { getListReturnTo } from "@/lib/listReturnTo";
+import { Monitor, Server, Tag } from "lucide-react";
 
+import { DocFieldRow, DocTitleField } from "@/components/DocForm";
+import { getListReturnTo } from "@/lib/listReturnTo";
+import {
+  DOC_FORM_CARD_CLASS,
+  DOC_INPUT_CLASS,
+  DOC_SECTION_LABEL_CLASS,
+  DOC_TEXTAREA_CLASS,
+  DOC_TITLE_INPUT_CLASS,
+} from "@/lib/formStyles";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { ReactElement } from "react";
@@ -58,79 +67,110 @@ export default function ProductReleaseEditor({
 
   return (
     <form
-      className="flex max-w-3xl flex-col gap-5 rounded-2xl border border-border bg-card p-6 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
+      className={cn(DOC_FORM_CARD_CLASS, "flex max-w-3xl flex-col")}
       onSubmit={(event) => {
         event.preventDefault();
         onSave();
       }}
     >
-      <div className="grid gap-4 sm:grid-cols-3">
-        <VersionField
-          label="产品版本"
-          value={values.version}
-          disabled={locked || pending}
-          onChange={(version) => patch({ version })}
-        />
-        <VersionField
-          label="前端版本"
-          value={values.frontendVersion}
-          disabled={locked || pending}
-          onChange={(frontendVersion) => patch({ frontendVersion })}
-        />
-        <VersionField
-          label="后端版本"
-          value={values.backendVersion}
-          disabled={locked || pending}
-          onChange={(backendVersion) => patch({ backendVersion })}
-        />
-      </div>
-      <Field label="标题">
-        <Input
-          value={values.title}
-          disabled={readOnly || pending}
-          maxLength={40}
-          onChange={(event) => patch({ title: event.target.value })}
-        />
-      </Field>
-      <Field label="摘要">
-        <Textarea
-          value={values.summary}
-          disabled={readOnly || pending}
-          maxLength={120}
-          onChange={(event) => patch({ summary: event.target.value })}
-        />
-      </Field>
-      <Field label="更新说明">
-        <Textarea
-          value={values.content}
-          disabled={readOnly || pending}
-          maxLength={4000}
-          rows={12}
-          onChange={(event) => patch({ content: event.target.value })}
-        />
-      </Field>
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border/70 pt-4">
+      <section className="border-b border-border/70 pb-5">
+        <DocTitleField label="标题" htmlFor="release-title" className="mb-4">
+          <Input
+            id="release-title"
+            value={values.title}
+            disabled={readOnly || pending}
+            maxLength={40}
+            className={DOC_TITLE_INPUT_CLASS}
+            onChange={(event) => patch({ title: event.target.value })}
+          />
+        </DocTitleField>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <VersionField
+            id="release-version"
+            label="产品版本"
+            icon={<Tag className="size-3.5" />}
+            value={values.version}
+            disabled={locked || pending}
+            onChange={(version) => patch({ version })}
+          />
+          <VersionField
+            id="release-frontend-version"
+            label="前端版本"
+            icon={<Monitor className="size-3.5" />}
+            value={values.frontendVersion}
+            disabled={locked || pending}
+            onChange={(frontendVersion) => patch({ frontendVersion })}
+          />
+          <VersionField
+            id="release-backend-version"
+            label="后端版本"
+            icon={<Server className="size-3.5" />}
+            value={values.backendVersion}
+            disabled={locked || pending}
+            onChange={(backendVersion) => patch({ backendVersion })}
+          />
+        </div>
+      </section>
+
+      <section className="space-y-4 border-b border-border/70 py-5">
+        <div className="space-y-2">
+          <label htmlFor="release-summary" className={DOC_SECTION_LABEL_CLASS}>
+            摘要
+          </label>
+          <Textarea
+            id="release-summary"
+            value={values.summary}
+            disabled={readOnly || pending}
+            maxLength={120}
+            className={cn(DOC_TEXTAREA_CLASS, "min-h-20")}
+            onChange={(event) => patch({ summary: event.target.value })}
+          />
+        </div>
+        <div className="space-y-2">
+          <label htmlFor="release-content" className={DOC_SECTION_LABEL_CLASS}>
+            更新说明
+          </label>
+          <Textarea
+            id="release-content"
+            value={values.content}
+            disabled={readOnly || pending}
+            maxLength={4000}
+            rows={12}
+            className={cn(DOC_TEXTAREA_CLASS, "min-h-56 resize-y")}
+            onChange={(event) => patch({ content: event.target.value })}
+          />
+        </div>
+      </section>
+
+      {error ? <p className="pt-4 text-sm text-destructive">{error}</p> : null}
+      <div className="flex flex-wrap justify-end gap-2 pt-4">
         <Button
           type="button"
           variant="ghost"
+          className="rounded-full"
           nativeButton={false}
           render={<Link to={returnTo!} state={location.state} />}
         >
           返回
         </Button>
         {mode === "published" ? (
-          <Button type="button" variant="outline" disabled={pending} onClick={onWithdraw}>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-full"
+            disabled={pending}
+            onClick={onWithdraw}
+          >
             撤回
           </Button>
         ) : null}
         {mode !== "withdrawn" ? (
-          <Button type="submit" variant="outline" disabled={pending}>
+          <Button type="submit" variant="outline" className="rounded-full" disabled={pending}>
             {mode === "published" ? "保存" : "保存草稿"}
           </Button>
         ) : null}
         {mode === "create" || mode === "draft" ? (
-          <Button type="button" disabled={pending} onClick={onPublish}>
+          <Button type="button" className="rounded-full" disabled={pending} onClick={onPublish}>
             发布
           </Button>
         ) : null}
@@ -140,28 +180,29 @@ export default function ProductReleaseEditor({
 }
 
 function VersionField({
+  id,
   label,
+  icon,
   value,
   disabled,
   onChange,
 }: {
+  id: string;
   label: string;
+  icon: ReactElement;
   value: string;
   disabled: boolean;
   onChange: (value: string) => void;
 }): ReactElement {
   return (
-    <Field label={label}>
-      <Input value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} />
-    </Field>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactElement }): ReactElement {
-  return (
-    <div className="flex flex-col gap-2">
-      <Label>{label}</Label>
-      {children}
-    </div>
+    <DocFieldRow label={label} htmlFor={id} icon={icon}>
+      <Input
+        id={id}
+        value={value}
+        disabled={disabled}
+        className={cn(DOC_INPUT_CLASS, "tabular-nums")}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </DocFieldRow>
   );
 }

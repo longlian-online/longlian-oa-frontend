@@ -31,7 +31,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { DOC_TEXTAREA_CLASS } from "@/lib/formStyles";
 import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 import {
   ORGANIZATION_ADMIN_PAGE_SIZE as PAGE_SIZE,
@@ -235,17 +237,23 @@ function OrganizationApplicationsContent() {
           <Textarea
             value={reviewRemark}
             aria-label="审核备注"
-            className="min-h-24"
+            className={cn(DOC_TEXTAREA_CLASS, "min-h-24")}
             maxLength={200}
             onChange={(event) => setReviewRemark(event.target.value)}
           />
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setReviewing(null)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => setReviewing(null)}
+            >
               取消
             </Button>
             <Button
               type="button"
               variant={reviewAction === "REJECTED" ? "destructive" : "default"}
+              className="rounded-full"
               disabled={reviewLoading}
               onClick={() => void handleReview()}
             >

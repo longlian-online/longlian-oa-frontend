@@ -38,6 +38,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
+import { DOC_TEXTAREA_CLASS } from "@/lib/formStyles";
+import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -581,6 +583,7 @@ export default function ProjectDetail() {
             value={reason}
             maxLength={500}
             aria-label="删除原因"
+            className={cn(DOC_TEXTAREA_CLASS, "min-h-24")}
             onChange={(event) => setReason(event.target.value)}
           />
           <DialogFooter>

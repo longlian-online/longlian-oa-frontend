@@ -1,19 +1,20 @@
 import { useState } from "react";
-import { Loader2, Plus, Trash2, UserRound } from "lucide-react";
+import { Loader2, Lock, Plus, Trash2, UserRound } from "lucide-react";
 
 import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
 import { useConfirm } from "@/hooks/useConfirm";
 import { usePageQuery } from "@/hooks/usePageQuery";
 import { createAdmin, deleteAdmin } from "@/api/admin";
 import AdminLayout from "@/components/AdminLayout";
+import { DocFieldRow } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
 import { $tip } from "@/components/tip";
+import { DOC_INPUT_CLASS } from "@/lib/formStyles";
 import { formatDate } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -191,36 +192,58 @@ export default function AdminsPage() {
           <DialogHeader>
             <DialogTitle>新增管理员</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="admin-account">账号</Label>
+          <div className="@container flex flex-col gap-0.5">
+            <DocFieldRow
+              label="账号"
+              htmlFor="admin-account"
+              icon={<UserRound className="size-3.5" />}
+              required
+              compact
+            >
               <Input
                 id="admin-account"
                 value={form.username}
+                className={DOC_INPUT_CLASS}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, username: event.target.value }))
                 }
                 maxLength={32}
               />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="admin-password">密码</Label>
+            </DocFieldRow>
+            <DocFieldRow
+              label="密码"
+              htmlFor="admin-password"
+              icon={<Lock className="size-3.5" />}
+              required
+              compact
+            >
               <Input
                 id="admin-password"
                 type="password"
                 value={form.password}
+                className={DOC_INPUT_CLASS}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, password: event.target.value }))
                 }
                 maxLength={64}
               />
-            </div>
+            </DocFieldRow>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-full"
+              onClick={() => setDialogOpen(false)}
+            >
               取消
             </Button>
-            <Button type="button" disabled={saving} onClick={() => void handleCreate()}>
+            <Button
+              type="button"
+              className="rounded-full"
+              disabled={saving}
+              onClick={() => void handleCreate()}
+            >
               {saving && <Loader2 className="size-4 animate-spin" />}创建管理员
             </Button>
           </DialogFooter>
