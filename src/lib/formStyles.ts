@@ -10,14 +10,10 @@ export const DOC_FORM_HEADER_CLASS =
   "flex flex-col gap-3 rounded-2xl border border-border bg-card px-5 py-3.5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none";
 
 export const DOC_TITLE_INPUT_CLASS =
-  "h-auto w-full rounded-none border-0 border-b border-border/60 bg-transparent px-0 pb-2.5 text-2xl font-semibold tracking-tight shadow-none transition-colors hover:border-foreground/25 focus-visible:border-foreground/50 focus-visible:bg-transparent focus-visible:ring-0 md:text-2xl dark:bg-transparent dark:focus-visible:bg-transparent";
+  "h-auto w-full rounded-none border-0 border-b border-border bg-transparent px-0 pb-2.5 text-2xl font-semibold tracking-tight shadow-none transition-colors placeholder:font-medium placeholder:text-muted-foreground/55 hover:border-foreground/30 focus-visible:border-foreground/60 focus-visible:bg-transparent focus-visible:ring-0 md:text-2xl dark:bg-transparent dark:focus-visible:bg-transparent";
 
 export const DOC_COMPACT_TITLE_INPUT_CLASS =
-  "h-auto w-full rounded-none border-0 border-b border-border/60 bg-transparent px-0 pb-2 text-lg font-semibold tracking-tight shadow-none transition-colors hover:border-foreground/25 focus-visible:border-foreground/50 focus-visible:bg-transparent focus-visible:ring-0 md:text-lg dark:bg-transparent dark:focus-visible:bg-transparent";
-
-/** 画布顶栏等宽幅工具条主标题输入：柔底圆角与明确描边，避免在宽幅白底中弱化。 */
-export const DOC_SOFT_TITLE_INPUT_CLASS =
-  "h-11 w-full rounded-xl border border-border/80 bg-muted/35 px-3.5 text-lg font-semibold tracking-tight shadow-none transition-colors placeholder:font-normal placeholder:text-muted-foreground/70 hover:border-foreground/25 hover:bg-muted/50 focus-visible:border-foreground/45 focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-ring/20 md:text-lg dark:bg-muted/25 dark:hover:bg-muted/35 dark:focus-visible:bg-background/80";
+  "h-auto w-full rounded-none border-0 border-b border-border bg-transparent px-0 pb-2 text-lg font-semibold tracking-tight shadow-none transition-colors placeholder:font-medium placeholder:text-muted-foreground/55 hover:border-foreground/30 focus-visible:border-foreground/60 focus-visible:bg-transparent focus-visible:ring-0 md:text-lg dark:bg-transparent dark:focus-visible:bg-transparent";
 
 export const DOC_INPUT_CLASS =
   "h-9 min-w-0 flex-1 rounded-none border-0 border-b border-border/60 bg-transparent px-1.5 text-sm shadow-none transition-colors hover:border-foreground/20 group-hover:border-foreground/20 focus-visible:border-foreground/45 focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent dark:focus-visible:bg-transparent";

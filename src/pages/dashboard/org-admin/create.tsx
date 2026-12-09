@@ -21,8 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  DOC_COMPACT_TITLE_INPUT_CLASS,
   DOC_FIELD_LABEL_CLASS,
-  DOC_SOFT_TITLE_INPUT_CLASS,
   DOC_TEXTAREA_CLASS,
 } from "@/lib/formStyles";
 import { cn } from "@/lib/utils";
@@ -206,7 +206,7 @@ function OrganizationAdminCreateWorkflowContent() {
             value={formData.name}
             onChange={(event) => setFormData({ ...formData, name: event.target.value })}
             placeholder="请输入流程名"
-            className={cn(DOC_SOFT_TITLE_INPUT_CLASS, "h-10")}
+            className={DOC_COMPACT_TITLE_INPUT_CLASS}
           />
         </DocTitleField>
         <label className="flex flex-col gap-1">
