@@ -67,9 +67,9 @@ function TagColorSelect({ color, label, onChange, disabled }: TagColorSelectProp
       onValueChange={(value: string | null) => onChange(normalizeProjectMetadataTagColor(value))}
       disabled={disabled}
     >
-      <SelectTrigger size="sm" className="w-26 shrink-0" aria-label={label}>
-        <SelectValue>
-          <span className="inline-flex items-center gap-1.5">
+      <SelectTrigger size="sm" className="w-auto min-w-32 shrink-0 gap-2 px-3" aria-label={label}>
+        <SelectValue className="line-clamp-none shrink-0 overflow-visible whitespace-nowrap">
+          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
             <span
               aria-hidden="true"
               className={`size-2 shrink-0 rounded-full ${color ? TAG_DOT_CLASSES[color] : "bg-muted-foreground/50"}`}
@@ -274,10 +274,13 @@ export default function ProjectMetadataEditor({
         </ol>
       )}
       {showInput && (
-        <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-muted/20 p-3.5">
-          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <label htmlFor={`${inputId}-key`} className="text-xs font-medium">
+        <div className="flex flex-col gap-3 rounded-xl bg-muted/25 p-3.5 dark:bg-muted/20">
+          <div className="grid min-w-0 gap-3 @min-[28rem]:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-1">
+              <label
+                htmlFor={`${inputId}-key`}
+                className="text-xs font-medium text-muted-foreground"
+              >
                 标签名
               </label>
               <div ref={presetFieldRef} className="relative">
@@ -291,7 +294,7 @@ export default function ProjectMetadataEditor({
                   aria-expanded={presetMenuOpen}
                   aria-controls={`${inputId}-presets`}
                   aria-describedby={missingKey ? `${inputId}-error` : undefined}
-                  className="pr-8"
+                  className="h-9 rounded-none border-0 border-b border-border/60 bg-transparent pr-8 pl-1.5 shadow-none transition-colors hover:border-foreground/20 focus-visible:border-foreground/45 focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent dark:focus-visible:bg-transparent"
                   onChange={(event) => {
                     onDraftChange({ ...draft, key: event.target.value });
                     if (!disabled) setPresetMenuOpen(true);
@@ -347,8 +350,11 @@ export default function ProjectMetadataEditor({
                 )}
               </div>
             </div>
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <label htmlFor={`${inputId}-value`} className="text-xs font-medium">
+            <div className="flex min-w-0 flex-col gap-1">
+              <label
+                htmlFor={`${inputId}-value`}
+                className="text-xs font-medium text-muted-foreground"
+              >
                 值（选填）
               </label>
               <Input
@@ -356,6 +362,7 @@ export default function ProjectMetadataEditor({
                 placeholder="值（选填）"
                 value={draft.value}
                 disabled={disabled}
+                className="h-9 rounded-none border-0 border-b border-border/60 bg-transparent px-1.5 shadow-none transition-colors hover:border-foreground/20 focus-visible:border-foreground/45 focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent dark:focus-visible:bg-transparent"
                 onChange={(event) => onDraftChange({ ...draft, value: event.target.value })}
               />
             </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { Check, Info, Loader2 } from "lucide-react";
+import { Check, CircleDot, LayoutGrid, Loader2, Type } from "lucide-react";
 
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useUploadFile } from "@/hooks/useUploadFile";
@@ -48,8 +48,8 @@ import type { EditableProjectCustomField } from "@/components/ProjectCustomField
 import type { EditableProjectMetadataTag } from "@/components/ProjectMetadataEditor";
 import type { ProjectMetadataTag } from "@/lib/projectMetadata";
 
-const fieldClassName =
-  "rounded-lg border-border/80 bg-muted/20 shadow-none transition-colors hover:border-foreground/20 focus-visible:border-foreground/30 focus-visible:bg-background focus-visible:ring-1 focus-visible:ring-foreground/10";
+const titleInputClassName =
+  "h-auto w-full rounded-none border-0 border-b border-border/60 bg-transparent px-0 pb-2.5 text-2xl font-semibold tracking-tight shadow-none transition-colors hover:border-foreground/25 focus-visible:border-foreground/50 focus-visible:bg-transparent focus-visible:ring-0 md:text-2xl dark:bg-transparent dark:focus-visible:bg-transparent";
 
 interface CreateProjectProps {
   project?: ProjectDetailInfoVO;
@@ -439,42 +439,65 @@ export default function CreateProject({ project }: CreateProjectProps) {
 
         <main className="@container min-w-0 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] sm:p-6 dark:shadow-none">
           <section className="border-b border-border/70 pb-5">
-            <div className="mb-4 flex items-center gap-2">
-              <Info className="h-4 w-4 text-muted-foreground" />
-              <h2 className="text-base font-medium text-foreground">基础信息</h2>
+            <div className="mb-4 space-y-1">
+              <label
+                className={cn(
+                  "block text-xs font-medium transition-colors",
+                  showInvalid && titleMissing ? "text-destructive" : "text-muted-foreground",
+                )}
+              >
+                企划名<span className="ml-0.5 text-destructive">*</span>
+              </label>
+              <Input
+                aria-label="企划名"
+                value={formData.title}
+                aria-invalid={showInvalid && titleMissing}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  setFormData({ ...formData, title: e.target.value })
+                }
+                className={cn(
+                  titleInputClassName,
+                  showInvalid && titleMissing && "border-destructive",
+                )}
+              />
             </div>
 
-            <div className="grid gap-3.5 @min-[30rem]:grid-cols-2">
-              <div className="space-y-2 @min-[30rem]:col-span-2">
-                <label className="text-sm font-medium text-foreground">
-                  企划名<span className="text-destructive"> *</span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <div className="group flex min-w-0 flex-col rounded-xl px-2.5 py-1.5 transition-colors hover:bg-muted/40 focus-within:bg-muted/50 @min-[28rem]:flex-row @min-[28rem]:items-center @min-[28rem]:gap-3">
+                <label className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground transition-colors group-focus-within:text-foreground @min-[28rem]:w-32">
+                  <Type className="size-3.5 shrink-0 text-muted-foreground/80" />
+                  <span>别名</span>
                 </label>
-                <Input
-                  aria-label="企划名"
-                  value={formData.title}
-                  aria-invalid={showInvalid && titleMissing}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setFormData({ ...formData, title: e.target.value })
-                  }
-                  className={fieldClassName}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">别名</label>
                 <Input
                   aria-label="别名"
                   value={formData.alias}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     setFormData({ ...formData, alias: e.target.value })
                   }
-                  className={fieldClassName}
+                  className="h-9 min-w-0 flex-1 rounded-none border-0 border-b border-border/60 bg-transparent px-1.5 text-sm shadow-none transition-colors group-hover:border-foreground/20 focus-visible:border-foreground/45 focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent dark:focus-visible:bg-transparent"
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">
-                  企划类型<span className="text-destructive"> *</span>
+              <div
+                className={cn(
+                  "group flex min-w-0 flex-col rounded-xl px-2.5 py-1.5 transition-colors @min-[28rem]:flex-row @min-[28rem]:items-center @min-[28rem]:gap-3",
+                  showInvalid && typeMissing
+                    ? "bg-destructive/8 focus-within:bg-destructive/10"
+                    : "hover:bg-muted/40 focus-within:bg-muted/50",
+                )}
+              >
+                <label
+                  className={cn(
+                    "flex shrink-0 items-center gap-2 text-sm transition-colors @min-[28rem]:w-32",
+                    showInvalid && typeMissing
+                      ? "text-destructive"
+                      : "text-muted-foreground group-focus-within:text-foreground",
+                  )}
+                >
+                  <LayoutGrid className="size-3.5 shrink-0 text-muted-foreground/80" />
+                  <span>
+                    企划类型<span className="ml-0.5 text-destructive">*</span>
+                  </span>
                 </label>
                 <Select
                   value={formData.typeId}
@@ -484,8 +507,8 @@ export default function CreateProject({ project }: CreateProjectProps) {
                 >
                   <SelectTrigger
                     className={cn(
-                      fieldClassName,
-                      "h-10 w-full justify-between px-3 text-sm font-medium",
+                      "h-9 min-w-0 flex-1 justify-between rounded-none border-0 border-b border-border/60 bg-transparent px-1.5 text-sm font-medium shadow-none transition-colors hover:bg-transparent group-hover:border-foreground/20 focus-visible:border-foreground/45 focus-visible:ring-0 dark:bg-transparent dark:hover:bg-transparent",
+                      showInvalid && typeMissing && "border-destructive",
                     )}
                     disabled={loadingProjectTypes}
                     aria-invalid={showInvalid && typeMissing}
@@ -509,20 +532,18 @@ export default function CreateProject({ project }: CreateProjectProps) {
               </div>
 
               {isEditing && (
-                <div className="space-y-2 md:col-span-2">
-                  <label className="text-sm font-medium text-foreground">状态</label>
+                <div className="group flex min-w-0 flex-col rounded-xl px-2.5 py-1.5 transition-colors hover:bg-muted/40 focus-within:bg-muted/50 @min-[28rem]:flex-row @min-[28rem]:items-center @min-[28rem]:gap-3">
+                  <label className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground transition-colors group-focus-within:text-foreground @min-[28rem]:w-32">
+                    <CircleDot className="size-3.5 shrink-0 text-muted-foreground/80" />
+                    <span>状态</span>
+                  </label>
                   <Select
                     value={formData.status}
                     onValueChange={(value: string | null) =>
                       setFormData({ ...formData, status: (value ?? "") as ProjectStatus | "" })
                     }
                   >
-                    <SelectTrigger
-                      className={cn(
-                        fieldClassName,
-                        "h-10 w-full justify-between px-3 text-sm font-medium",
-                      )}
-                    >
+                    <SelectTrigger className="h-9 min-w-0 flex-1 justify-between rounded-none border-0 border-b border-border/60 bg-transparent px-1.5 text-sm font-medium shadow-none transition-colors hover:bg-transparent group-hover:border-foreground/20 focus-visible:border-foreground/45 focus-visible:ring-0 dark:bg-transparent dark:hover:bg-transparent">
                       <span className={cn("truncate", !formData.status && "text-muted-foreground")}>
                         {formData.status || "选择状态"}
                       </span>
@@ -539,6 +560,21 @@ export default function CreateProject({ project }: CreateProjectProps) {
                   </Select>
                 </div>
               )}
+
+              <ProjectCustomFieldsEditor
+                fields={customFields}
+                presets={presetFields}
+                presetsStatus={
+                  presetFieldQuery.isPending
+                    ? "loading"
+                    : presetFieldQuery.isError
+                      ? "error"
+                      : "ready"
+                }
+                showErrors={showInvalid}
+                disabled={loading}
+                onChange={setCustomFields}
+              />
             </div>
           </section>
 
@@ -554,29 +590,19 @@ export default function CreateProject({ project }: CreateProjectProps) {
             disabled={loading}
           />
 
-          <section className="py-5">
+          <section className="pt-5">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">简介</label>
+              <label className="text-sm font-medium text-muted-foreground">简介</label>
               <Textarea
                 aria-label="简介"
                 value={formData.description}
                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                   setFormData({ ...formData, description: e.target.value })
                 }
-                className="min-h-[124px] resize-none rounded-xl border-border/80 bg-muted/20 px-4 py-3 shadow-none transition-colors hover:border-foreground/20 focus-visible:border-foreground/30 focus-visible:bg-background focus-visible:ring-1 focus-visible:ring-foreground/10"
+                className="min-h-[124px] resize-none rounded-xl border-transparent bg-muted/25 px-3.5 py-3 shadow-none transition-colors hover:bg-muted/40 focus-visible:border-foreground/25 focus-visible:bg-background focus-visible:ring-0 dark:bg-muted/20 dark:hover:bg-muted/30 dark:focus-visible:bg-background/60"
               />
             </div>
           </section>
-          <ProjectCustomFieldsEditor
-            fields={customFields}
-            presets={presetFields}
-            presetsStatus={
-              presetFieldQuery.isPending ? "loading" : presetFieldQuery.isError ? "error" : "ready"
-            }
-            showErrors={showInvalid}
-            disabled={loading}
-            onChange={setCustomFields}
-          />
         </main>
       </div>
     </div>
