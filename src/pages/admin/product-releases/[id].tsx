@@ -129,7 +129,7 @@ export default function EditProductReleasePage(): ReactElement {
   return (
     <AdminLayout title="产品版本">
       {query.isError && !detail ? (
-        <Button variant="outline" onClick={() => void query.refetch()}>
+        <Button variant="outline" className="self-start" onClick={() => void query.refetch()}>
           加载失败，重试
         </Button>
       ) : !detail || !values ? (

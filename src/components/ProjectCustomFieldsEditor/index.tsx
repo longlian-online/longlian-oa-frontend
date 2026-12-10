@@ -157,13 +157,16 @@ function FieldRow({
                 : "text-muted-foreground group-focus-within:text-foreground",
             )}
           >
-            <span className="truncate">{field.name}</span>
+            <span className="truncate" title={field.name}>
+              {field.name}
+            </span>
             <span className="ml-0.5 shrink-0 text-destructive">*</span>
           </label>
         ) : (
           <>
             <Input
               value={field.name}
+              maxLength={50}
               disabled={disabled}
               placeholder="属性名"
               aria-label={`字段 ${index + 1} 名称`}
@@ -214,11 +217,12 @@ function FieldRow({
                   key={preset.id}
                   type="button"
                   role="option"
-                  className="flex w-full rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-accent"
+                  title={preset.name}
+                  className="flex w-full min-w-0 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-accent"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => handlePickPreset(preset.id)}
                 >
-                  {preset.name}
+                  <span className="min-w-0 truncate">{preset.name}</span>
                 </button>
               ))
             )}

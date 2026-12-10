@@ -69,7 +69,7 @@ export default function DocsPage(): ReactElement {
                 alt=""
                 width={28}
                 height={28}
-                className="size-7 object-contain brightness-95 dark:brightness-80"
+                className="size-7 shrink-0 object-contain brightness-95 dark:brightness-80"
               />
               白箱使用手册
             </span>

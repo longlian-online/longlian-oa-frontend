@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { firstGraphemes, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { UseOrganizationSwitcherResult } from "@/hooks/useOrganizationSwitcher";
 
@@ -18,11 +19,11 @@ export default function OrganizationSidebar({
   return (
     <aside className="border-border bg-sidebar flex h-full w-56 shrink-0 flex-col border-r">
       <div className="border-border space-y-2 border-b px-3 py-3">
-        <div className="flex items-center justify-between px-2">
+        <div className="flex items-center justify-between gap-2 px-2">
           <h2 className="text-sm font-semibold text-foreground">组织列表</h2>
           {switcher.organizations.length > 0 && (
-            <span className="rounded-full bg-secondary/70 px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground ring-1 ring-border/70">
-              {switcher.organizations.length}
+            <span className="shrink-0 rounded-full bg-secondary/70 px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground ring-1 ring-border/70">
+              {formatNumber(switcher.organizations.length)}
             </span>
           )}
         </div>
@@ -70,15 +71,17 @@ export default function OrganizationSidebar({
                 <Avatar size="sm" className="ring-1 ring-border">
                   <AvatarImage src={organization.avatarUrl} alt="" />
                   <AvatarFallback>
-                    {organization.name?.slice(0, 1) || <Building2 className="size-3.5" />}
+                    {firstGraphemes(organization.name, 1, "") || <Building2 className="size-3.5" />}
                   </AvatarFallback>
                 </Avatar>
-                <span className="min-w-0 flex-1 truncate text-left">{organization.name}</span>
+                <span className="min-w-0 flex-1 truncate text-left" title={organization.name}>
+                  {organization.name}
+                </span>
                 {switcher.switchingOrgId === organization.id ? (
-                  <span className="text-muted-foreground text-xs">切换中...</span>
+                  <span className="text-muted-foreground shrink-0 text-xs">切换中...</span>
                 ) : (
                   isCurrent && (
-                    <span className="rounded-full bg-background/80 px-2 py-0.5 text-[11px] font-medium text-accent-soft-foreground ring-1 ring-accent-soft-border">
+                    <span className="shrink-0 rounded-full bg-background/80 px-2 py-0.5 text-[11px] font-medium text-accent-soft-foreground ring-1 ring-accent-soft-border">
                       当前
                     </span>
                   )

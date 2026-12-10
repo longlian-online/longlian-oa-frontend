@@ -18,7 +18,7 @@ import { saveAdminSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 const adminLoginSchema = z.object({
-  username: z.string().min(1, "请输入管理员账号").max(32, "账号最多32个字符"),
+  username: z.string().min(1, "请输入管理员账号").max(64, "账号最多64个字符"),
   password: z.string().min(6, "密码至少6个字符").max(64, "密码最多64个字符"),
 });
 
@@ -75,6 +75,7 @@ export default function AdminLoginPage() {
               <Input
                 id="admin-username"
                 autoComplete="username"
+                maxLength={64}
                 placeholder="请输入管理员账号"
                 className={DOC_SOFT_INPUT_CLASS}
                 {...form.register("username")}

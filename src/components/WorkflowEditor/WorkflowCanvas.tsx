@@ -16,6 +16,7 @@ import "@xyflow/react/dist/style.css";
 
 import WorkflowViewportControls from "@/components/WorkflowViewportControls";
 import { Badge } from "@/components/ui/badge";
+import { formatNumber } from "@/lib/format";
 import type { BaseTaskVO } from "@/types/workflowTemplate";
 import { buildDragPreviewScene } from "./dragPreview";
 import WorkflowNode, { type WorkflowFlowNode } from "./WorkflowNode";
@@ -104,7 +105,10 @@ function buildEdges(nodes: WorkflowEditorNode[]): Edge[] {
           type: MarkerType.ArrowClosed,
           color: "var(--muted-foreground)",
         },
-        style: { strokeWidth: 1.5, stroke: "var(--border)" },
+        style: {
+          strokeWidth: 1.5,
+          stroke: "color-mix(in oklab, var(--muted-foreground) 45%, transparent)",
+        },
       })),
     );
   });
@@ -248,12 +252,12 @@ export default function WorkflowCanvas({
   if (nodes.length === 0) {
     return (
       <section className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-        <div className="flex h-12 items-center justify-between border-b border-border/80 px-4">
-          <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+        <div className="flex h-12 items-center justify-between gap-3 border-b border-border/80 px-4">
+          <span className="flex shrink-0 items-center gap-2 text-sm font-medium text-foreground">
             <Layers2 className="size-4 text-muted-foreground" />
             流程阶段
           </span>
-          <Badge variant="outline" className="tabular-nums">
+          <Badge variant="outline" className="shrink-0 tabular-nums">
             0 个节点
           </Badge>
         </div>
@@ -273,17 +277,17 @@ export default function WorkflowCanvas({
 
   return (
     <section className="relative h-full overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-12 items-center justify-between border-b border-border/80 bg-card px-4">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-12 items-center justify-between gap-3 border-b border-border/80 bg-card px-4">
         <span className="flex shrink-0 items-center gap-2 text-sm font-medium text-foreground">
           <Layers2 className="size-4 text-muted-foreground" />
           流程阶段
         </span>
-        <div className="flex items-center gap-2">
-          <span className="hidden text-xs text-muted-foreground md:inline">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="hidden min-w-0 truncate text-xs text-muted-foreground md:inline">
             拖入节点中心并行，拖到左侧或列间插入阶段
           </span>
-          <Badge variant="outline" className="tabular-nums">
-            {nodes.length} 个节点
+          <Badge variant="outline" className="shrink-0 tabular-nums">
+            {formatNumber(nodes.length)} 个节点
           </Badge>
         </div>
       </div>
@@ -292,7 +296,7 @@ export default function WorkflowCanvas({
         nodes={previewScene.nodes}
         edges={previewScene.edges}
         nodeTypes={NODE_TYPES}
-        minZoom={0.55}
+        minZoom={0.25}
         maxZoom={1.35}
         panOnScroll
         zoomOnScroll={false}
@@ -318,7 +322,12 @@ export default function WorkflowCanvas({
         onDrop={handleDrop}
         className="bg-muted/20 pt-12"
       >
-        <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="var(--border)" />
+        <Background
+          variant={BackgroundVariant.Dots}
+          gap={22}
+          size={1}
+          color="color-mix(in oklab, var(--muted-foreground) 30%, transparent)"
+        />
         <WorkflowViewportControls />
       </ReactFlow>
     </section>

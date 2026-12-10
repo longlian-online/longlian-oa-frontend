@@ -52,11 +52,17 @@ function WorkflowNode({ id, data }: NodeProps<WorkflowFlowNode>) {
             <WorkflowTaskIcon taskName={data.taskName} iconName={data.icon} className="size-4" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold leading-snug text-foreground">
+            <div
+              title={data.label}
+              className="truncate text-sm font-semibold leading-snug text-foreground"
+            >
               {data.label}
             </div>
             {description && (
-              <div className="mt-0.5 truncate text-xs leading-4 text-muted-foreground">
+              <div
+                title={description}
+                className="mt-0.5 truncate text-xs leading-4 text-muted-foreground"
+              >
                 {description}
               </div>
             )}
@@ -74,7 +80,10 @@ function WorkflowNode({ id, data }: NodeProps<WorkflowFlowNode>) {
           )}
         </div>
         {data.showAssignee && (
-          <div className="mt-2 truncate text-xs text-muted-foreground">
+          <div
+            title={data.assigneeLabel || "待接取"}
+            className="mt-2 truncate text-xs text-muted-foreground"
+          >
             {data.assigneeLabel || "待接取"}
           </div>
         )}

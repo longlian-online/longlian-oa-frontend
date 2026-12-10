@@ -49,6 +49,8 @@ export function DocFieldRow({
     labelLayout,
   );
 
+  const labelTitle = typeof label === "string" ? label : undefined;
+
   const labelContent = (
     <>
       {icon ? (
@@ -56,9 +58,11 @@ export function DocFieldRow({
           {icon}
         </span>
       ) : null}
-      <span className="truncate">
-        {label}
-        {required ? <span className="ml-0.5 text-destructive">*</span> : null}
+      <span className="flex min-w-0 items-center">
+        <span className="truncate" title={labelTitle}>
+          {label}
+        </span>
+        {required ? <span className="ml-0.5 shrink-0 text-destructive">*</span> : null}
       </span>
     </>
   );

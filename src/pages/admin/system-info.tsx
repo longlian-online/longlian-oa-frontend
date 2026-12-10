@@ -10,7 +10,7 @@ import type { ReactElement } from "react";
 function formatVersion(value?: string | null): string {
   const version = value?.trim();
   if (!version) return "未知";
-  return version.startsWith("v") ? version : `v${version}`;
+  return /^[vV]/.test(version) ? version : `v${version}`;
 }
 
 export default function SystemInfoPage(): ReactElement {

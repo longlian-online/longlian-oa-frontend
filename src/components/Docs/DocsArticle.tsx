@@ -83,13 +83,13 @@ export default function DocsArticle({ page }: DocsArticleProps): ReactElement {
   return (
     <DocsPage toc={toc}>
       <ScrollRestoration getKey={(location) => location.pathname + location.hash} />
-      <DocsTitle className="flex items-center gap-3 font-medium">
+      <DocsTitle className="flex items-start gap-3 font-medium">
         {icon && (
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/5 text-primary ring-1 ring-foreground/10 [&_svg]:size-5">
+          <span className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/5 text-primary ring-1 ring-foreground/10 [&_svg]:size-5">
             {icon}
           </span>
         )}
-        {page.data.title}
+        <span className="min-w-0 wrap-anywhere">{page.data.title}</span>
       </DocsTitle>
       <DocsBody className="prose-headings:font-medium dark:prose-img:brightness-80">
         <Content components={docsMdxComponents} />

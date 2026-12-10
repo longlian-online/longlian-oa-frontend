@@ -54,6 +54,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -66,7 +67,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useConfirm } from "@/hooks/useConfirm";
-import { formatDate } from "@/lib/format";
+import { firstGraphemes, formatDate, formatNumber } from "@/lib/format";
 import {
   memberClaimedTasksQuery,
   ORGANIZATION_ADMIN_PAGE_SIZE as PAGE_SIZE,
@@ -94,7 +95,7 @@ const ClearableKeywordSearch: ComponentType<
 > = KeywordSearch;
 
 function memberName(member: OrganizationMemberVO): string {
-  return member.nickname || member.username || member.userId;
+  return member.nickname?.trim() || member.username?.trim() || member.userId;
 }
 
 function submitTaskDisplayName(baseTaskName: string | undefined, baseTaskId: string): string {
@@ -164,12 +165,21 @@ function OrganizationMembersContent() {
   const claimedTasksLoading = claimedTasksQuery.isLoading;
   const [roleMember, setRoleMember] = useState<OrganizationMemberVO | null>(null);
   const [selectedRoleIds, setSelectedRoleIds] = useState<Set<string>>(new Set());
+  const [roleSearch, setRoleSearch] = useState("");
   const orgRolesQuery = useApiQuery({
     key: ["orgRoles"],
     queryFn: listOrgRoles,
     enabled: Boolean(roleMember),
   });
   const orgRoles = orgRolesQuery.data ?? [];
+  const trimmedRoleSearch = roleSearch.trim().toLowerCase();
+  const filteredOrgRoles = trimmedRoleSearch
+    ? orgRoles.filter(
+        (roleItem) =>
+          roleItem.name.toLowerCase().includes(trimmedRoleSearch) ||
+          (roleItem.description?.toLowerCase().includes(trimmedRoleSearch) ?? false),
+      )
+    : orgRoles;
   const savingRole = assignMemberRolesMutation.isPending;
 
   useEffect(() => {
@@ -220,6 +230,7 @@ function OrganizationMembersContent() {
   function openRoleDialog(member: OrganizationMemberVO): void {
     setRoleMember(member);
     setSelectedRoleIds(new Set((member.roles ?? []).map((r) => r.id)));
+    setRoleSearch("");
   }
 
   function toggleRoleSelection(roleId: string): void {
@@ -344,48 +355,72 @@ function OrganizationMembersContent() {
               <TableBody>
                 {members.map((member) => {
                   const disabled = member.status === "DISABLED";
+                  const displayName = memberName(member);
+                  const subLabel = member.username?.trim() || member.userId;
+                  const avatarInitial = firstGraphemes(displayName, 1, "?");
+                  const customRoles = member.roles ?? [];
+                  const visibleRoles = customRoles.slice(0, 2);
+                  const hiddenRolesCount = customRoles.length - visibleRoles.length;
                   return (
                     <TableRow key={member.id} className="hover:bg-muted/25">
-                      <TableCell className="py-3.5 pl-5">
-                        <div className="flex items-center gap-3">
+                      <TableCell className="max-w-52 py-3.5 pl-5">
+                        <div className="flex min-w-0 items-center gap-3">
                           {member.avatarUrl ? (
                             <RemoteImage
                               src={member.avatarUrl}
                               alt=""
-                              className="size-7 rounded-full ring-1 ring-border"
+                              className="size-7 shrink-0 rounded-full ring-1 ring-border"
                               fallback={
-                                <span className="text-xs font-medium">
-                                  {memberName(member).slice(0, 1)}
-                                </span>
+                                <span className="text-xs font-medium">{avatarInitial}</span>
                               }
                             />
                           ) : (
-                            <div className="flex size-7 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
-                              {memberName(member).slice(0, 1)}
+                            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
+                              {avatarInitial}
                             </div>
                           )}
-                          <div className="min-w-0">
-                            <div className="truncate font-medium text-foreground">
-                              {memberName(member)}
+                          <div className="min-w-0 flex-1">
+                            <div
+                              className="truncate font-medium text-foreground"
+                              title={displayName}
+                            >
+                              {displayName}
                             </div>
-                            <div className="truncate text-xs text-muted-foreground">
-                              {member.username || member.userId}
+                            <div
+                              className="truncate text-xs text-muted-foreground"
+                              title={subLabel}
+                            >
+                              {subLabel}
                             </div>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="py-3.5 text-muted-foreground">
+                      <TableCell className="max-w-64 py-3.5 whitespace-normal text-muted-foreground">
                         {isOrganizationOwnerRole(member.orgRole) ? (
                           <Badge variant="secondary">
                             {organizationMemberRoleLabel(member.orgRole)}
                           </Badge>
-                        ) : member.roles && member.roles.length > 0 ? (
-                          <div className="flex flex-wrap gap-1">
-                            {member.roles.map((r) => (
-                              <Badge key={r.id} variant="outline">
-                                {r.name}
+                        ) : customRoles.length > 0 ? (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {visibleRoles.map((r) => (
+                              <Badge
+                                key={r.id}
+                                variant="outline"
+                                className="max-w-32"
+                                title={r.name}
+                              >
+                                <span className="truncate">{r.name}</span>
                               </Badge>
                             ))}
+                            {hiddenRolesCount > 0 ? (
+                              <Badge
+                                variant="secondary"
+                                className="shrink-0 tabular-nums"
+                                title={customRoles.map((r) => r.name).join("、")}
+                              >
+                                +{formatNumber(hiddenRolesCount)}
+                              </Badge>
+                            ) : null}
                           </div>
                         ) : (
                           organizationMemberRoleLabel(member.orgRole)
@@ -398,7 +433,7 @@ function OrganizationMembersContent() {
                         {formatDate(member.lastSubmittedAt)}
                       </TableCell>
                       <TableCell className="py-3.5 font-medium tabular-nums text-foreground">
-                        {member.submitCount}
+                        {formatNumber(member.submitCount)}
                       </TableCell>
                       <TableCell className="py-3.5">
                         <Button
@@ -406,12 +441,14 @@ function OrganizationMembersContent() {
                           variant="outline"
                           size="sm"
                           className="min-w-24 justify-between gap-2 rounded-full"
-                          aria-label={`查看${memberName(member)}的 ${member.claimedTaskCount} 项接取任务`}
+                          aria-label={`查看${displayName}的 ${formatNumber(member.claimedTaskCount)} 项接取任务`}
                           aria-haspopup="dialog"
                           aria-expanded={claimedTaskMember?.id === member.id}
                           onClick={() => handleOpenClaimedTasks(member)}
                         >
-                          <span className="tabular-nums">{member.claimedTaskCount} 项</span>
+                          <span className="tabular-nums">
+                            {formatNumber(member.claimedTaskCount)} 项
+                          </span>
                           <span className="text-muted-foreground">查看</span>
                           <ChevronRight data-icon="inline-end" aria-hidden="true" />
                         </Button>
@@ -499,7 +536,7 @@ function OrganizationMembersContent() {
       <Dialog open={detailMember !== null} onOpenChange={(open) => !open && setDetailMember(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>
+            <DialogTitle className="truncate">
               {detailMember ? `${memberName(detailMember)}的提交统计` : "提交统计"}
             </DialogTitle>
             <DialogDescription>
@@ -521,20 +558,20 @@ function OrganizationMembersContent() {
                 <div className="flex flex-col gap-0.5">
                   <dt className="text-xs text-muted-foreground">总有效提交</dt>
                   <dd className="font-semibold text-foreground tabular-nums">
-                    {totalSubmitCount} 次
+                    {formatNumber(totalSubmitCount)} 次
                   </dd>
                 </div>
                 <div className="flex flex-col gap-0.5 border-l border-border pl-3">
                   <dt className="text-xs text-muted-foreground">已启用分项合计</dt>
                   <dd className="font-semibold text-foreground tabular-nums">
-                    {enabledBreakdownTotal} 次
+                    {formatNumber(enabledBreakdownTotal)} 次
                   </dd>
                 </div>
               </dl>
               {totalSubmitCount !== enabledBreakdownTotal ? (
                 <p className="text-xs text-muted-foreground tabular-nums">
                   {totalSubmitCount > enabledBreakdownTotal
-                    ? `差额 ${totalSubmitCount - enabledBreakdownTotal} 次来自已停用或已删除的原子任务。`
+                    ? `差额 ${formatNumber(totalSubmitCount - enabledBreakdownTotal)} 次来自已停用或已删除的原子任务。`
                     : "总计与当前分项存在差异，以总有效提交为准。"}
                 </p>
               ) : null}
@@ -569,7 +606,7 @@ function OrganizationMembersContent() {
                               : "shrink-0 text-muted-foreground tabular-nums"
                           }
                         >
-                          {item.submitCount} 次
+                          {formatNumber(item.submitCount)} 次
                         </span>
                       </li>
                     );
@@ -587,7 +624,7 @@ function OrganizationMembersContent() {
       >
         <DialogContent className="grid-cols-[minmax(0,1fr)] overflow-hidden sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>
+            <DialogTitle className="truncate">
               {claimedTaskMember ? `${memberName(claimedTaskMember)}的接取任务` : "接取任务"}
             </DialogTitle>
           </DialogHeader>
@@ -611,7 +648,7 @@ function OrganizationMembersContent() {
                   <TabsTrigger key={tab.value} value={tab.value} className="min-w-0">
                     {tab.label}
                     <span className="tabular-nums text-muted-foreground">
-                      {claimedTaskTabCount(tab.value, claimedTaskCounts)}
+                      {formatNumber(claimedTaskTabCount(tab.value, claimedTaskCounts))}
                     </span>
                   </TabsTrigger>
                 ))}
@@ -635,17 +672,27 @@ function OrganizationMembersContent() {
                               aria-label={`查看任务：${claimedTaskTitle(task)}，${task.projectName ?? ""}`}
                             >
                               <div className="min-w-0 flex-1">
-                                <div className="truncate text-sm font-medium text-foreground">
+                                <div
+                                  className="truncate text-sm font-medium text-foreground"
+                                  title={claimedTaskTitle(task)}
+                                >
                                   {claimedTaskTitle(task)}
                                 </div>
-                                <div className="truncate text-xs text-muted-foreground">
+                                <div
+                                  className="truncate text-xs text-muted-foreground"
+                                  title={task.projectName ?? undefined}
+                                >
                                   {task.projectName}
                                 </div>
                               </div>
-                              <div className="flex shrink-0 flex-col items-end gap-1">
+                              <div className="flex max-w-[45%] shrink-0 flex-col items-end gap-1">
                                 {waitingLabel ? (
-                                  <Badge variant="secondary" className="max-w-full truncate">
-                                    {waitingLabel}
+                                  <Badge
+                                    variant="secondary"
+                                    className="max-w-full"
+                                    title={waitingLabel}
+                                  >
+                                    <span className="truncate">{waitingLabel}</span>
                                   </Badge>
                                 ) : null}
                                 <span className="text-xs text-muted-foreground tabular-nums">
@@ -673,7 +720,7 @@ function OrganizationMembersContent() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>分配成员角色</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="wrap-anywhere">
               {roleMember
                 ? `为「${memberName(roleMember)}」勾选当前组织内的自定义角色（可多选，权限取并集）。`
                 : ""}
@@ -681,7 +728,20 @@ function OrganizationMembersContent() {
           </DialogHeader>
           <div className="grid gap-3">
             <Label>组织角色</Label>
-            {orgRolesQuery.isLoading ? (
+            {orgRolesQuery.isError && !orgRolesQuery.data ? (
+              <div className="flex flex-col items-center justify-center gap-2.5 rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+                <span>角色列表加载失败</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={orgRolesQuery.isFetching}
+                  onClick={() => void orgRolesQuery.refetch()}
+                >
+                  重试
+                </Button>
+              </div>
+            ) : orgRolesQuery.isLoading ? (
               <div className="flex min-h-20 items-center justify-center text-sm text-muted-foreground">
                 <Loader2 className="mr-2 size-4 animate-spin" />
                 正在加载角色列表...
@@ -699,52 +759,72 @@ function OrganizationMembersContent() {
                 创建。
               </div>
             ) : (
-              <div className="flex max-h-72 flex-col gap-2 overflow-y-auto pr-1">
-                {orgRoles.map((roleItem) => {
-                  const checked = selectedRoleIds.has(roleItem.id);
-                  return (
-                    <button
-                      key={roleItem.id}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={checked}
-                      onClick={() => toggleRoleSelection(roleItem.id)}
-                      className={cn(
-                        "flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors",
-                        checked
-                          ? "border-primary/40 bg-accent-soft/60"
-                          : "border-border bg-card hover:bg-muted/50",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border transition-colors",
-                          checked
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-border bg-background",
-                        )}
-                      >
-                        {checked ? <Check className="size-3" aria-hidden="true" /> : null}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm font-medium text-foreground">
-                            {roleItem.name}
+              <>
+                {orgRoles.length > 10 ? (
+                  <Input
+                    value={roleSearch}
+                    aria-label="筛选角色"
+                    placeholder="筛选角色"
+                    className="h-9"
+                    onChange={(event) => setRoleSearch(event.target.value)}
+                  />
+                ) : null}
+                {filteredOrgRoles.length === 0 ? (
+                  <div className="rounded-lg border border-border bg-muted/30 p-4 text-center text-sm text-muted-foreground">
+                    没有匹配的角色
+                  </div>
+                ) : (
+                  <div className="flex max-h-72 flex-col gap-2 overflow-y-auto pr-1">
+                    {filteredOrgRoles.map((roleItem) => {
+                      const checked = selectedRoleIds.has(roleItem.id);
+                      return (
+                        <button
+                          key={roleItem.id}
+                          type="button"
+                          role="checkbox"
+                          aria-checked={checked}
+                          onClick={() => toggleRoleSelection(roleItem.id)}
+                          className={cn(
+                            "flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors",
+                            checked
+                              ? "border-primary/40 bg-accent-soft/60"
+                              : "border-border bg-card hover:bg-muted/50",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border transition-colors",
+                              checked
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-border bg-background",
+                            )}
+                          >
+                            {checked ? <Check className="size-3" aria-hidden="true" /> : null}
                           </span>
-                          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                            {roleItem.permissions.length} 项权限
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center justify-between gap-2">
+                              <span
+                                className="truncate text-sm font-medium text-foreground"
+                                title={roleItem.name}
+                              >
+                                {roleItem.name}
+                              </span>
+                              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                                {formatNumber(roleItem.permissions.length)} 项权限
+                              </span>
+                            </span>
+                            {roleItem.description ? (
+                              <span className="mt-0.5 block text-xs text-muted-foreground wrap-anywhere">
+                                {roleItem.description}
+                              </span>
+                            ) : null}
                           </span>
-                        </span>
-                        {roleItem.description ? (
-                          <span className="mt-0.5 block text-xs text-muted-foreground">
-                            {roleItem.description}
-                          </span>
-                        ) : null}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
             )}
           </div>
           <DialogFooter>
@@ -761,7 +841,11 @@ function OrganizationMembersContent() {
               type="button"
               className="rounded-full"
               onClick={() => void handleRoleChange()}
-              disabled={savingRole}
+              disabled={
+                savingRole ||
+                orgRolesQuery.isLoading ||
+                (orgRolesQuery.isError && !orgRolesQuery.data)
+              }
             >
               <StableButtonLabel active="保存" loading={savingRole} />
             </Button>

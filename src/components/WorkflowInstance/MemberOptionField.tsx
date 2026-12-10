@@ -25,16 +25,51 @@ interface MemberOptionFieldProps {
   clearLabel?: string;
 }
 
+const MAX_RENDERED_MEMBERS = 60;
+const LIST_MAX_HEIGHT = 240;
+const VIEWPORT_MARGIN = 8;
+const LIST_GAP = 4;
+
 function memberLabel(member: MemberOption): string {
-  return member.nickname || "未命名组员";
+  return member.nickname?.trim() || "未命名组员";
 }
 
 function placeMemberList(anchor: HTMLElement, list: HTMLElement): void {
   const rect = anchor.getBoundingClientRect();
+  const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 1024;
+  const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 768;
+
+  const width = Math.min(
+    Math.max(rect.width, 160),
+    Math.max(160, viewportWidth - VIEWPORT_MARGIN * 2),
+  );
+  const left = Math.max(
+    VIEWPORT_MARGIN,
+    Math.min(rect.left, viewportWidth - width - VIEWPORT_MARGIN),
+  );
+
+  const measuredHeight = Math.min(list.offsetHeight || LIST_MAX_HEIGHT, LIST_MAX_HEIGHT);
+  const spaceBelow = viewportHeight - rect.bottom - LIST_GAP - VIEWPORT_MARGIN;
+  const spaceAbove = rect.top - LIST_GAP - VIEWPORT_MARGIN;
+  const openUpward = spaceBelow < measuredHeight && spaceAbove > spaceBelow;
+
+  const availableHeight = Math.max(
+    96,
+    Math.min(LIST_MAX_HEIGHT, openUpward ? spaceAbove : spaceBelow),
+  );
+  const effectiveHeight = Math.min(measuredHeight, availableHeight);
+  const top = openUpward
+    ? Math.max(VIEWPORT_MARGIN, rect.top - LIST_GAP - effectiveHeight)
+    : Math.min(
+        rect.bottom + LIST_GAP,
+        Math.max(VIEWPORT_MARGIN, viewportHeight - VIEWPORT_MARGIN - effectiveHeight),
+      );
+
   list.style.position = "fixed";
-  list.style.top = `${rect.bottom + 4}px`;
-  list.style.left = `${rect.left}px`;
-  list.style.width = `${Math.max(rect.width, 160)}px`;
+  list.style.top = `${top}px`;
+  list.style.left = `${left}px`;
+  list.style.width = `${width}px`;
+  list.style.maxHeight = `${availableHeight}px`;
 }
 
 function FloatingMemberList({
@@ -106,7 +141,10 @@ export default function MemberOptionField({
   const visibleMembers = candidates.filter((candidate) =>
     memberLabel(candidate).toLocaleLowerCase().includes(normalizedQuery),
   );
+  const renderedMembers = visibleMembers.slice(0, MAX_RENDERED_MEMBERS);
+  const hasMoreMembers = visibleMembers.length > MAX_RENDERED_MEMBERS;
   const showClear = clearable && Boolean(value) && !memberListOpen;
+  const selectedLabel = selectedMember ? memberLabel(selectedMember) : "";
 
   function selectMember(userId: string): void {
     onChange(userId);
@@ -149,8 +187,9 @@ export default function MemberOptionField({
             aria-controls={listId}
             aria-autocomplete="list"
             placeholder={placeholder}
+            title={!memberListOpen && selectedLabel ? selectedLabel : undefined}
             className={cn(inputClassName ?? DOC_INPUT_CLASS, showClear && "pr-7")}
-            value={memberListOpen ? memberQuery : selectedMember ? memberLabel(selectedMember) : ""}
+            value={memberListOpen ? memberQuery : selectedLabel}
             onClick={() => {
               setMemberQuery("");
               setMemberListOpen(true);
@@ -193,24 +232,35 @@ export default function MemberOptionField({
               {visibleMembers.length === 0 ? (
                 <p className="px-2 py-1.5 text-sm text-muted-foreground">没有匹配的组员</p>
               ) : (
-                visibleMembers.map((member) => (
-                  <button
-                    key={member.userId}
-                    type="button"
-                    role="option"
-                    aria-selected={member.userId === value}
-                    className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent aria-selected:bg-accent"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => selectMember(member.userId)}
-                  >
-                    <span className="truncate">{memberLabel(member)}</span>
-                    {member.projectMember && (
-                      <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                        本企划
-                      </span>
-                    )}
-                  </button>
-                ))
+                <>
+                  {renderedMembers.map((member) => {
+                    const optionLabel = memberLabel(member);
+                    return (
+                      <button
+                        key={member.userId}
+                        type="button"
+                        role="option"
+                        aria-selected={member.userId === value}
+                        title={optionLabel}
+                        className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent aria-selected:bg-accent"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => selectMember(member.userId)}
+                      >
+                        <span className="min-w-0 truncate">{optionLabel}</span>
+                        {member.projectMember && (
+                          <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                            本企划
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                  {hasMoreMembers && (
+                    <p className="border-t border-border/70 px-2 py-1.5 text-center text-xs text-muted-foreground">
+                      仅显示前 {MAX_RENDERED_MEMBERS} 位，请输入关键词筛选
+                    </p>
+                  )}
+                </>
               )}
             </FloatingMemberList>
           )}

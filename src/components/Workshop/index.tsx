@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 
 import RemoteImage from "@/components/RemoteImage";
 import { Button } from "@/components/ui/button";
+import { firstGraphemes } from "@/lib/format";
 import { projectThumbnailSrc } from "@/lib/projectThumbnail";
 import type { WorkshopProjectInfoVO } from "@/types/workshop";
 
@@ -25,6 +26,7 @@ function formatTime(value?: string): string {
 
 export function WorkshopProjectCard({ project, onOpenProject }: WorkshopProjectCardProps) {
   const imageUrl = projectThumbnailSrc(project.thumbnailUrl, project.coverUrl);
+  const initial = firstGraphemes(project.title, 1, "?");
   return (
     <article className="motion-card-lift group flex min-w-0 items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] hover:border-foreground/18 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/22">
       <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted after:pointer-events-none after:absolute after:inset-0 after:rounded-xl after:ring-1 after:ring-inset after:ring-foreground/8">
@@ -35,20 +37,23 @@ export function WorkshopProjectCard({ project, onOpenProject }: WorkshopProjectC
             className="size-full transition-transform duration-300 ease-smooth motion-safe:group-hover:scale-[1.045]"
             fallback={
               <div className="flex size-full items-center justify-center bg-gradient-to-br from-muted via-muted/80 to-secondary text-lg font-semibold text-muted-foreground/80">
-                {project.title.slice(0, 1)}
+                {initial}
               </div>
             }
           />
         ) : (
           <div className="flex size-full items-center justify-center bg-gradient-to-br from-muted via-muted/80 to-secondary text-lg font-semibold text-muted-foreground/80">
-            {project.title.slice(0, 1)}
+            {initial}
           </div>
         )}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5">
         <div className="min-w-0">
-          <h3 className="truncate text-[15px] font-semibold leading-snug text-foreground">
+          <h3
+            title={project.title}
+            className="truncate text-[15px] font-semibold leading-snug text-foreground"
+          >
             {project.title}
           </h3>
           <p className="mt-1 text-xs tabular-nums text-muted-foreground">

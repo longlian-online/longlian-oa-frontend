@@ -2,6 +2,7 @@ import { CheckCircle2, Circle, Clock, Lock, UserRound } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { firstGraphemes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
 import type {
@@ -84,7 +85,7 @@ export default function TaskNodeCard({
   const style = getNodeStyle(status);
   const StatusIcon = style.icon;
   const isAssignedToMe = Boolean(instance?.assigneeId && instance.assigneeId === currentUserId);
-  const initials = instance?.assigneeNickname?.slice(0, 1) || "?";
+  const initials = firstGraphemes(instance?.assigneeNickname, 1, "?");
 
   return (
     <article
@@ -116,10 +117,10 @@ export default function TaskNodeCard({
         </span>
       </div>
 
-      <div className="mt-2.5 flex min-w-0 items-center gap-2">
+      <div className="mt-2.5 flex min-w-0 items-start gap-2">
         <div
           className={cn(
-            "flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md",
+            "mt-0.5 flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md",
             status ? "bg-muted text-foreground" : "bg-muted/80 text-muted-foreground",
           )}
         >
@@ -129,15 +130,18 @@ export default function TaskNodeCard({
             className="size-3.5"
           />
         </div>
-        <h3 className="min-w-0 break-words text-sm font-medium leading-snug text-foreground">
+        <h3
+          title={label}
+          className="min-w-0 flex-1 line-clamp-2 wrap-anywhere text-sm font-medium leading-snug text-foreground"
+        >
           {label}
         </h3>
       </div>
 
-      <div className="mt-2.5 flex min-h-7 items-center gap-2">
+      <div className="mt-2.5 flex min-h-7 min-w-0 items-center gap-2">
         {instance?.assigneeNickname ? (
           <>
-            <Avatar size="sm">
+            <Avatar size="sm" className="shrink-0">
               {instance.assigneeAvatarUrl && (
                 <AvatarImage src={instance.assigneeAvatarUrl} alt="" />
               )}
@@ -145,12 +149,14 @@ export default function TaskNodeCard({
             </Avatar>
             <span
               className={cn(
-                "truncate text-xs",
+                "flex min-w-0 flex-1 items-center text-xs",
                 isAssignedToMe ? "font-medium text-foreground" : "text-muted-foreground",
               )}
             >
-              {instance.assigneeNickname}
-              {isAssignedToMe ? "（我）" : ""}
+              <span className="min-w-0 truncate" title={instance.assigneeNickname}>
+                {instance.assigneeNickname}
+              </span>
+              {isAssignedToMe && <span className="shrink-0">（我）</span>}
             </span>
           </>
         ) : (

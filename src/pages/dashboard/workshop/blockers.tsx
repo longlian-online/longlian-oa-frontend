@@ -23,6 +23,7 @@ import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useProjectTypes } from "@/hooks/useProjectTypes";
+import { formatNumber } from "@/lib/format";
 import { hasOrgPlanningOverrideAccess } from "@/lib/organizationRole";
 import { formatSlotLabel } from "@/lib/slotLabel";
 import { cn } from "@/lib/utils";
@@ -43,6 +44,8 @@ import type {
   WorkshopBlockerSortBy,
   WorkshopBlockerType,
 } from "@/types/workshopBlocker";
+
+const INITIAL_PROJECT_ITEM_LIMIT = 20;
 
 const SORT_LABELS: Record<WorkshopBlockerSortBy, string> = {
   STALE_DESC: "停留最久",
@@ -111,6 +114,9 @@ export default function WorkshopBlockersPage() {
 
   const [searchText, setSearchText] = useState(keyword);
   const [collapsedProjectIds, setCollapsedProjectIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [expandedItemProjectIds, setExpandedItemProjectIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
 
@@ -250,7 +256,7 @@ export default function WorkshopBlockersPage() {
   }
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-5">
+    <div className="-mx-0.5 flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-x-clip px-0.5">
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2.5">
           <Button
@@ -268,7 +274,7 @@ export default function WorkshopBlockersPage() {
           </h1>
           {!loading && (
             <span className="inline-flex shrink-0 items-center rounded-full border border-border/80 bg-card px-2.5 py-0.5 text-xs tabular-nums text-muted-foreground">
-              {summary.allItemCount} 个项目
+              {formatNumber(summary.allItemCount)} 个项目
             </span>
           )}
         </div>
@@ -340,7 +346,7 @@ export default function WorkshopBlockersPage() {
                 />
               </div>
               <div className="mt-1.5 text-xl font-medium tabular-nums text-foreground">
-                {summaryCountFor(card.type)}
+                {formatNumber(summaryCountFor(card.type))}
               </div>
             </button>
           );
@@ -549,6 +555,12 @@ export default function WorkshopBlockersPage() {
             {projects.map((project) => {
               const collapsed = collapsedProjectIds.has(project.projectId);
               const leaderLabel = project.leaderNickname || "未设置昵称";
+              const leaderFullText = `负责人：${leaderLabel}${project.mine ? "（我）" : ""}`;
+              const showAllItems = expandedItemProjectIds.has(project.projectId);
+              const visibleItems = showAllItems
+                ? project.items
+                : project.items.slice(0, INITIAL_PROJECT_ITEM_LIMIT);
+              const hiddenItemCount = project.items.length - visibleItems.length;
 
               return (
                 <article
@@ -595,53 +607,61 @@ export default function WorkshopBlockersPage() {
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
                           <button
                             type="button"
+                            title={project.title}
                             onClick={() => handleOpenProject(project)}
-                            className="cursor-pointer truncate text-sm font-medium text-foreground hover:underline underline-offset-4"
+                            className="min-w-0 max-w-full cursor-pointer truncate text-sm font-medium text-foreground hover:underline underline-offset-4"
                           >
                             {project.title}
                           </button>
                           {project.typeName && (
-                            <span className="inline-flex shrink-0 items-center rounded-full border border-border/80 bg-background px-2 py-0.5 text-xs text-muted-foreground">
-                              {project.typeName}
+                            <span
+                              title={project.typeName}
+                              className="inline-flex max-w-40 shrink-0 items-center rounded-full border border-border/80 bg-background px-2 py-0.5 text-xs text-muted-foreground"
+                            >
+                              <span className="truncate">{project.typeName}</span>
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          负责人：{leaderLabel}
-                          {project.mine ? "（我）" : ""}
+                        <div
+                          title={leaderFullText}
+                          className="min-w-0 truncate text-xs text-muted-foreground"
+                        >
+                          {leaderFullText}
                         </div>
                       </div>
                     </div>
 
                     <span className="inline-flex shrink-0 items-center rounded-full border border-border/80 bg-background px-2.5 py-0.5 text-xs tabular-nums text-muted-foreground">
-                      阻塞 {project.items.length} 个项目
+                      阻塞 {formatNumber(project.items.length)} 个项目
                     </span>
                   </div>
 
                   {!collapsed && (
                     <div className="divide-y divide-border/60 border-t border-border/60">
-                      {project.items.map((item) => (
+                      {visibleItems.map((item) => (
                         <div
                           key={item.itemId}
-                          className="flex flex-col justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/35 @min-[42rem]:flex-row @min-[42rem]:items-center"
+                          className="flex flex-col justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/35 @min-[42rem]:flex-row @min-[42rem]:items-start"
                         >
                           <div className="min-w-0 shrink-0 space-y-0.5 @min-[42rem]:w-56">
                             <button
                               type="button"
+                              title={item.itemTitle}
                               onClick={() => handleOpenItem(project, item)}
                               className="block max-w-full cursor-pointer truncate text-left text-sm font-medium text-foreground hover:underline underline-offset-4"
                             >
                               {item.itemTitle}
                             </button>
                             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                              <span>
+                              <span className="tabular-nums">
                                 {item.allCompleted
                                   ? "全部阶段已完成"
-                                  : `第 ${item.stageIndex}/${item.stageTotal} 阶段`}
+                                  : `第 ${formatNumber(item.stageIndex)}/${formatNumber(item.stageTotal)} 阶段`}
                               </span>
                               <span>·</span>
                               <span className="tabular-nums">
-                                {item.stageCompletedCount}/{item.stageNodeCount} 已完成
+                                {formatNumber(item.stageCompletedCount)}/
+                                {formatNumber(item.stageNodeCount)} 已完成
                               </span>
                             </div>
                           </div>
@@ -650,54 +670,66 @@ export default function WorkshopBlockersPage() {
                             {item.slots.map((slot, index) => {
                               const label = slotDisplayName(slot);
                               const staleLabel = formatSlotStaleLabel(slot);
+                              const assigneeLabel = `@${slot.assigneeNickname || "未设置昵称"}`;
+                              const hoverTitle = formatSlotHoverTitle(slot);
                               return (
                                 <button
                                   key={slot.instanceId ?? `${item.itemId}-ready-${index}`}
                                   type="button"
-                                  title={formatSlotHoverTitle(slot)}
+                                  title={hoverTitle || undefined}
                                   onClick={() => handleOpenSlot(project, item, slot)}
-                                  className="group/slot inline-flex max-w-full cursor-pointer flex-wrap items-center gap-1.5 rounded-lg border border-border/80 bg-background px-2.5 py-1.5 text-left transition-colors hover:border-foreground/35 hover:bg-secondary/40"
+                                  className="group/slot inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-lg border border-border/80 bg-background px-2.5 py-1.5 text-left transition-colors hover:border-foreground/35 hover:bg-secondary/40"
                                 >
-                                  <span
-                                    aria-hidden="true"
-                                    className={cn(
-                                      "size-1.5 shrink-0 rounded-full",
-                                      slotDotClassName(slot.kind),
-                                    )}
-                                  />
-                                  <span className="text-xs font-medium text-foreground">
-                                    {label}
-                                  </span>
-                                  {slot.kind === "CLAIMED_STALE" ? (
-                                    <span className="text-xs text-muted-foreground">
-                                      @{slot.assigneeNickname || "未设置昵称"}
+                                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                                    <span
+                                      aria-hidden="true"
+                                      className={cn(
+                                        "size-1.5 shrink-0 rounded-full",
+                                        slotDotClassName(slot.kind),
+                                      )}
+                                    />
+                                    <span
+                                      title={label}
+                                      className="min-w-0 max-w-full truncate text-xs font-medium text-foreground"
+                                    >
+                                      {label}
                                     </span>
-                                  ) : slot.kind === "UNCLAIMED" ? (
-                                    <span className="text-xs text-muted-foreground">无人接取</span>
-                                  ) : null}
-                                  <span
-                                    className={cn(
-                                      "text-xs tabular-nums",
-                                      slotStaleClassName(slot.staleDays),
-                                    )}
-                                  >
-                                    {staleLabel}
-                                  </span>
-                                  {slot.wasRejected && (
-                                    <span className="rounded-full border border-border/80 bg-card px-1.5 py-0.5 text-xs text-muted-foreground">
-                                      曾打回
+                                    {slot.kind === "CLAIMED_STALE" ? (
+                                      <span
+                                        title={assigneeLabel}
+                                        className="min-w-0 max-w-48 truncate text-xs text-muted-foreground"
+                                      >
+                                        {assigneeLabel}
+                                      </span>
+                                    ) : slot.kind === "UNCLAIMED" ? (
+                                      <span className="shrink-0 text-xs text-muted-foreground">
+                                        无人接取
+                                      </span>
+                                    ) : null}
+                                    <span
+                                      className={cn(
+                                        "shrink-0 text-xs tabular-nums",
+                                        slotStaleClassName(slot.staleDays),
+                                      )}
+                                    >
+                                      {staleLabel}
                                     </span>
-                                  )}
+                                    {slot.wasRejected && (
+                                      <span className="shrink-0 rounded-full border border-border/80 bg-card px-1.5 py-0.5 text-xs text-muted-foreground">
+                                        曾打回
+                                      </span>
+                                    )}
+                                  </span>
                                   <ChevronRight
                                     aria-hidden="true"
-                                    className="size-3 text-muted-foreground/70 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/slot:translate-x-0.5"
+                                    className="size-3 shrink-0 text-muted-foreground/70 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/slot:translate-x-0.5"
                                   />
                                 </button>
                               );
                             })}
                           </div>
 
-                          <div className="shrink-0 text-right text-xs tabular-nums text-muted-foreground md:w-24">
+                          <div className="shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground md:min-w-28">
                             最长{" "}
                             <span className="font-medium text-foreground">
                               {formatStaleDuration(item.maxStaleHours, item.maxStaleDays)}
@@ -705,6 +737,26 @@ export default function WorkshopBlockersPage() {
                           </div>
                         </div>
                       ))}
+
+                      {hiddenItemCount > 0 && (
+                        <div className="flex justify-center px-4 py-2.5">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 rounded-full px-3 text-xs tabular-nums text-muted-foreground hover:text-foreground"
+                            onClick={() =>
+                              setExpandedItemProjectIds((prev) => {
+                                const next = new Set(prev);
+                                next.add(project.projectId);
+                                return next;
+                              })
+                            }
+                          >
+                            展开其余 {formatNumber(hiddenItemCount)} 个项目
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </article>

@@ -97,7 +97,9 @@ export default function SettingsSidebar(): ReactElement {
                       <Building2 aria-hidden="true" className="size-3" />
                     </AvatarFallback>
                   </Avatar>
-                  <span className="truncate">{org.name}</span>
+                  <span className="truncate" title={org.name}>
+                    {org.name}
+                  </span>
                 </span>
                 {orgMuted ? (
                   <span

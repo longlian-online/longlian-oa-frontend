@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import { readPage } from "@/lib/pageQuery";
 import type {
   WorkshopBlockerMinDays,
@@ -63,10 +64,10 @@ export function readWorkshopBlockersView(params: URLSearchParams): WorkshopBlock
 
 export function formatStaleDuration(staleHours: number, staleDays: number): string {
   if (staleDays >= 1) {
-    return `${staleDays} 天`;
+    return `${formatNumber(staleDays)} 天`;
   }
   if (staleHours >= 1) {
-    return `${staleHours} 小时`;
+    return `${formatNumber(staleHours)} 小时`;
   }
   return "不足 1 小时";
 }
@@ -80,7 +81,10 @@ export function formatSlotStaleLabel(slot: WorkshopBlockerSlotVO): string {
 }
 
 export function formatSlotHoverTitle(slot: WorkshopBlockerSlotVO): string {
-  const parts: string[] = [`起算时间：${slot.blockedSince}`];
+  const parts: string[] = [];
+  if (slot.blockedSince) {
+    parts.push(`起算时间：${slot.blockedSince}`);
+  }
   if (slot.kind === "CLAIMED_STALE" && slot.draftUpdatedAt) {
     parts.push(`最近保存草稿：${slot.draftUpdatedAt}`);
   }

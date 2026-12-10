@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -47,7 +48,7 @@ const ClearableKeywordSearch: ComponentType<
 > = KeywordSearch;
 
 function applicationName(application: JoinApplicationVO): string {
-  return application.nickname || application.username || application.userId;
+  return application.nickname?.trim() || application.username?.trim() || application.userId;
 }
 
 type ReviewAction = Extract<JoinApplicationReviewDTO["applicationStatus"], "APPROVED" | "REJECTED">;
@@ -153,68 +154,78 @@ function OrganizationApplicationsContent() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {applications.map((application) => (
-                  <TableRow key={application.id} className="hover:bg-muted/25">
-                    <TableCell className="py-3.5 pl-5">
-                      <div className="flex items-center gap-3">
-                        {application.avatarUrl ? (
-                          <RemoteImage
-                            src={application.avatarUrl}
-                            alt=""
-                            className="size-7 rounded-full ring-1 ring-border"
-                            fallback={<UserRound className="size-4" />}
-                          />
-                        ) : (
-                          <div className="flex size-7 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                            <UserRound className="size-4" />
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <div className="truncate font-medium text-foreground">
-                            {applicationName(application)}
-                          </div>
-                          <div className="truncate text-xs text-muted-foreground">
-                            {application.username || application.userId}
+                {applications.map((application) => {
+                  const displayName = applicationName(application);
+                  const subLabel = application.username?.trim() || application.userId;
+                  return (
+                    <TableRow key={application.id} className="hover:bg-muted/25">
+                      <TableCell className="max-w-52 py-3.5 pl-5">
+                        <div className="flex min-w-0 items-center gap-3">
+                          {application.avatarUrl ? (
+                            <RemoteImage
+                              src={application.avatarUrl}
+                              alt=""
+                              className="size-7 shrink-0 rounded-full ring-1 ring-border"
+                              fallback={<UserRound className="size-4" />}
+                            />
+                          ) : (
+                            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                              <UserRound className="size-4" />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div
+                              className="truncate font-medium text-foreground"
+                              title={displayName}
+                            >
+                              {displayName}
+                            </div>
+                            <div
+                              className="truncate text-xs text-muted-foreground"
+                              title={subLabel}
+                            >
+                              {subLabel}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="py-3.5 text-muted-foreground tabular-nums">
-                      {formatDate(application.appliedAt)}
-                    </TableCell>
-                    <TableCell className="py-3.5">
-                      <Badge
-                        variant="outline"
-                        className="border-status-warning/25 bg-status-warning-soft text-status-warning"
-                      >
-                        待审核
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="py-3.5 pr-5 text-right">
-                      <div className="flex justify-end gap-1.5">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => openReview(application, "APPROVED")}
+                      </TableCell>
+                      <TableCell className="py-3.5 text-muted-foreground tabular-nums">
+                        {formatDate(application.appliedAt)}
+                      </TableCell>
+                      <TableCell className="py-3.5">
+                        <Badge
+                          variant="outline"
+                          className="border-status-warning/25 bg-status-warning-soft text-status-warning"
                         >
-                          <Check className="size-4" />
-                          通过
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          onClick={() => openReview(application, "REJECTED")}
-                        >
-                          <X className="size-4" />
-                          拒绝
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                          待审核
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="py-3.5 pr-5 text-right">
+                        <div className="flex justify-end gap-1.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => openReview(application, "APPROVED")}
+                          >
+                            <Check className="size-4" />
+                            通过
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            onClick={() => openReview(application, "REJECTED")}
+                          >
+                            <X className="size-4" />
+                            拒绝
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
@@ -236,14 +247,28 @@ function OrganizationApplicationsContent() {
             <DialogTitle>
               {reviewAction === "APPROVED" ? "通过入组申请" : "拒绝入组申请"}
             </DialogTitle>
+            {reviewing ? (
+              <DialogDescription className="wrap-anywhere">
+                申请人：{applicationName(reviewing)}
+                {reviewing.username?.trim() &&
+                reviewing.username.trim() !== applicationName(reviewing)
+                  ? `（@${reviewing.username.trim()}）`
+                  : ""}
+              </DialogDescription>
+            ) : null}
           </DialogHeader>
-          <Textarea
-            value={reviewRemark}
-            aria-label="审核备注"
-            className={cn(DOC_TEXTAREA_CLASS, "min-h-24")}
-            maxLength={200}
-            onChange={(event) => setReviewRemark(event.target.value)}
-          />
+          <div className="flex flex-col gap-1.5">
+            <Textarea
+              value={reviewRemark}
+              aria-label="审核备注"
+              className={cn(DOC_TEXTAREA_CLASS, "min-h-24")}
+              maxLength={200}
+              onChange={(event) => setReviewRemark(event.target.value)}
+            />
+            <div className="text-right text-xs text-muted-foreground tabular-nums">
+              {reviewRemark.length} / 200
+            </div>
+          </div>
           <DialogFooter>
             <Button
               type="button"

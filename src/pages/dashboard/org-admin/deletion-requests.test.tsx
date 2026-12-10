@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import DeletionRequests from "./deletion-requests";
+import { ConfirmDialogProvider } from "@/components/ConfirmDialog";
 import { getListReturnTo } from "@/lib/listReturnTo";
 
 vi.mock("@/components/OrganizationAdminGuard", () => ({
@@ -59,7 +60,13 @@ test("删除申请查看详情保留来源列表分页", async (): Promise<void>
     ],
     { initialEntries: ["/dashboard/org-admin/deletion-requests?page=3"] },
   );
-  await act(async () => root.render(<RouterProvider router={router} />));
+  await act(async () =>
+    root.render(
+      <ConfirmDialogProvider>
+        <RouterProvider router={router} />
+      </ConfirmDialogProvider>,
+    ),
+  );
   await act(async () =>
     container
       .querySelector<HTMLAnchorElement>('a[href="/dashboard/planning/21/items/31"]')!

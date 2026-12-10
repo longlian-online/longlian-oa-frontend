@@ -274,7 +274,7 @@ export default function WebhookFormDialog({
             </div>
           </div>
 
-          <FieldError message={formError} className="text-sm leading-5 min-h-5" />
+          <FieldError message={formError} className="min-h-5 text-sm leading-5 wrap-anywhere" />
 
           <DialogFooter>
             <Button

@@ -132,6 +132,8 @@ export default function DateTimeField({
     draftMinute !== null &&
     !isMinuteDisabled(draftDate, draftHour, draftMinute, mode, min, max);
 
+  const displayText = formatDisplay(value, mode);
+
   return (
     <Popover open={open} onOpenChange={openPicker}>
       <PopoverTrigger
@@ -142,16 +144,17 @@ export default function DateTimeField({
             variant="outline"
             disabled={disabled}
             aria-label={ariaLabel}
+            title={displayText}
             className={cn(
-              "w-full justify-between px-2.5 font-normal",
+              "w-full min-w-0 justify-between gap-1.5 px-2.5 font-normal tabular-nums",
               !value && "text-muted-foreground",
               className,
             )}
           />
         }
       >
-        <span className="truncate">{formatDisplay(value, mode)}</span>
-        <CalendarIcon data-icon="inline-end" />
+        <span className="min-w-0 whitespace-nowrap">{displayText}</span>
+        <CalendarIcon data-icon="inline-end" className="shrink-0" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">
         <div className="flex">

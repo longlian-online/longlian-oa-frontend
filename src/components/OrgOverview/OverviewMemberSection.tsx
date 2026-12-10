@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
-import { formatDate } from "@/lib/format";
+import { firstGraphemes, formatDate, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   CLAIMED_TASK_TABS,
@@ -103,17 +103,20 @@ function MemberLoadBar({
   submittable,
   waiting,
   scaleMax,
-  patternId,
 }: {
   submittable: number;
   waiting: number;
   scaleMax: number;
-  patternId: string;
 }): ReactElement {
+  const patternId = useId();
   const total = submittable + waiting;
   const denom = Math.max(scaleMax, 4);
-  const subW = Math.round((submittable / denom) * 96);
-  const waitW = Math.round((waiting / denom) * 96);
+  const subW =
+    submittable > 0
+      ? Math.min(waiting > 0 ? 94 : 96, Math.max(2, Math.round((submittable / denom) * 96)))
+      : 0;
+  const waitW =
+    waiting > 0 ? Math.min(96 - subW, Math.max(2, Math.round((waiting / denom) * 96))) : 0;
 
   return (
     <svg
@@ -178,7 +181,6 @@ export default function OverviewMemberSection({
   onPageChange,
 }: OverviewMemberSectionProps): ReactElement {
   const location = useLocation();
-  const hatchPatternId = useId();
   const [claimedTaskMember, setClaimedTaskMember] = useState<OrgOverviewMemberVO | null>(null);
   const [claimedTaskTab, setClaimedTaskTab] = useState<ClaimedTaskTab>("ALL");
 
@@ -213,16 +215,17 @@ export default function OverviewMemberSection({
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-base font-semibold tracking-tight text-foreground">成员当前任务</h2>
           <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums">
-            {total}
+            {formatNumber(total)}
           </span>
           {selectedTaskName && (
             <button
               type="button"
               onClick={() => onBaseTaskIdChange("")}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-primary/30 bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+              title={`环节：${selectedTaskName}`}
+              className="inline-flex max-w-64 cursor-pointer items-center gap-1 rounded-full border border-primary/30 bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
             >
-              <span>环节：{selectedTaskName}</span>
-              <X className="size-3" aria-hidden="true" />
+              <span className="truncate">环节：{selectedTaskName}</span>
+              <X className="size-3 shrink-0" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -271,7 +274,9 @@ export default function OverviewMemberSection({
                 )}
               >
                 <span>{item.label}</span>
-                <span className="text-[11px] text-muted-foreground tabular-nums">{count}</span>
+                <span className="text-[11px] text-muted-foreground tabular-nums">
+                  {formatNumber(count)}
+                </span>
               </button>
             );
           })}
@@ -283,14 +288,19 @@ export default function OverviewMemberSection({
         >
           <SelectTrigger
             aria-label="按环节筛选成员"
+            title={selectedTaskName || "全部环节"}
             className="h-9 w-[144px] rounded-full border-border/80 bg-card text-xs"
           >
-            <SelectValue placeholder="全部环节">{selectedTaskName || "全部环节"}</SelectValue>
+            <SelectValue className="truncate" placeholder="全部环节">
+              {selectedTaskName || "全部环节"}
+            </SelectValue>
           </SelectTrigger>
           <FilterSelectContent>
-            <SelectItem value={ALL_TASKS_VALUE}>全部环节</SelectItem>
+            <SelectItem value={ALL_TASKS_VALUE} title="全部环节">
+              全部环节
+            </SelectItem>
             {baseTasks.map((task) => (
-              <SelectItem key={task.baseTaskId} value={task.baseTaskId}>
+              <SelectItem key={task.baseTaskId} value={task.baseTaskId} title={task.name}>
                 {task.name}
               </SelectItem>
             ))}
@@ -341,37 +351,48 @@ export default function OverviewMemberSection({
             </TableHeader>
             <TableBody>
               {members.map((member) => {
-                const displayName = member.nickname || member.username;
+                const trimmedUsername = member.username?.trim() ?? "";
+                const displayName = member.nickname?.trim() || trimmedUsername || "未命名";
+                const avatarInitial = firstGraphemes(displayName, 1, "?");
                 const staleDays = member.maxStaleDays;
                 const isDangerStale = staleDays != null && staleDays >= 7;
                 const isWarnStale = staleDays != null && staleDays >= 3 && staleDays < 7;
                 const showBlockerLink = canViewOrgBlockers && staleDays != null && staleDays >= 3;
+                const visibleBreakdown = member.taskBreakdown.slice(0, 3);
+                const hiddenBreakdownCount = member.taskBreakdown.length - visibleBreakdown.length;
+                const fullBreakdownTitle = member.taskBreakdown
+                  .map((task) => `${task.baseTaskName} ${formatNumber(task.count)}`)
+                  .join("、");
 
                 return (
                   <TableRow key={member.memberId} className="hover:bg-muted/25">
-                    <TableCell className="py-3 pl-5">
-                      <div className="flex items-center gap-2.5">
+                    <TableCell className="max-w-52 py-3 pl-5">
+                      <div className="flex min-w-0 items-center gap-2.5">
                         {member.avatarUrl ? (
                           <RemoteImage
                             src={member.avatarUrl}
                             alt=""
                             className="size-7 shrink-0 rounded-full ring-1 ring-border"
-                            fallback={
-                              <span className="text-xs font-medium">{displayName.slice(0, 1)}</span>
-                            }
+                            fallback={<span className="text-xs font-medium">{avatarInitial}</span>}
                           />
                         ) : (
                           <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
-                            {displayName.slice(0, 1)}
+                            {avatarInitial}
                           </div>
                         )}
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-medium text-foreground">
+                        <div className="min-w-0 flex-1">
+                          <div
+                            className="truncate text-sm font-medium text-foreground"
+                            title={displayName}
+                          >
                             {displayName}
                           </div>
-                          {member.username && member.username !== displayName && (
-                            <div className="truncate text-xs text-muted-foreground">
-                              @{member.username}
+                          {trimmedUsername && trimmedUsername !== displayName && (
+                            <div
+                              className="truncate text-xs text-muted-foreground"
+                              title={`@${trimmedUsername}`}
+                            >
+                              @{trimmedUsername}
                             </div>
                           )}
                         </div>
@@ -385,7 +406,6 @@ export default function OverviewMemberSection({
                             submittable={member.submittableCount}
                             waiting={member.waitingCount}
                             scaleMax={maxClaimedInPage}
-                            patternId={hatchPatternId}
                           />
                           <div className="inline-flex items-center gap-2 whitespace-nowrap text-xs tabular-nums">
                             {member.totalClaimedCount === 0 ? (
@@ -393,11 +413,11 @@ export default function OverviewMemberSection({
                             ) : (
                               <>
                                 <span className="text-foreground">
-                                  可提交 {member.submittableCount}
+                                  可提交 {formatNumber(member.submittableCount)}
                                 </span>
                                 <span aria-hidden="true" className="h-3 w-px bg-border" />
                                 <span className="text-muted-foreground">
-                                  等前置 {member.waitingCount}
+                                  等前置 {formatNumber(member.waitingCount)}
                                 </span>
                               </>
                             )}
@@ -405,7 +425,7 @@ export default function OverviewMemberSection({
                         </div>
                         {member.fixedAssignmentCount > 0 && (
                           <div className="text-[11px] text-muted-foreground tabular-nums">
-                            固定分工 {member.fixedAssignmentCount} 项
+                            固定分工 {formatNumber(member.fixedAssignmentCount)} 项
                           </div>
                         )}
                       </div>
@@ -425,24 +445,36 @@ export default function OverviewMemberSection({
                                 : "text-foreground",
                           )}
                         >
-                          {staleDays === 0 ? "< 1 天" : `${staleDays} 天`}
+                          {staleDays === 0 ? "< 1 天" : `${formatNumber(staleDays)} 天`}
                         </span>
                       )}
                     </TableCell>
 
-                    <TableCell className="py-3">
+                    <TableCell className="max-w-72 py-3 whitespace-normal">
                       <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
                         <span className="font-medium text-foreground">
-                          {member.periodCompletedCount}
+                          {formatNumber(member.periodCompletedCount)}
                         </span>
-                        {member.taskBreakdown.map((task) => (
+                        {visibleBreakdown.map((task) => {
+                          const breakdownLabel = `${task.baseTaskName} ${formatNumber(task.count)}`;
+                          return (
+                            <span
+                              key={task.baseTaskId}
+                              title={breakdownLabel}
+                              className="max-w-28 truncate rounded-md bg-muted/70 px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                            >
+                              {breakdownLabel}
+                            </span>
+                          );
+                        })}
+                        {hiddenBreakdownCount > 0 && (
                           <span
-                            key={task.baseTaskId}
-                            className="rounded-md bg-muted/70 px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                            title={fullBreakdownTitle}
+                            className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
                           >
-                            {task.baseTaskName} {task.count}
+                            +{formatNumber(hiddenBreakdownCount)}
                           </span>
-                        ))}
+                        )}
                       </div>
                     </TableCell>
 
@@ -471,7 +503,7 @@ export default function OverviewMemberSection({
                           className="h-7 rounded-full px-2.5 text-xs tabular-nums"
                           onClick={() => handleOpenClaimedTasks(member)}
                         >
-                          <span>{member.totalClaimedCount} 项</span>
+                          <span>{formatNumber(member.totalClaimedCount)} 项</span>
                           <ChevronRight
                             className="size-3.5 text-muted-foreground"
                             aria-hidden="true"
@@ -504,9 +536,9 @@ export default function OverviewMemberSection({
       >
         <DialogContent className="grid-cols-[minmax(0,1fr)] overflow-hidden sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>
+            <DialogTitle className="truncate">
               {claimedTaskMember
-                ? `${claimedTaskMember.nickname || claimedTaskMember.username}的接取任务`
+                ? `${claimedTaskMember.nickname?.trim() || claimedTaskMember.username?.trim() || "未命名"}的接取任务`
                 : "接取任务"}
             </DialogTitle>
           </DialogHeader>
@@ -530,7 +562,7 @@ export default function OverviewMemberSection({
                   <TabsTrigger key={tab.value} value={tab.value} className="min-w-0">
                     {tab.label}
                     <span className="text-muted-foreground tabular-nums">
-                      {claimedTaskTabCount(tab.value, claimedTaskCounts)}
+                      {formatNumber(claimedTaskTabCount(tab.value, claimedTaskCounts))}
                     </span>
                   </TabsTrigger>
                 ))}
@@ -554,17 +586,27 @@ export default function OverviewMemberSection({
                               aria-label={`查看任务：${claimedTaskTitle(task)}，${task.projectName ?? ""}`}
                             >
                               <div className="min-w-0 flex-1">
-                                <div className="truncate text-sm font-medium text-foreground">
+                                <div
+                                  className="truncate text-sm font-medium text-foreground"
+                                  title={claimedTaskTitle(task)}
+                                >
                                   {claimedTaskTitle(task)}
                                 </div>
-                                <div className="truncate text-xs text-muted-foreground">
+                                <div
+                                  className="truncate text-xs text-muted-foreground"
+                                  title={task.projectName ?? undefined}
+                                >
                                   {task.projectName}
                                 </div>
                               </div>
-                              <div className="flex shrink-0 flex-col items-end gap-1">
+                              <div className="flex max-w-[45%] shrink-0 flex-col items-end gap-1">
                                 {waitingLabel ? (
-                                  <Badge variant="secondary" className="max-w-full truncate">
-                                    {waitingLabel}
+                                  <Badge
+                                    variant="secondary"
+                                    className="max-w-full"
+                                    title={waitingLabel}
+                                  >
+                                    <span className="truncate">{waitingLabel}</span>
                                   </Badge>
                                 ) : null}
                                 <span className="text-xs text-muted-foreground tabular-nums">

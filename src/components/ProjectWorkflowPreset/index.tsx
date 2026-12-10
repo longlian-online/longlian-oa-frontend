@@ -6,6 +6,7 @@ import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useApiQuery, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
+import { firstGraphemes } from "@/lib/format";
 import { projectWorkflowPresetQuery } from "@/queries/planning";
 
 import ProjectWorkflowPresetDialog from "./ProjectWorkflowPresetDialog";
@@ -94,10 +95,10 @@ function PresetCard({ projectId }: ProjectWorkflowPresetProps): ReactElement {
               <span className="shrink-0 text-muted-foreground">默认流程</span>
               <Badge
                 variant="secondary"
-                className="max-w-48 truncate rounded-full px-2.5 py-0.5 text-xs font-medium"
+                className="max-w-48 min-w-0 rounded-full px-2.5 py-0.5 text-xs font-medium"
                 title={data.defaultTaskTemplateName}
               >
-                {data.defaultTaskTemplateName}
+                <span className="min-w-0 truncate">{data.defaultTaskTemplateName}</span>
               </Badge>
             </div>
           )}
@@ -126,14 +127,14 @@ function PresetCard({ projectId }: ProjectWorkflowPresetProps): ReactElement {
                         src={item.avatarUrl}
                         alt=""
                         className="size-6 shrink-0 rounded-full ring-1 ring-border/70"
-                        fallback={item.nickname.slice(0, 1)}
+                        fallback={firstGraphemes(item.nickname, 1, "?")}
                       />
                     ) : (
                       <span
                         aria-hidden
                         className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground ring-1 ring-border/70"
                       >
-                        {item.nickname.slice(0, 1)}
+                        {firstGraphemes(item.nickname, 1, "?")}
                       </span>
                     )}
                     <span

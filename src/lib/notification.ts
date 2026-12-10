@@ -1,3 +1,4 @@
+import { firstGraphemes } from "@/lib/format";
 import { formatSlotLabel } from "@/lib/slotLabel";
 import type { NotificationVO } from "@/types/notifications";
 
@@ -95,19 +96,18 @@ export function notificationPresentation(notification: NotificationVO): Notifica
 /** 无头像时优先使用服务端下发的兜底文字，兼容旧结构回退。 */
 export function notificationAvatarMark(notification: NotificationVO): string | null {
   if (typeof notification.avatarFallback === "string") {
-    const trimmed = notification.avatarFallback.trim();
-    return trimmed ? trimmed.slice(0, 1) : null;
+    return firstGraphemes(notification.avatarFallback, 1, "") || null;
   }
   if (notification.kind !== "JOIN_APPLICATION" || !notification.source) return null;
-  const name = notification.source.applicantName?.trim() ?? "";
-  return name ? name.slice(0, 1) : null;
+  return firstGraphemes(notification.source.applicantName, 1, "") || null;
 }
 
 /** 站内信列表空间有限，打回意见在任务详情里完整展示，这里只截断展示开头。 */
 function truncateComment(comment: string | null | undefined): string {
   const trimmed = comment?.trim();
   if (!trimmed) return "";
-  return trimmed.length > 40 ? `${trimmed.slice(0, 40)}…` : trimmed;
+  const chars = Array.from(trimmed);
+  return chars.length > 40 ? `${chars.slice(0, 40).join("")}…` : trimmed;
 }
 
 export function notificationTarget(value: string | null): string | null {
@@ -123,8 +123,9 @@ export function notificationTarget(value: string | null): string | null {
 }
 
 export function formatNotificationTime(value: string, now: number = Date.now()): string {
+  if (!value?.trim()) return "";
   const date = new Date(value.replace(" ", "T"));
-  if (!Number.isFinite(date.getTime())) return value;
+  if (!Number.isFinite(date.getTime())) return "";
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   const yesterday = new Date(today);
@@ -136,6 +137,9 @@ export function formatNotificationTime(value: string, now: number = Date.now()):
     return `${Math.floor(minutes / 60)} 小时前`;
   }
   if (date.getTime() >= yesterday.getTime()) return "昨天";
+  if (date.getFullYear() !== today.getFullYear()) {
+    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+  }
   return `${date.getMonth() + 1}月${date.getDate()}日`;
 }
 
@@ -143,8 +147,11 @@ export function compareNotifications(left: NotificationVO, right: NotificationVO
   const unread = Number(right.readAt === null) - Number(left.readAt === null);
   if (unread !== 0) return unread;
   if (left.createdAt !== right.createdAt) return left.createdAt < right.createdAt ? 1 : -1;
-  const leftId = BigInt(left.id);
-  const rightId = BigInt(right.id);
-  if (leftId === rightId) return 0;
-  return leftId < rightId ? 1 : -1;
+  if (/^\d+$/.test(left.id) && /^\d+$/.test(right.id)) {
+    const leftId = BigInt(left.id);
+    const rightId = BigInt(right.id);
+    if (leftId === rightId) return 0;
+    return leftId < rightId ? 1 : -1;
+  }
+  return right.id.localeCompare(left.id);
 }

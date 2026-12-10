@@ -146,7 +146,7 @@ function NodeInspectorOverlay({
   return (
     <div
       className={cn(
-        "absolute inset-y-0 right-0 z-20 w-full transition-opacity duration-200 ease-out motion-reduce:transition-none sm:w-72",
+        "absolute top-12 bottom-0 right-0 z-20 w-full transition-opacity duration-200 ease-out motion-reduce:transition-none sm:w-72",
         visible ? "opacity-100" : "pointer-events-none opacity-0",
       )}
     >

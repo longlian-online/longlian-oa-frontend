@@ -72,9 +72,58 @@ export default function ProjectItemNodeList({
     }
   });
 
+  type DisplayStageItem =
+    | { kind: "stage"; stage: (typeof stages)[number] }
+    | { kind: "gap"; count: number; key: string };
+
+  const displayItems: DisplayStageItem[] = [];
+  if (stages.length <= 8) {
+    for (const stage of stages) {
+      displayItems.push({ kind: "stage", stage });
+    }
+  } else {
+    const currentStageIndex = stages.findIndex((stage) => stage.sort === currentSort);
+    const keep = new Set<number>([0, 1, 2, stages.length - 1]);
+    if (currentStageIndex >= 0) keep.add(currentStageIndex);
+    const keptIndices = Array.from(keep).sort((prev, next) => prev - next);
+
+    let previousIndex: number | null = null;
+    for (const index of keptIndices) {
+      if (previousIndex !== null && index - previousIndex > 1) {
+        if (index - previousIndex === 2) {
+          displayItems.push({ kind: "stage", stage: stages[previousIndex + 1]! });
+        } else {
+          displayItems.push({
+            kind: "gap",
+            count: index - previousIndex - 1,
+            key: `gap-${previousIndex}-${index}`,
+          });
+        }
+      }
+      displayItems.push({ kind: "stage", stage: stages[index]! });
+      previousIndex = index;
+    }
+  }
+
   return (
     <div aria-label="流程节点" className="flex min-w-0 flex-wrap items-center gap-y-1.5">
-      {stages.map((stage, stageIndex) => {
+      {displayItems.map((item, itemIndex) => {
+        if (item.kind === "gap") {
+          return (
+            <div key={item.key} className="inline-flex items-center">
+              <span
+                title={`已省略 ${item.count} 个阶段`}
+                className="inline-flex shrink-0 items-center rounded-md border border-border/70 bg-muted/50 px-1.5 py-0.5 text-[11px] tabular-nums text-muted-foreground"
+              >
+                +{item.count} 阶段
+              </span>
+              {itemIndex < displayItems.length - 1 && (
+                <ChevronRight aria-hidden className="mx-1 size-3 shrink-0 text-border" />
+              )}
+            </div>
+          );
+        }
+        const { stage } = item;
         const isParallel = stage.entries.length > 1;
         return (
           <div key={stage.sort} className="inline-flex max-w-full flex-wrap items-center">
@@ -118,7 +167,7 @@ export default function ProjectItemNodeList({
                 );
               })}
             </ol>
-            {stageIndex < stages.length - 1 && (
+            {itemIndex < displayItems.length - 1 && (
               <ChevronRight aria-hidden className="mx-1 size-3 shrink-0 text-border" />
             )}
           </div>

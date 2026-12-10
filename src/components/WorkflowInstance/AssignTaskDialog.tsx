@@ -54,7 +54,9 @@ export default function AssignTaskDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>分配任务</DialogTitle>
-          <DialogDescription>将「{taskTitle}」分配给组员，无需再领取。</DialogDescription>
+          <DialogDescription className="wrap-anywhere">
+            将「{taskTitle}」分配给组员，无需再领取。
+          </DialogDescription>
         </DialogHeader>
         <MemberOptionField
           id="assign-member"

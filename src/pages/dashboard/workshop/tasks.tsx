@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   ChevronDown,
@@ -51,6 +51,7 @@ import {
   DOC_TEXTAREA_CLASS,
   DOC_TRIGGER_BUTTON_CLASS,
 } from "@/lib/formStyles";
+import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getWorkflowTaskIcon } from "@/lib/workflowVisuals";
 import { BASE_TASK_PAGE_SIZE as PAGE_SIZE, organizationBaseTasksQuery } from "@/queries/workshop";
@@ -69,6 +70,8 @@ interface BaseTaskForm {
   icon?: string;
   submitFields: TaskFormField[];
 }
+
+const MAX_VISIBLE_ICONS = 120;
 
 const EMPTY_FORM: BaseTaskForm = {
   name: "",
@@ -89,10 +92,12 @@ function BaseTaskManagementContent() {
   const [iconKeyword, setIconKeyword] = useState("");
   const [iconEntries, setIconEntries] = useState<LucideIconEntry[]>([]);
   const [loadingIcons, setLoadingIcons] = useState(false);
+  const deferredIconKeyword = useDeferredValue(iconKeyword);
   const filteredIcons = useMemo(() => {
-    const query = iconKeyword.trim().toLowerCase();
+    const query = deferredIconKeyword.trim().toLowerCase();
     return query ? iconEntries.filter(([name]) => name.toLowerCase().includes(query)) : iconEntries;
-  }, [iconEntries, iconKeyword]);
+  }, [iconEntries, deferredIconKeyword]);
+  const visibleIcons = useMemo(() => filteredIcons.slice(0, MAX_VISIBLE_ICONS), [filteredIcons]);
   const SelectedIcon = iconEntries.find(([name]) => name === form.icon)?.[1];
 
   const listQuery = useApiQuery(organizationBaseTasksQuery(page, keyword));
@@ -116,13 +121,17 @@ function BaseTaskManagementContent() {
     mutationFn: (id: string) => deleteOrganizationBaseTask(id),
     invalidate: [["baseTasks"], ["templates"], ["templateOptions"]],
   });
-  const mutatingId = deleteMutation.isPending
-    ? deleteMutation.variables
-    : statusMutation.isPending
-      ? statusMutation.variables?.id
-      : null;
+  const togglingId = statusMutation.isPending ? (statusMutation.variables?.id ?? null) : null;
+  const deletingId = deleteMutation.isPending ? (deleteMutation.variables ?? null) : null;
   function handleSearch(): void {
     updateQuery({ keyword: searchText.trim() });
+  }
+
+  function handleClearSearch(): void {
+    setSearchText("");
+    if (keyword) {
+      updateQuery({ keyword: "" });
+    }
   }
 
   function openCreate(): void {
@@ -310,6 +319,7 @@ function BaseTaskManagementContent() {
             placeholder="搜索任务"
             onChange={setSearchText}
             onSearch={handleSearch}
+            onClear={handleClearSearch}
           />
           <Button className="rounded-full" onClick={openCreate}>
             <Plus data-icon="inline-start" />
@@ -320,11 +330,11 @@ function BaseTaskManagementContent() {
 
       {listQuery.isError && !listQuery.data ? (
         <div role="alert" className="flex items-center gap-3 text-sm text-destructive">
-          <span>{listQuery.error.message}</span>
+          <span className="min-w-0 flex-1 wrap-anywhere">{listQuery.error.message}</span>
           <Button
             variant="outline"
             size="sm"
-            className="rounded-full"
+            className="shrink-0 rounded-full"
             onClick={() => void listQuery.refetch()}
           >
             重试
@@ -335,12 +345,22 @@ function BaseTaskManagementContent() {
       ) : tasks.length === 0 ? (
         <EmptyState
           icon={<Workflow className="size-5 text-muted-foreground" />}
-          title="暂无任务"
-          description="先创建翻译、审核、嵌字等任务，再去编排工作流。"
+          title={keyword ? "未找到匹配的任务" : "暂无任务"}
+          description={
+            keyword
+              ? "换个关键词试试，或清空搜索查看全部任务。"
+              : "先创建翻译、审核、嵌字等任务，再去编排工作流。"
+          }
           action={
-            <Button className="rounded-full" onClick={openCreate}>
-              创建第一个任务
-            </Button>
+            keyword ? (
+              <Button variant="outline" className="rounded-full" onClick={handleClearSearch}>
+                清空搜索
+              </Button>
+            ) : (
+              <Button className="rounded-full" onClick={openCreate}>
+                创建第一个任务
+              </Button>
+            )
           }
         />
       ) : (
@@ -349,40 +369,60 @@ function BaseTaskManagementContent() {
             {tasks.map((task) => {
               const taskName = task.name ?? "未命名任务";
               const Icon = getWorkflowTaskIcon(taskName, task.icon);
+              const isToggling = togglingId === task.id;
+              const isDeleting = deletingId === task.id;
+              const isMutating = isToggling || isDeleting;
+              const refCountText = `已被 ${formatNumber(task.refCount)} 个模板引用`;
+              const deleteTitle =
+                task.refCount > 0
+                  ? "该任务已被任务模板或项目任务节点引用，请改为禁用"
+                  : "删除原子任务";
 
               return (
                 <article
                   key={task.id}
-                  className="motion-card-lift flex flex-col rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] hover:border-foreground/15 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/20"
+                  className="motion-card-lift flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] hover:border-foreground/15 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/20"
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="mb-3.5 flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-3">
                       <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted/70 text-foreground">
                         <Icon className="size-4" />
                       </div>
                       <div className="min-w-0">
-                        <h2 className="truncate text-sm font-semibold text-foreground">
+                        <h2
+                          title={taskName}
+                          className="truncate text-sm font-semibold text-foreground"
+                        >
                           {taskName}
                         </h2>
-                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
+                        <p
+                          title={task.description || undefined}
+                          className="mt-1 line-clamp-2 wrap-anywhere text-xs leading-5 text-muted-foreground"
+                        >
                           {task.description || "暂无任务说明"}
                         </p>
                       </div>
                     </div>
-                    <Badge variant={task.status === "ENABLED" ? "default" : "secondary"}>
+                    <Badge
+                      variant={task.status === "ENABLED" ? "default" : "secondary"}
+                      className="shrink-0"
+                    >
                       {task.status === "ENABLED" ? "已启用" : "已禁用"}
                     </Badge>
                   </div>
-                  <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-border/70 pt-3">
-                    <div className="text-xs tabular-nums text-muted-foreground">
-                      已被 {task.refCount} 个模板引用
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3.5">
+                    <div
+                      title={refCountText}
+                      className="min-w-0 truncate text-xs tabular-nums text-muted-foreground"
+                    >
+                      {refCountText}
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <Button
                         variant="ghost"
                         size="sm"
                         className="h-7 rounded-full px-2.5 text-xs"
-                        disabled={mutatingId === task.id}
+                        disabled={isMutating}
                         onClick={() => openEdit(task)}
                       >
                         <Pencil data-icon="inline-start" />
@@ -397,34 +437,31 @@ function BaseTaskManagementContent() {
                             ? "text-destructive hover:bg-destructive/10 hover:text-destructive"
                             : "text-muted-foreground",
                         )}
-                        disabled={mutatingId === task.id}
+                        disabled={isMutating}
                         onClick={() => void handleToggleStatus(task)}
                       >
-                        {mutatingId === task.id && (
+                        {isToggling && (
                           <Loader2 data-icon="inline-start" className="animate-spin" />
                         )}
                         {task.status === "ENABLED" ? "禁用" : "启用"}
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 rounded-full px-2.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        aria-label={`删除${taskName}`}
-                        title={
-                          task.refCount > 0
-                            ? "该任务已被任务模板或项目任务节点引用，请改为禁用"
-                            : "删除原子任务"
-                        }
-                        disabled={mutatingId === task.id || task.refCount > 0}
-                        onClick={() => void handleDelete(task)}
-                      >
-                        {mutatingId === task.id ? (
-                          <Loader2 data-icon="inline-start" className="animate-spin" />
-                        ) : (
-                          <Trash2 data-icon="inline-start" />
-                        )}
-                        删除
-                      </Button>
+                      <span className="inline-flex" title={deleteTitle}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 rounded-full px-2.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          aria-label={`删除${taskName}`}
+                          disabled={isMutating || task.refCount > 0}
+                          onClick={() => void handleDelete(task)}
+                        >
+                          {isDeleting ? (
+                            <Loader2 data-icon="inline-start" className="animate-spin" />
+                          ) : (
+                            <Trash2 data-icon="inline-start" />
+                          )}
+                          删除
+                        </Button>
+                      </span>
                     </div>
                   </div>
                 </article>
@@ -480,6 +517,7 @@ function BaseTaskManagementContent() {
               <div className="flex items-center gap-2">
                 <Input
                   value={form.icon || ""}
+                  maxLength={100}
                   placeholder="输入或粘贴图标名，例如 Languages"
                   className={DOC_INPUT_CLASS}
                   onChange={(event) => setForm({ ...form, icon: event.target.value || undefined })}
@@ -540,7 +578,7 @@ function BaseTaskManagementContent() {
                       ) : (
                         <>
                           <div className="grid grid-cols-7 gap-1.5 sm:grid-cols-9">
-                            {filteredIcons.map(([name, Icon]) => {
+                            {visibleIcons.map(([name, Icon]) => {
                               const selected = form.icon === name;
                               return (
                                 <button
