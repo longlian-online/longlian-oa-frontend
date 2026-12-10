@@ -10,7 +10,6 @@ import OverviewMemberSection from "@/components/OrgOverview/OverviewMemberSectio
 import OverviewTimeFilter from "@/components/OrgOverview/OverviewTimeFilter";
 import OverviewTrendChart from "@/components/OrgOverview/OverviewTrendChart";
 import { firstAccessibleOrgAdminPath } from "@/components/layout/AppSidebar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -218,23 +217,16 @@ function OrganizationOverviewContent(): ReactElement {
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
                 {summary ? (
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      "font-normal",
-                      netCompleted > 0
-                        ? "border-status-success/30 bg-status-success-soft text-status-success"
+                  <>
+                    <span className="font-medium text-foreground">
+                      {netCompleted > 0
+                        ? `多填完 ${netCompleted} 个`
                         : netCompleted < 0
-                          ? "border-status-warning/30 bg-status-warning-soft text-status-warning"
-                          : "border-border bg-muted/60 text-muted-foreground",
-                    )}
-                  >
-                    {netCompleted > 0
-                      ? `多填完 ${netCompleted} 个`
-                      : netCompleted < 0
-                        ? `比新开少 ${Math.abs(netCompleted)} 个`
-                        : "进度持平"}
-                  </Badge>
+                          ? `比新开少 ${Math.abs(netCompleted)} 个`
+                          : "进度持平"}
+                    </span>
+                    <span aria-hidden="true" className="h-3 w-px bg-border" />
+                  </>
                 ) : null}
                 <span className="text-muted-foreground">
                   {summary?.avgItemCompletionDays != null
