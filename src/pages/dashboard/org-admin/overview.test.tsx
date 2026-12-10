@@ -248,7 +248,7 @@ test("renders KPI strip, trend chart, base tasks and members, and supports cross
   expect(container.textContent).toContain("仅 1 人");
   expect(container.textContent).toContain("小爱");
   expect(container.textContent).toContain("固定分工 2 项");
-  expect(container.textContent).toContain("阻塞");
+  expect(container.textContent).toContain("阻塞追踪");
 
   // Click base task row "修图" to cross-filter member list
   const rows = Array.from(container.querySelectorAll("tbody tr"));
