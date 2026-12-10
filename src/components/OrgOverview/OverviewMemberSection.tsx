@@ -1,5 +1,5 @@
 import { useId, useState, type ReactElement } from "react";
-import { AlertTriangle, ChevronRight, Loader2, X } from "lucide-react";
+import { ChevronRight, Loader2, X } from "lucide-react";
 import { Link, useLocation } from "react-router";
 
 import EmptyState from "@/components/EmptyState";
@@ -451,16 +451,18 @@ export default function OverviewMemberSection({
                     </TableCell>
 
                     <TableCell className="py-3 pr-5 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                      <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                         {showBlockerLink && (
-                          <Link
-                            to={`/dashboard/workshop/blockers?scope=ORG&blockerType=CLAIMED_STALE&assigneeId=${member.userId}`}
-                            state={returnState}
-                            className="inline-flex h-7 items-center gap-1 rounded-full border border-status-warning/40 bg-status-warning-soft px-2.5 text-xs font-medium text-status-warning transition-colors hover:opacity-90"
-                          >
-                            <AlertTriangle className="size-3" aria-hidden="true" />
-                            <span>阻塞</span>
-                          </Link>
+                          <>
+                            <Link
+                              to={`/dashboard/workshop/blockers?scope=ORG&blockerType=CLAIMED_STALE&assigneeId=${member.userId}`}
+                              state={returnState}
+                              className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                              阻塞追踪
+                            </Link>
+                            <span aria-hidden="true" className="h-3 w-px bg-border" />
+                          </>
                         )}
                         <Button
                           type="button"
