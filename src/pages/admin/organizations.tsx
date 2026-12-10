@@ -144,7 +144,7 @@ export default function AdminOrganizationsPage() {
           <Button
             type="button"
             disabled={createOrganizationInviteCodeMutation.isPending}
-            onClick={() => setInviteOpen(true)}
+            onClick={() => handleInviteOpenChange(true)}
           >
             <KeyRound className="size-4" />
             生成创建邀请码
@@ -189,7 +189,10 @@ export default function AdminOrganizationsPage() {
                 <TableBody>
                   {organizations.map((organization) => (
                     <TableRow key={organization.id} className="hover:bg-muted/25">
-                      <TableCell className="py-3.5 pl-5 font-medium text-foreground">
+                      <TableCell
+                        className="max-w-72 truncate py-3.5 pl-5 font-medium text-foreground"
+                        title={organization.name}
+                      >
                         {organization.name}
                       </TableCell>
                       <TableCell className="py-3.5">
@@ -254,23 +257,23 @@ export default function AdminOrganizationsPage() {
           <DialogHeader>
             <DialogTitle>创建组织邀请码</DialogTitle>
           </DialogHeader>
-          <div className="@container flex flex-col gap-3">
+          <div className="@container flex min-w-0 flex-col gap-3">
             <InviteExpiryField
               value={expiredAt}
               disabled={createOrganizationInviteCodeMutation.isPending}
               onChange={setExpiredAt}
             />
             {invite?.inviteCode ? (
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between rounded-xl bg-muted/25 px-4 py-3 dark:bg-muted/20">
-                  <code className="font-mono font-medium tracking-widest text-foreground select-all">
+              <div className="flex min-w-0 flex-col gap-3">
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-muted/25 px-4 py-3 dark:bg-muted/20">
+                  <code className="min-w-0 flex-1 font-mono font-medium tracking-widest break-all text-foreground select-all">
                     {invite.inviteCode}
                   </code>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="rounded-full"
+                    className="shrink-0 rounded-full"
                     onClick={() => void handleCopy()}
                   >
                     <Copy className="size-4" />

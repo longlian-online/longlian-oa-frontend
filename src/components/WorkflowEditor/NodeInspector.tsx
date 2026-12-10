@@ -54,8 +54,8 @@ export default function NodeInspector({
     : undefined;
 
   return (
-    <aside className="flex w-full flex-col rounded-2xl border border-border bg-card shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none xl:w-72">
-      <div className="border-b border-border/80 p-4">
+    <aside className="flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none xl:w-72">
+      <div className="shrink-0 border-b border-border/80 p-4">
         <p className="text-xs font-medium text-muted-foreground">节点属性</p>
         <div className="mt-2 flex gap-2">
           <Badge variant="outline" className="tabular-nums">
@@ -67,10 +67,11 @@ export default function NodeInspector({
         </div>
       </div>
 
-      <div className="flex flex-col gap-5 p-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
         <label className="flex flex-col gap-1">
           <span className={DOC_FIELD_LABEL_CLASS}>节点名称</span>
           <Input
+            maxLength={100}
             value={node.customName}
             placeholder={baseTask?.name || "请输入节点名称"}
             className={DOC_INPUT_CLASS}
@@ -80,7 +81,7 @@ export default function NodeInspector({
 
         <div>
           <p className="text-sm font-medium text-foreground">基础任务</p>
-          <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="mt-2 flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
             <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted/70 text-foreground">
               <WorkflowTaskIcon
                 taskName={baseTask?.name || ""}
@@ -88,12 +89,17 @@ export default function NodeInspector({
                 className="size-3.5"
               />
             </div>
-            <span className="truncate font-medium text-foreground">
+            <span
+              title={baseTask?.name || "未知任务"}
+              className="min-w-0 truncate font-medium text-foreground"
+            >
               {baseTask?.name || "未知任务"}
             </span>
           </div>
           {description && (
-            <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{description}</p>
+            <p className="mt-1.5 wrap-anywhere text-xs leading-5 text-muted-foreground">
+              {description}
+            </p>
           )}
         </div>
 

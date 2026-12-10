@@ -18,7 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatBytes, formatStorageUsage } from "@/lib/format";
+import { formatBytes, formatNumber, formatStorageUsage } from "@/lib/format";
 import { ADMIN_PAGE_SIZE as PAGE_SIZE, storageStatsQuery } from "@/queries/admin";
 
 import type { StorageCategoryStatsVO, StorageStateStatsVO, StorageStatsVO } from "@/types/admin";
@@ -49,27 +49,33 @@ function readState(
 }
 
 function byteTitle(bytes: number): string {
-  return `${Number.isFinite(bytes) ? bytes : 0} 字节`;
+  const safeBytes = Number.isFinite(bytes) ? Math.max(0, Math.trunc(bytes)) : 0;
+  return `${formatNumber(safeBytes)} 字节`;
 }
 
 function OrganizationStorage({ organization }: { organization: StorageStatsVO }) {
   return (
-    <section className="border-b border-border/80 py-4 first:pt-2 last:border-b-0">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <div className="flex items-center gap-2.5">
-          <h2 className="text-base font-medium text-foreground">{organization.name}</h2>
+    <section className="min-w-0 border-b border-border/80 py-4 first:pt-2 last:border-b-0">
+      <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <h2
+            title={organization.name}
+            className="min-w-0 text-base font-medium text-foreground wrap-anywhere"
+          >
+            {organization.name}
+          </h2>
           <Badge
             variant="outline"
             className={
               organization.status === "ENABLED"
-                ? "border-status-success/20 bg-status-success-soft text-status-success"
-                : "border-border bg-muted/70 text-muted-foreground"
+                ? "shrink-0 border-status-success/20 bg-status-success-soft text-status-success"
+                : "shrink-0 border-border bg-muted/70 text-muted-foreground"
             }
           >
             {organization.status === "ENABLED" ? "启用" : "禁用"}
           </Badge>
         </div>
-        <dl className="flex gap-6 text-sm tabular-nums">
+        <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm tabular-nums">
           <div>
             <dt className="inline text-muted-foreground">仍占用 </dt>
             <dd
@@ -91,14 +97,17 @@ function OrganizationStorage({ organization }: { organization: StorageStatsVO })
         </dl>
       </div>
       <div className="mt-3 overflow-x-auto rounded-xl border border-border/80 bg-background/40">
-        <Table>
+        <Table className="min-w-[36rem] table-fixed">
           <TableHeader>
             <TableRow className="bg-muted/35 hover:bg-muted/35">
-              <TableHead className="w-24 pl-4 text-xs font-medium text-muted-foreground">
+              <TableHead className="w-28 pl-4 text-xs font-medium text-muted-foreground">
                 类别
               </TableHead>
               {STATES.map((state) => (
-                <TableHead key={state.key} className="text-xs font-medium text-muted-foreground">
+                <TableHead
+                  key={state.key}
+                  className="w-1/4 text-xs font-medium text-muted-foreground"
+                >
                   {state.label}
                 </TableHead>
               ))}
@@ -148,7 +157,7 @@ export default function StorageStatsPage() {
 
   return (
     <AdminLayout title="存储占用">
-      <div className="flex flex-1 flex-col rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] sm:p-6 dark:shadow-none">
+      <div className="flex min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] sm:p-6 dark:shadow-none">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <ClearableKeywordSearch
             value={searchText}

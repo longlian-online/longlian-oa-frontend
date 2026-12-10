@@ -228,10 +228,18 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-foreground">
+                      <div
+                        className="truncate text-sm font-medium text-foreground"
+                        title={user?.nickname || user?.username || "用户"}
+                      >
                         {user?.nickname || user?.username || "用户"}
                       </div>
-                      <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                      <div
+                        className="mt-0.5 truncate text-xs text-muted-foreground"
+                        title={
+                          (role ? (ROLE_LABELS[role.toUpperCase()] ?? role) : "") || "平台用户"
+                        }
+                      >
                         {(role ? (ROLE_LABELS[role.toUpperCase()] ?? role) : "") || "平台用户"}
                       </div>
                     </div>
@@ -355,10 +363,10 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
             <DialogTitle>确认加入组织</DialogTitle>
           </DialogHeader>
           <p className="flex items-baseline gap-3">
-            <span className="text-base font-medium text-foreground">
+            <span className="min-w-0 flex-1 wrap-anywhere text-base font-medium text-foreground">
               {inviteInfo?.orgName ?? "—"}
             </span>
-            <span className="ml-auto text-xs text-muted-foreground">
+            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
               {inviteInfo?.orgId ?? "—"}
             </span>
           </p>

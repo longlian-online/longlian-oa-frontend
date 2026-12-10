@@ -18,10 +18,10 @@ import { Label } from "@/components/ui/label";
 
 const forgotPasswordSchema = z
   .object({
-    email: z.string().email("请输入有效的邮箱地址"),
+    email: z.string().email("请输入有效的邮箱地址").max(100, "邮箱最多100个字符"),
     code: z.string().regex(/^[A-Z0-9]{6}$/, "请输入 6 位大写字母或数字验证码"),
     password: newPasswordSchema,
-    confirmPassword: z.string().min(1, "请再次输入新密码"),
+    confirmPassword: z.string().min(1, "请再次输入新密码").max(20, "密码最多20个字符"),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "两次输入的密码不一致",
@@ -81,8 +81,8 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-10">
-      <div className="fixed right-5 top-5 z-10 rounded-full border border-border bg-card/85 p-1 shadow-[0_1px_3px_rgb(0_0_0/0.04)] backdrop-blur-sm dark:shadow-none">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 pt-16 pb-10">
+      <div className="absolute right-5 top-4 z-10 rounded-full border border-border bg-card/85 p-1 shadow-[0_1px_3px_rgb(0_0_0/0.04)] backdrop-blur-sm dark:shadow-none">
         <ThemeToggle className="rounded-full" />
       </div>
       <div className="w-full max-w-[420px]">
@@ -107,6 +107,7 @@ export default function ForgotPasswordPage() {
                 id="email"
                 type="email"
                 autoComplete="email"
+                maxLength={100}
                 placeholder="请输入邮箱"
                 className={DOC_SOFT_INPUT_CLASS}
                 {...form.register("email")}
@@ -124,11 +125,11 @@ export default function ForgotPasswordPage() {
                 <Input
                   id="code"
                   autoComplete="one-time-code"
-                  placeholder="请输入 6 位大写字母或数字验证码"
+                  placeholder="6 位大写字母或数字"
                   maxLength={6}
                   className={cn(
                     DOC_SOFT_INPUT_CLASS,
-                    "font-medium uppercase tabular-nums tracking-[0.18em] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal",
+                    "min-w-0 font-medium uppercase tabular-nums tracking-[0.18em] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal",
                   )}
                   {...form.register("code")}
                   onChange={(event) => {
@@ -160,6 +161,7 @@ export default function ForgotPasswordPage() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
+                  maxLength={20}
                   placeholder="6-20位，含大写、小写和数字"
                   className={cn(DOC_SOFT_INPUT_CLASS, "pr-10")}
                   {...form.register("password")}
@@ -191,6 +193,7 @@ export default function ForgotPasswordPage() {
                   id="confirm-password"
                   type={showConfirmPassword ? "text" : "password"}
                   autoComplete="new-password"
+                  maxLength={20}
                   placeholder="再次输入新密码"
                   className={cn(DOC_SOFT_INPUT_CLASS, "pr-10")}
                   {...form.register("confirmPassword")}

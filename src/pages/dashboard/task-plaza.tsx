@@ -21,6 +21,7 @@ import {
   plazaPageKeys,
   plazaTaskPageKey,
 } from "@/lib/plazaListQueryState";
+import { firstGraphemes, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { projectThumbnailSrc } from "@/lib/projectThumbnail";
 import { formatSlotLabel } from "@/lib/slotLabel";
@@ -48,7 +49,6 @@ import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -59,7 +59,7 @@ import type { PlazaProjectGroup, PlazaSortBy, PlazaTask } from "@/types/plaza";
 
 const TASK_PAGE_SIZE = 6;
 const typeFilterTriggerBaseClassName =
-  "h-8.5 w-max max-w-sm shrink-0 rounded-full px-3 text-xs shadow-none transition-colors focus:ring-0 focus:ring-offset-0 [&_[data-slot=select-value]]:line-clamp-none [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate";
+  "h-8.5 w-max max-w-[min(24rem,100%)] min-w-0 shrink-0 rounded-full px-3 text-xs shadow-none transition-colors focus:ring-0 focus:ring-offset-0 [&_[data-slot=select-value]]:line-clamp-none [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate";
 
 function typeFilterTriggerClassName(active: boolean): string {
   return cn(
@@ -216,6 +216,15 @@ export default function TaskPlaza() {
     ready: stagePillReady,
   } = useSlidingPill<HTMLDivElement>(stageScope, 2);
 
+  const selectedTypeLabel =
+    selectedType === "all"
+      ? "全部企划类型"
+      : (projectTypes.find((type) => type.name === selectedType)?.name ?? selectedType);
+  const selectedTaskTypeLabel =
+    selectedTaskType === "all"
+      ? "全部任务类型"
+      : (taskTypes.find((type) => type.id === selectedTaskType)?.name ?? "任务类型");
+
   return (
     <ListPageLayout>
       {listQuery.isFetching && listQuery.data && (
@@ -296,7 +305,7 @@ export default function TaskPlaza() {
           >
             <SelectTrigger
               aria-label="排序"
-              className="h-8.5 w-30 shrink-0 rounded-full border-0 bg-transparent px-2.5 text-xs text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 dark:bg-transparent"
+              className="h-8.5 min-w-28 w-auto shrink-0 rounded-full border-0 bg-transparent px-2.5 text-xs text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 dark:bg-transparent"
             >
               <ArrowUpDown className="mr-1.5 h-3.5 w-3.5" />
               <SelectValue>
@@ -323,19 +332,16 @@ export default function TaskPlaza() {
         >
           <SelectTrigger
             aria-label="企划类型"
+            title={selectedType !== "all" ? selectedTypeLabel : undefined}
             className={typeFilterTriggerClassName(selectedType !== "all")}
           >
             <Filter className="mr-1.5 h-3.5 w-3.5 shrink-0" />
-            <SelectValue>
-              {selectedType === "all"
-                ? "全部企划类型"
-                : (projectTypes.find((type) => type.name === selectedType)?.name ?? selectedType)}
-            </SelectValue>
+            <SelectValue>{selectedTypeLabel}</SelectValue>
           </SelectTrigger>
           <FilterSelectContent>
             <SelectItem value="all">全部企划类型</SelectItem>
             {projectTypes.map((type) => (
-              <SelectItem key={type.id} value={type.name}>
+              <SelectItem key={type.id} value={type.name} title={type.name}>
                 {type.name}
               </SelectItem>
             ))}
@@ -352,19 +358,16 @@ export default function TaskPlaza() {
         >
           <SelectTrigger
             aria-label="任务类型"
+            title={selectedTaskType !== "all" ? selectedTaskTypeLabel : undefined}
             className={typeFilterTriggerClassName(selectedTaskType !== "all")}
           >
             <Filter className="mr-1.5 h-3.5 w-3.5 shrink-0" />
-            <SelectValue>
-              {selectedTaskType === "all"
-                ? "全部任务类型"
-                : (taskTypes.find((type) => type.id === selectedTaskType)?.name ?? "任务类型")}
-            </SelectValue>
+            <SelectValue>{selectedTaskTypeLabel}</SelectValue>
           </SelectTrigger>
           <FilterSelectContent>
             <SelectItem value="all">全部任务类型</SelectItem>
             {taskTypes.map((type) => (
-              <SelectItem key={type.id} value={type.id}>
+              <SelectItem key={type.id} value={type.id} title={type.name}>
                 {type.name}
               </SelectItem>
             ))}
@@ -412,7 +415,7 @@ export default function TaskPlaza() {
                 <span className="text-center">企划类型</span>
                 <span className="text-center">待接取</span>
               </div>
-              <span className="w-20 shrink-0 text-center">操作</span>
+              <span className="min-w-20 shrink-0 text-center">操作</span>
             </div>
             {groups.map((group, index) => (
               <ProjectGroupSection
@@ -451,13 +454,13 @@ function ProjectCoverThumbnail({ group }: { group: PlazaProjectGroup }): ReactEl
       className="relative size-10 shrink-0 rounded-xl border border-border/80 after:pointer-events-none after:absolute after:inset-0 after:rounded-xl after:ring-1 after:ring-inset after:ring-foreground/8"
       fallback={
         <span className="flex size-full items-center justify-center bg-gradient-to-br from-muted via-muted/80 to-secondary text-sm font-semibold text-muted-foreground/80">
-          {group.title.slice(0, 2)}
+          {firstGraphemes(group.title, 2, "?")}
         </span>
       }
     />
   ) : (
     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/80 bg-gradient-to-br from-muted via-muted/80 to-secondary text-sm font-semibold text-muted-foreground/80">
-      {group.title.slice(0, 2)}
+      {firstGraphemes(group.title, 2, "?")}
     </span>
   );
 
@@ -524,6 +527,8 @@ function ProjectGroupSection({
     (currentPage - 1) * TASK_PAGE_SIZE,
     currentPage * TASK_PAGE_SIZE,
   );
+  const formattedPendingCount = formatNumber(group.pendingCount);
+  const displayPendingCount = group.pendingCount > 999 ? "999+" : formattedPendingCount;
 
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-colors hover:border-foreground/15 dark:shadow-none">
@@ -563,10 +568,11 @@ function ProjectGroupSection({
           </span>
           <span className="flex justify-center">
             <span
-              aria-label={`待接取任务数 ${group.pendingCount}`}
+              title={`待接取任务数 ${formattedPendingCount}`}
+              aria-label={`待接取任务数 ${formattedPendingCount}`}
               className="inline-flex min-w-7 items-center justify-center rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium tabular-nums text-accent-soft-foreground"
             >
-              {group.pendingCount}
+              {displayPendingCount}
             </span>
           </span>
         </button>
@@ -574,7 +580,7 @@ function ProjectGroupSection({
           variant="outline"
           size="sm"
           nativeButton={false}
-          className="ml-auto h-7.5 w-20 shrink-0 rounded-full px-0 text-xs"
+          className="ml-auto h-7.5 min-w-20 shrink-0 rounded-full px-3 text-xs"
           render={
             <Link
               to={`/dashboard/planning/${group.projectId}`}
@@ -605,7 +611,7 @@ function ProjectGroupSection({
           {totalPages > 1 && (
             <nav
               aria-label={`${group.title}任务分页`}
-              className="flex items-center justify-center gap-1 border-t border-border/60 bg-muted/20 py-3"
+              className="flex items-center justify-center gap-2 border-t border-border/60 bg-muted/20 py-3"
             >
               <Button
                 type="button"
@@ -620,31 +626,30 @@ function ProjectGroupSection({
               </Button>
               <Select
                 value={String(currentPage)}
-                onValueChange={(value: string | null): void => {
-                  if (value !== null) setPage(Number(value));
+                onValueChange={(value) => {
+                  const next = Number(value);
+                  if (Number.isInteger(next) && next >= 1 && next <= totalPages) setPage(next);
                 }}
               >
                 <SelectTrigger
+                  size="sm"
                   aria-label="选择任务页码"
-                  title="选择页码，快速跳转"
-                  className="min-w-20 rounded-full"
+                  className="h-8 w-auto min-w-20 rounded-full px-3 text-xs font-medium tabular-nums"
                 >
-                  <SelectValue aria-live="polite" aria-atomic="true">
-                    {currentPage} / {totalPages}
+                  <SelectValue>
+                    {formatNumber(currentPage)} / {formatNumber(totalPages)}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent
-                  align="center"
-                  alignItemWithTrigger={false}
-                  className="max-h-[min(16rem,var(--available-height))]"
-                >
-                  <SelectGroup>
-                    {Array.from({ length: totalPages }, (_, index) => (
-                      <SelectItem key={index + 1} value={String(index + 1)}>
-                        第 {index + 1} 页
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
+                <SelectContent>
+                  {getTaskPageOptions(currentPage, totalPages).map((pageNumber) => (
+                    <SelectItem
+                      key={pageNumber}
+                      value={String(pageNumber)}
+                      className="tabular-nums"
+                    >
+                      第 {pageNumber} 页
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <Button
@@ -741,12 +746,36 @@ function PlazaTaskCard({ group, task, claiming, onClaim }: PlazaTaskCardProps) {
   );
 }
 
-/** 等待天数文案：后端时间为服务器本地时间，按本地时区换算天数 */
-function waitLabel(createdAt: string): string {
-  const createdAtMs = new Date(createdAt.replace(" ", "T")).getTime();
-  if (Number.isNaN(createdAtMs)) {
+/** 超多页码时仅渲染首尾与当前页邻域，避免挂载数百个 SelectItem 卡顿 */
+function getTaskPageOptions(currentPage: number, totalPages: number): number[] {
+  if (totalPages <= 30) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+  const pages = new Set<number>([1, totalPages]);
+  const start = Math.max(1, currentPage - 10);
+  const end = Math.min(totalPages, currentPage + 10);
+  for (let p = start; p <= end; p += 1) {
+    pages.add(p);
+  }
+  return Array.from(pages).sort((a, b) => a - b);
+}
+
+/** 等待天数文案：后端时间为服务器本地时间，按本地午夜换算天数 */
+function waitLabel(createdAt?: string | null): string {
+  if (!createdAt?.trim()) {
     return "";
   }
-  const days = Math.max(0, Math.floor((Date.now() - createdAtMs) / DAY_MS));
-  return days === 0 ? "今天发布" : `等待 ${days} 天`;
+  const created = new Date(createdAt.replace(" ", "T"));
+  if (Number.isNaN(created.getTime())) {
+    return "";
+  }
+  const todayMidnight = new Date();
+  todayMidnight.setHours(0, 0, 0, 0);
+  const createdMidnight = new Date(created);
+  createdMidnight.setHours(0, 0, 0, 0);
+  const days = Math.max(
+    0,
+    Math.round((todayMidnight.getTime() - createdMidnight.getTime()) / DAY_MS),
+  );
+  return days === 0 ? "今天发布" : `等待 ${formatNumber(days)} 天`;
 }

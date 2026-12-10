@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { Check, Clock3, ExternalLink, X } from "lucide-react";
 
@@ -19,8 +20,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
+import { useConfirm } from "@/hooks/useConfirm";
 import { usePageQuery } from "@/hooks/usePageQuery";
 import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import {
   ORGANIZATION_ADMIN_PAGE_SIZE as PAGE_SIZE,
   organizationDeletionRequestsQuery,
@@ -36,7 +39,9 @@ function targetPath(request: DeletionRequestVO): string {
 
 function DeletionRequestsContent() {
   const location = useLocation();
+  const confirm = useConfirm();
   const [page, setPage] = usePageQuery();
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const listQuery = useApiQuery(organizationDeletionRequestsQuery(page));
   const requests = listQuery.data?.list ?? [];
   const total = listQuery.data?.total ?? 0;
@@ -46,10 +51,33 @@ function DeletionRequestsContent() {
     invalidate: [["deletionRequests"], ["projects"], ["items"], ["workshop"], ["plaza"]],
   });
 
+  function toggleReason(id: string): void {
+    setExpandedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
   async function review(
     request: DeletionRequestVO,
     status: "APPROVED" | "REJECTED",
   ): Promise<void> {
+    if (status === "APPROVED") {
+      const targetLabel = request.targetType === "ITEM" ? "项目" : "企划";
+      const requestTitle = request.title?.trim() || "未命名";
+      const reasonText = request.reason?.trim();
+      const confirmed = await confirm({
+        title: `通过删除${targetLabel}申请？`,
+        description: reasonText
+          ? `通过后将永久删除${targetLabel}「${requestTitle}」。申请原因：${reasonText}`
+          : `通过后将永久删除${targetLabel}「${requestTitle}」。`,
+        confirmText: "通过并删除",
+        variant: "destructive",
+      });
+      if (!confirmed) return;
+    }
     try {
       await reviewMutation.mutateAsync({ id: request.id, status });
       $tip(status === "APPROVED" ? "已通过并删除" : "已拒绝删除申请", "success");
@@ -99,69 +127,103 @@ function DeletionRequestsContent() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {requests.map((request) => (
-                  <TableRow key={request.id} className="hover:bg-muted/25">
-                    <TableCell className="py-3.5 pl-5">
-                      <Badge
-                        variant="outline"
-                        className="border-border bg-muted/60 text-foreground"
+                {requests.map((request) => {
+                  const requestTitle = request.title?.trim() || "—";
+                  const reasonText = request.reason?.trim() || "";
+                  const requesterName = request.requesterName?.trim() || "—";
+                  const canExpandReason = reasonText.length > 60;
+                  const isReasonExpanded = expandedIds.has(request.id);
+                  return (
+                    <TableRow key={request.id} className="hover:bg-muted/25">
+                      <TableCell className="py-3.5 pl-5">
+                        <Badge
+                          variant="outline"
+                          className="border-border bg-muted/60 text-foreground"
+                        >
+                          {request.targetType === "ITEM" ? "项目" : "企划"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell
+                        className="max-w-48 truncate py-3.5 font-medium text-foreground"
+                        title={requestTitle}
                       >
-                        {request.targetType === "ITEM" ? "项目" : "企划"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="max-w-48 truncate py-3.5 font-medium text-foreground">
-                      {request.title}
-                    </TableCell>
-                    <TableCell className="max-w-72 truncate py-3.5 text-muted-foreground">
-                      {request.reason}
-                    </TableCell>
-                    <TableCell className="py-3.5 text-muted-foreground">
-                      {request.requesterName}
-                    </TableCell>
-                    <TableCell className="py-3.5 text-muted-foreground tabular-nums">
-                      {formatDate(request.createdAt)}
-                    </TableCell>
-                    <TableCell className="py-3.5 pr-5 text-right">
-                      <div className="flex justify-end gap-1.5">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          render={
-                            <Link
-                              to={targetPath(request)}
-                              state={{
-                                ...location.state,
-                                listReturnTo: location.pathname + location.search,
-                              }}
-                            />
-                          }
-                        >
-                          <ExternalLink className="size-4" />
-                          查看
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={reviewMutation.isPending}
-                          onClick={() => void review(request, "APPROVED")}
-                        >
-                          <Check className="size-4" />
-                          通过
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          disabled={reviewMutation.isPending}
-                          onClick={() => void review(request, "REJECTED")}
-                        >
-                          <X className="size-4" />
-                          拒绝
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                        {requestTitle}
+                      </TableCell>
+                      <TableCell className="max-w-80 py-3.5 whitespace-normal text-muted-foreground">
+                        {reasonText ? (
+                          <div className="flex flex-col items-start gap-1">
+                            <p
+                              title={reasonText}
+                              className={cn("wrap-anywhere", !isReasonExpanded && "line-clamp-2")}
+                            >
+                              {reasonText}
+                            </p>
+                            {canExpandReason ? (
+                              <button
+                                type="button"
+                                className="cursor-pointer text-xs font-medium text-primary underline-offset-4 hover:underline"
+                                onClick={() => toggleReason(request.id)}
+                              >
+                                {isReasonExpanded ? "收起" : "展开"}
+                              </button>
+                            ) : null}
+                          </div>
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
+                      <TableCell
+                        className="max-w-36 truncate py-3.5 text-muted-foreground"
+                        title={requesterName}
+                      >
+                        {requesterName}
+                      </TableCell>
+                      <TableCell className="py-3.5 text-muted-foreground tabular-nums">
+                        {formatDate(request.createdAt)}
+                      </TableCell>
+                      <TableCell className="py-3.5 pr-5 text-right">
+                        <div className="flex justify-end gap-1.5">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            nativeButton={false}
+                            render={
+                              <Link
+                                to={targetPath(request)}
+                                state={{
+                                  ...location.state,
+                                  listReturnTo: location.pathname + location.search,
+                                }}
+                              />
+                            }
+                          >
+                            <ExternalLink className="size-4" />
+                            查看
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={reviewMutation.isPending}
+                            onClick={() => void review(request, "APPROVED")}
+                          >
+                            <Check className="size-4" />
+                            通过
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            disabled={reviewMutation.isPending}
+                            onClick={() => void review(request, "REJECTED")}
+                          >
+                            <X className="size-4" />
+                            拒绝
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
@@ -171,6 +233,7 @@ function DeletionRequestsContent() {
             page={page}
             pageSize={PAGE_SIZE}
             total={total}
+            disabled={listQuery.isLoading}
             onPageChange={setPage}
           />
         </>

@@ -213,7 +213,7 @@ export default function TaskSubmitPanel({
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="break-words">{title ?? `提交任务：${taskName}`}</DialogTitle>
+          <DialogTitle className="wrap-anywhere">{title ?? `提交任务：${taskName}`}</DialogTitle>
         </DialogHeader>
 
         <div className="min-w-0 max-h-[60vh] space-y-4 overflow-y-auto pr-0.5">

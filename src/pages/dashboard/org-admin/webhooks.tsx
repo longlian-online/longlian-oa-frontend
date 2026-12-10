@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/table";
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useConfirm } from "@/hooks/useConfirm";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDurationMs, formatNumber, middleTruncate } from "@/lib/format";
 import { ORG_WEBHOOKS_QUERY_KEY, orgWebhooksQuery } from "@/queries/orgWebhook";
 import {
   WEBHOOK_ALL_EVENT_LABELS,
@@ -54,6 +54,12 @@ const ENDPOINT_STATUS_META: Record<WebhookEndpointStatus, { label: string; badge
   },
 };
 
+const INITIAL_VISIBLE_ENDPOINTS = 30;
+
+const FALLBACK_ENDPOINT_STATUS_META = {
+  label: "未知状态",
+  badgeClass: "border-border bg-muted/70 text-muted-foreground",
+};
 function showFailure(error: unknown, fallback: string): void {
   if (error instanceof ApiError) {
     error.silence();
@@ -73,6 +79,10 @@ function OrgWebhooksContent(): ReactElement {
   const [revealedSecret, setRevealedSecret] = useState<RevealedWebhookSecret | null>(null);
   const [logsEndpoint, setLogsEndpoint] = useState<OrgWebhookEndpointVO | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_ENDPOINTS);
+  const visibleEndpoints =
+    endpoints.length > visibleCount ? endpoints.slice(0, visibleCount) : endpoints;
+  const remainingEndpoints = endpoints.length - visibleEndpoints.length;
 
   const toggleMutation = useApiMutation({
     mutationFn: (input: { endpoint: OrgWebhookEndpointVO; enabled: boolean }) =>
@@ -146,7 +156,7 @@ function OrgWebhooksContent(): ReactElement {
       const result = await testOrgWebhook(endpoint.id);
       if (result.success) {
         $tip(
-          `测试成功 · HTTP ${result.httpStatus ?? 200}${result.durationMs !== null ? ` (${result.durationMs} ms)` : ""}`,
+          `测试成功 · HTTP ${result.httpStatus ?? 200}${result.durationMs !== null ? ` (${formatDurationMs(result.durationMs)})` : ""}`,
           "success",
         );
       } else {
@@ -187,120 +197,168 @@ function OrgWebhooksContent(): ReactElement {
           description="创建组织级 Webhook 端点后，系统将在任务、企划或治理事件发生时异步推送通知。"
         />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/35 hover:bg-muted/35">
-                <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
-                  名称
-                </TableHead>
-                <TableHead className="text-xs font-medium text-muted-foreground">
-                  投递地址
-                </TableHead>
-                <TableHead className="text-xs font-medium text-muted-foreground">
-                  订阅事件
-                </TableHead>
-                <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
-                <TableHead className="text-xs font-medium text-muted-foreground">
-                  最近投递
-                </TableHead>
-                <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
-                  操作
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {endpoints.map((endpoint) => {
-                const statusMeta = ENDPOINT_STATUS_META[endpoint.status];
-                const isEnabled = endpoint.status === "ENABLED";
-                return (
-                  <TableRow key={endpoint.id} className="hover:bg-muted/25">
-                    <TableCell className="py-3.5 pl-5 font-medium text-foreground">
-                      {endpoint.name}
-                    </TableCell>
-                    <TableCell className="max-w-60 truncate py-3.5 font-mono text-xs text-muted-foreground">
-                      {endpoint.url}
-                    </TableCell>
-                    <TableCell className="py-3.5">
-                      <div className="flex max-w-64 flex-wrap gap-1">
-                        {endpoint.events.slice(0, 3).map((eventType) => (
-                          <Badge key={eventType} variant="outline" className="text-xs">
-                            {WEBHOOK_ALL_EVENT_LABELS[eventType] ?? eventType}
-                          </Badge>
-                        ))}
-                        {endpoint.events.length > 3 ? (
-                          <Badge variant="outline" className="text-xs tabular-nums">
-                            +{endpoint.events.length - 3}
-                          </Badge>
-                        ) : null}
-                      </div>
-                    </TableCell>
-                    <TableCell className="py-3.5">
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={isEnabled}
-                          disabled={toggleMutation.isPending}
-                          aria-label={`切换 ${endpoint.name} 启用状态`}
-                          onCheckedChange={(checked) => void handleToggle(endpoint, checked)}
-                        />
-                        <Badge variant="outline" className={statusMeta.badgeClass}>
-                          {statusMeta.label}
-                        </Badge>
-                      </div>
-                    </TableCell>
-                    <TableCell className="py-3.5 text-xs text-muted-foreground tabular-nums">
-                      {endpoint.lastDeliveredAt
-                        ? `${endpoint.lastStatusCode ?? "-"} · ${formatDate(endpoint.lastDeliveredAt)}`
-                        : "暂无"}
-                    </TableCell>
-                    <TableCell className="py-3.5 pr-5 text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={testingId === endpoint.id}
-                          onClick={() => void handleTest(endpoint)}
-                        >
-                          {testingId === endpoint.id ? "测试中..." : "测试"}
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => setLogsEndpoint(endpoint)}>
-                          日志
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setEditingEndpoint(endpoint);
-                            setFormOpen(true);
-                          }}
-                        >
-                          编辑
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={rotateMutation.isPending}
-                          onClick={() => void handleRotateSecret(endpoint)}
-                        >
-                          轮换密钥
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          disabled={deleteMutation.isPending}
-                          onClick={() => void handleDelete(endpoint)}
-                        >
-                          删除
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+        <>
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/35 hover:bg-muted/35">
+                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                    名称
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    投递地址
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    订阅事件
+                  </TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
+                  <TableHead className="text-xs font-medium text-muted-foreground">
+                    最近投递
+                  </TableHead>
+                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                    操作
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visibleEndpoints.map((endpoint) => {
+                  const statusMeta = ENDPOINT_STATUS_META[endpoint.status] ?? {
+                    ...FALLBACK_ENDPOINT_STATUS_META,
+                    label: endpoint.status || FALLBACK_ENDPOINT_STATUS_META.label,
+                  };
+                  const isEnabled = endpoint.status === "ENABLED";
+                  return (
+                    <TableRow key={endpoint.id} className="hover:bg-muted/25">
+                      <TableCell
+                        className="max-w-48 truncate py-3.5 pl-5 font-medium text-foreground"
+                        title={endpoint.name}
+                      >
+                        {endpoint.name}
+                      </TableCell>
+                      <TableCell
+                        className="max-w-60 truncate py-3.5 font-mono text-xs text-muted-foreground"
+                        title={endpoint.url}
+                      >
+                        {middleTruncate(endpoint.url, 38, 14)}
+                      </TableCell>
+                      <TableCell className="py-3.5">
+                        {endpoint.events.length === 0 ? (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        ) : (
+                          <div className="flex max-w-64 flex-wrap gap-1">
+                            {endpoint.events.slice(0, 3).map((eventType) => {
+                              const eventLabel = WEBHOOK_ALL_EVENT_LABELS[eventType] ?? eventType;
+                              return (
+                                <Badge
+                                  key={eventType}
+                                  variant="outline"
+                                  title={eventLabel}
+                                  className="max-w-48 truncate text-xs"
+                                >
+                                  {eventLabel}
+                                </Badge>
+                              );
+                            })}
+                            {endpoint.events.length > 3 ? (
+                              <Badge variant="outline" className="text-xs tabular-nums">
+                                +{formatNumber(endpoint.events.length - 3)}
+                              </Badge>
+                            ) : null}
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className="py-3.5">
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center gap-2">
+                            <Switch
+                              checked={isEnabled}
+                              disabled={toggleMutation.isPending}
+                              aria-label={`切换 ${endpoint.name} 启用状态`}
+                              onCheckedChange={(checked) => void handleToggle(endpoint, checked)}
+                            />
+                            <Badge variant="outline" className={statusMeta.badgeClass}>
+                              {statusMeta.label}
+                            </Badge>
+                          </div>
+                          {endpoint.status === "CIRCUIT_OPEN" &&
+                          endpoint.consecutiveFailures > 0 ? (
+                            <span className="text-xs text-status-danger tabular-nums">
+                              连续失败 {formatNumber(endpoint.consecutiveFailures)} 次
+                            </span>
+                          ) : null}
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-3.5 text-xs text-muted-foreground tabular-nums">
+                        {endpoint.lastDeliveredAt
+                          ? `${endpoint.lastStatusCode ?? "-"} · ${formatDate(endpoint.lastDeliveredAt)}`
+                          : "暂无"}
+                      </TableCell>
+                      <TableCell className="py-3.5 pr-5 text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={testingId === endpoint.id}
+                            onClick={() => void handleTest(endpoint)}
+                          >
+                            {testingId === endpoint.id ? "测试中..." : "测试"}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setLogsEndpoint(endpoint)}
+                          >
+                            日志
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setEditingEndpoint(endpoint);
+                              setFormOpen(true);
+                            }}
+                          >
+                            编辑
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={rotateMutation.isPending}
+                            onClick={() => void handleRotateSecret(endpoint)}
+                          >
+                            轮换密钥
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            disabled={deleteMutation.isPending}
+                            onClick={() => void handleDelete(endpoint)}
+                          >
+                            删除
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+          {remainingEndpoints > 0 ? (
+            <div className="flex justify-center">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-full"
+                onClick={() => setVisibleCount((current) => current + INITIAL_VISIBLE_ENDPOINTS)}
+              >
+                加载更多（剩余 {formatNumber(remainingEndpoints)} 个端点）
+              </Button>
+            </div>
+          ) : null}
+        </>
       )}
 
       <WebhookFormDialog

@@ -195,12 +195,18 @@ export default function AppBreadcrumb() {
                 <Link
                   to={item.to}
                   state={location.state}
-                  className="-mx-1.5 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  title={item.label}
+                  className="-mx-1.5 max-w-48 truncate rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {item.label}
                 </Link>
               ) : (
-                <span className={cn(isLast && "font-medium text-foreground")}>{item.label}</span>
+                <span
+                  title={item.label}
+                  className={cn("max-w-48 truncate", isLast && "font-medium text-foreground")}
+                >
+                  {item.label}
+                </span>
               )}
             </li>
           );

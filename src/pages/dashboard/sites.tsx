@@ -14,6 +14,7 @@ import { ArrowUpRight, Check, Copy, Globe, Search, SlidersHorizontal, X } from "
 import { Link, Navigate, useLocation, useSearchParams } from "react-router";
 
 import EmptyState from "@/components/EmptyState";
+import HorizontalScrollStrip from "@/components/HorizontalScrollStrip";
 import ListPageLayout from "@/components/ListPageLayout";
 import PageLoading from "@/components/PageLoading";
 import PaginationBar from "@/components/PaginationBar";
@@ -24,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useSlidingPill } from "@/hooks/useSlidingPill";
+import { formatNumber } from "@/lib/format";
 import { hasOrgSiteManageAccess } from "@/lib/organizationRole";
 import {
   UNGROUPED_SITE_KEY,
@@ -106,47 +108,56 @@ const SiteFilterBar = memo(function SiteFilterBar({
   } = useSlidingPill<HTMLDivElement>(selectedGroup, groupOptions.length);
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card/80 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.03)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none">
-      <div
-        ref={groupNavRef}
-        role="group"
-        aria-label="站点分组筛选"
-        className="relative isolate flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card/80 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.03)] @min-[48rem]:flex-row @min-[48rem]:items-center @min-[48rem]:justify-between dark:shadow-none">
+      <HorizontalScrollStrip
+        className="min-w-0 flex-1"
+        contentClassName="py-0.5"
+        fadeFromClassName="from-card"
       >
-        <span
-          ref={groupIndicatorRef}
-          aria-hidden="true"
-          className={cn(
-            "motion-sliding-pill pointer-events-none absolute top-0 left-0 z-0 rounded-full border border-accent-soft-border bg-accent-soft",
-            groupPillReady ? "opacity-100" : "opacity-0",
-          )}
-        />
-        {groupOptions.map((option) => {
-          const active = selectedGroup === option.key;
-          return (
-            <button
-              key={option.key}
-              type="button"
-              aria-pressed={active}
-              data-pill-active={active ? "true" : undefined}
-              onClick={() => onGroupChange(option.key)}
-              className={cn(
-                "relative z-10 inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs transition-colors duration-200 ease-smooth outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                active
-                  ? groupPillReady
-                    ? "border-transparent font-medium text-accent-soft-foreground"
-                    : "border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground"
-                  : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
-              )}
-            >
-              <span>{option.label}</span>
-              {option.count !== undefined && (
-                <span className="tabular-nums opacity-65">{option.count}</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+        <div
+          ref={groupNavRef}
+          role="group"
+          aria-label="站点分组筛选"
+          className="relative isolate inline-flex items-center gap-1"
+        >
+          <span
+            ref={groupIndicatorRef}
+            aria-hidden="true"
+            className={cn(
+              "motion-sliding-pill pointer-events-none absolute top-0 left-0 z-0 rounded-full border border-accent-soft-border bg-accent-soft",
+              groupPillReady ? "opacity-100" : "opacity-0",
+            )}
+          />
+          {groupOptions.map((option) => {
+            const active = selectedGroup === option.key;
+            return (
+              <button
+                key={option.key}
+                type="button"
+                aria-pressed={active}
+                data-pill-active={active ? "true" : undefined}
+                title={option.label}
+                onClick={() => onGroupChange(option.key)}
+                className={cn(
+                  "relative z-10 inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs transition-colors duration-200 ease-smooth outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active
+                    ? groupPillReady
+                      ? "border-transparent font-medium text-accent-soft-foreground"
+                      : "border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground"
+                    : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
+                )}
+              >
+                <span className="max-w-44 truncate">{option.label}</span>
+                {option.count !== undefined && (
+                  <span className="shrink-0 tabular-nums opacity-65">
+                    {formatNumber(option.count)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </HorizontalScrollStrip>
 
       <div className="flex shrink-0 items-center gap-2">
         <form
@@ -155,7 +166,7 @@ const SiteFilterBar = memo(function SiteFilterBar({
             event.preventDefault();
             onSearchSubmit(keyword);
           }}
-          className="flex h-9 min-w-0 flex-1 items-center gap-1 rounded-full border border-border/80 bg-background/80 pl-3 pr-1 transition-colors focus-within:border-foreground/30 focus-within:bg-background hover:border-foreground/20 sm:w-64 lg:w-72 dark:bg-background/60"
+          className="flex h-9 min-w-0 flex-1 items-center gap-1 rounded-full border border-border/80 bg-background/80 pl-3 pr-1 transition-colors focus-within:border-foreground/30 focus-within:bg-background hover:border-foreground/20 @min-[48rem]:w-64 @min-[48rem]:flex-none @min-[64rem]:w-72 dark:bg-background/60"
         >
           <Search
             aria-hidden="true"
@@ -196,7 +207,10 @@ const SiteFilterBar = memo(function SiteFilterBar({
 
         {canManageSites && (
           <>
-            <div className="hidden h-4 w-px shrink-0 bg-border/80 sm:block" aria-hidden="true" />
+            <div
+              className="hidden h-4 w-px shrink-0 bg-border/80 @min-[48rem]:block"
+              aria-hidden="true"
+            />
             <Link
               to="/dashboard/org-admin/sites"
               className={cn(
@@ -470,16 +484,21 @@ export default function OrganizationSitesPage(): ReactElement | null {
           <div className="flex flex-col gap-7">
             {groupedEntries.map((group) => (
               <section key={group.key} aria-label={group.label} className="space-y-3">
-                <div className="flex items-center gap-2 px-1">
-                  <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                <div className="flex items-baseline gap-2 px-1">
+                  <h2 className="min-w-0 wrap-anywhere text-sm font-semibold tracking-tight text-foreground">
                     {group.label}
                   </h2>
-                  <span className="text-xs tabular-nums text-muted-foreground">
-                    {group.items.length}
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                    {formatNumber(group.items.length)}
                   </span>
                 </div>
 
-                <div className="motion-stagger-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,15.5rem),1fr))] gap-3.5">
+                <div
+                  className={cn(
+                    filteredSites.length <= 40 && "motion-stagger-grid",
+                    "grid grid-cols-[repeat(auto-fill,minmax(min(100%,15.5rem),1fr))] gap-3.5",
+                  )}
+                >
                   {group.items.map((site) => {
                     const host = formatSiteHost(site.url);
                     const isCopied = copiedId === site.id;
@@ -524,24 +543,34 @@ export default function OrganizationSitesPage(): ReactElement | null {
                           </div>
 
                           <div className="px-4 pb-3">
-                            <h3 className="truncate text-sm font-medium tracking-[-0.01em] text-foreground">
+                            <h3
+                              title={site.name}
+                              className="truncate text-sm font-medium tracking-[-0.01em] text-foreground"
+                            >
                               <a
                                 href={site.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                title={site.name}
                                 className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
                               >
                                 {site.name}
                               </a>
                             </h3>
-                            <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
+                            <p
+                              title={site.description || undefined}
+                              className="mt-1 line-clamp-2 min-h-10 wrap-anywhere text-xs leading-5 text-muted-foreground"
+                            >
                               {site.description ?? ""}
                             </p>
                           </div>
                         </div>
 
                         <div className="flex items-center justify-between gap-2 px-4 pb-3.5">
-                          <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs text-muted-foreground">
+                          <span
+                            title={site.url}
+                            className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs text-muted-foreground"
+                          >
                             <span
                               aria-hidden="true"
                               className="size-1.5 shrink-0 rounded-full bg-primary/45"

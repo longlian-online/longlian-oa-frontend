@@ -171,10 +171,16 @@ function TaskSlotOverviewPanel({
                           />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-foreground">
+                          <span
+                            title={label}
+                            className="block truncate text-sm font-medium text-foreground"
+                          >
                             {label}
                           </span>
-                          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                          <span
+                            title={assigneeText}
+                            className="mt-0.5 block truncate text-xs text-muted-foreground"
+                          >
                             {assigneeText}
                           </span>
                         </span>
@@ -656,11 +662,11 @@ function ItemWorkflowInstance({
   }
 
   return (
-    <div className="grid items-start gap-5 @min-[62rem]:grid-cols-[minmax(0,1fr)_22rem] @min-[76rem]:grid-cols-[minmax(0,1fr)_24rem] @min-[88rem]:grid-cols-[minmax(0,1fr)_26rem]">
-      <header className="flex flex-wrap items-start justify-between gap-4 @min-[62rem]:col-span-2">
-        <div className="min-w-0">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 @min-[62rem]:grid-cols-[minmax(0,1fr)_22rem] @min-[76rem]:grid-cols-[minmax(0,1fr)_24rem] @min-[88rem]:grid-cols-[minmax(0,1fr)_26rem]">
+      <header className="flex min-w-0 flex-wrap items-start justify-between gap-4 @min-[62rem]:col-span-2">
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="break-words text-xl font-semibold tracking-tight text-foreground">
+            <h1 className="min-w-0 wrap-anywhere text-xl font-semibold tracking-tight text-foreground">
               {taskFlow.itemTitle}
             </h1>
             {taskFlow.status === "COMPLETED" && (
@@ -669,12 +675,14 @@ function ItemWorkflowInstance({
               </span>
             )}
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted-foreground">
-            <span>流程模板：{taskFlow.name}</span>
+          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted-foreground">
+            <span className="min-w-0 wrap-anywhere">流程模板：{taskFlow.name}</span>
             {taskFlow.description && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="truncate">{taskFlow.description}</span>
+                <span className="min-w-0 max-w-full truncate" title={taskFlow.description}>
+                  {taskFlow.description}
+                </span>
               </>
             )}
           </div>
@@ -733,13 +741,13 @@ function ItemWorkflowInstance({
       {entryError && (
         <p
           role="alert"
-          className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none xl:col-span-2"
+          className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none @min-[62rem]:col-span-2"
         >
           {entryError}
         </p>
       )}
 
-      <div className="min-w-0 xl:row-span-2">
+      <div className="min-w-0 @min-[62rem]:row-span-2">
         <TaskFlowViewer
           selectedNodeId={selectedNodeId}
           initialNodeId={taskFlow.nodes.find((node) => node.taskInstanceId === taskInstanceId)?.id}
@@ -756,7 +764,7 @@ function ItemWorkflowInstance({
         />
       </div>
 
-      <div ref={detailPanelRef} className="min-w-0 xl:sticky xl:top-4">
+      <div ref={detailPanelRef} className="min-w-0 @min-[62rem]:sticky @min-[62rem]:top-4">
         {selectedNode ? (
           <div>
             <TaskDetailPanel
@@ -927,7 +935,7 @@ function ItemWorkflowInstance({
       <Dialog open={Boolean(rejectTarget)} onOpenChange={(open) => !open && setRejectTarget(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="break-words">
+            <DialogTitle className="wrap-anywhere">
               打回任务{rejectTarget ? `：${rejectTarget.name}` : ""}
             </DialogTitle>
           </DialogHeader>
@@ -940,7 +948,7 @@ function ItemWorkflowInstance({
               onChange={(event) => setRejectComment(event.target.value)}
             />
             <span className="text-right text-xs tabular-nums text-muted-foreground">
-              {rejectComment.trim().length} / 500
+              {rejectComment.length} / 500
             </span>
           </div>
           <DialogFooter>

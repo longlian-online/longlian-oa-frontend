@@ -6,6 +6,15 @@ import type {
 
 const VERSION = /^(0|[1-9]\d{0,6})\.(0|[1-9]\d{0,6})\.(0|[1-9]\d{0,6})$/;
 
+const releaseTimeFormatter = new Intl.DateTimeFormat("sv-SE", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
 export function formatProductVersion(value?: string | null): string {
   const version = value?.trim() ?? "";
   if (!version) return "";
@@ -15,9 +24,16 @@ export function formatProductVersion(value?: string | null): string {
 }
 
 export function formatReleaseTime(value?: string | null): string {
-  if (!value) return "";
-  const matched = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(value);
-  return matched ? `${matched[1]} ${matched[2]}` : value;
+  const raw = value?.trim() ?? "";
+  if (!raw) return "";
+  if (/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(raw)) {
+    const date = new Date(raw);
+    if (!Number.isNaN(date.getTime())) {
+      return releaseTimeFormatter.format(date);
+    }
+  }
+  const matched = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(raw);
+  return matched ? `${matched[1]} ${matched[2]}` : raw;
 }
 
 export function normalizeVersionInput(value: string): string {
@@ -52,6 +68,8 @@ export function validateProductRelease(
     if (!normalized) return `${label}不能为空`;
     if (!VERSION.test(normalized)) return "版本格式不正确";
   }
+  if (values.title.trim().length > 40) return "标题最多 40 字";
+  if (values.summary.trim().length > 120) return "摘要最多 120 字";
   if (values.content.trim().length > 4000) return "更新说明最多 4000 字";
   if (!publish) return null;
   if (!values.title.trim()) return "标题不能为空";

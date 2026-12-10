@@ -20,6 +20,7 @@ import {
   Folder,
   FolderPlus,
   Globe,
+  ImageOff,
   ImagePlus,
   Link2,
   Loader2,
@@ -105,6 +106,7 @@ import {
   DOC_TEXTAREA_CLASS,
   DOC_TRIGGER_BUTTON_CLASS,
 } from "@/lib/formStyles";
+import { formatNumber } from "@/lib/format";
 import { UNGROUPED_SITE_KEY, formatSiteHost, isSafeHttpUrl } from "@/lib/siteListView";
 import { cn } from "@/lib/utils";
 import {
@@ -128,6 +130,7 @@ type SiteIconMode = "lucide" | "upload";
 
 const VALID_ICON_NAME_PATTERN = /^[A-Z][A-Za-z0-9]*$/;
 const RESERVED_UNGROUPED_NAME = "其他";
+const COLLAPSED_GROUP_LIMIT = 8;
 
 function normalizeIconUploadFile(file: File): File {
   if (/\.(jpe?g|png|webp|avif)$/i.test(file.name)) {
@@ -193,6 +196,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
   const [form, setForm] = useState<SiteFormState>(EMPTY_FORM);
 
   const [groupDialogOpen, setGroupDialogOpen] = useState(false);
+  const [groupsExpanded, setGroupsExpanded] = useState(false);
   const [editingGroup, setEditingGroup] = useState<OrganizationSiteGroupVO | null>(null);
   const [groupForm, setGroupForm] = useState<GroupFormState>(EMPTY_GROUP_FORM);
 
@@ -415,7 +419,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
     try {
       const description =
         group.siteCount > 0
-          ? `该分组下共有 ${group.siteCount} 个站点，删除分组后这些站点将归入「其他」，不会删除站点本身。`
+          ? `该分组下共有 ${formatNumber(group.siteCount)} 个站点，删除分组后这些站点将归入「其他」，不会删除站点本身。`
           : `确定要删除分组「${group.name}」吗？`;
       const confirmed = await confirm({
         title: "删除分组？",
@@ -584,8 +588,11 @@ function OrganizationSitesAdminContent(): ReactElement | null {
 
   const selectedGroupOption = groups.find((group) => group.id === form.groupId);
   const selectedGroupLabel = selectedGroupOption
-    ? `${selectedGroupOption.name}（权重 ${selectedGroupOption.priority}）`
+    ? `${selectedGroupOption.name}（权重 ${formatNumber(selectedGroupOption.priority)}）`
     : "未分组（其他）";
+  const hasCollapsedGroups = groups.length > COLLAPSED_GROUP_LIMIT;
+  const visibleGroups =
+    hasCollapsedGroups && !groupsExpanded ? groups.slice(0, COLLAPSED_GROUP_LIMIT) : groups;
 
   return (
     <ListPageLayout className="gap-5">
@@ -626,31 +633,51 @@ function OrganizationSitesAdminContent(): ReactElement | null {
           aria-label="站点分组"
           className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
         >
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-medium text-foreground">站点分组</h2>
-            <span className="text-xs tabular-nums text-muted-foreground">{groups.length}</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-medium text-foreground">站点分组</h2>
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {formatNumber(groups.length)}
+              </span>
+            </div>
+            {hasCollapsedGroups && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 rounded-full px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                onClick={() => setGroupsExpanded((prev) => !prev)}
+              >
+                {groupsExpanded ? "收起分组" : `展开全部 ${formatNumber(groups.length)} 个分组`}
+              </Button>
+            )}
           </div>
 
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15.5rem),1fr))] gap-2.5">
-            {groups.map((group, index) => {
+            {visibleGroups.map((group, index) => {
               const isGroupMutating = mutatingGroupId === group.id;
               return (
                 <div
                   key={group.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background/60 px-3.5 py-2.5"
+                  className="flex items-start justify-between gap-2 rounded-xl border border-border bg-background/60 px-3.5 py-2.5"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-xs tabular-nums text-muted-foreground">
-                        #{index + 1}
+                        #{formatNumber(index + 1)}
                       </span>
-                      <span className="truncate text-sm font-medium text-foreground">
+                      <span
+                        title={group.name}
+                        className="truncate text-sm font-medium text-foreground"
+                      >
                         {group.name}
                       </span>
                     </div>
                     <div className="mt-1 text-xs tabular-nums text-muted-foreground">
-                      {group.siteCount} 个站点 · 权重{" "}
-                      <span className="font-medium text-foreground">{group.priority}</span>
+                      {formatNumber(group.siteCount)} 个站点 · 权重{" "}
+                      <span className="font-medium text-foreground">
+                        {formatNumber(group.priority)}
+                      </span>
                     </div>
                   </div>
 
@@ -731,12 +758,10 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                 {sites.map((site) => {
                   const isMutating = mutatingId === site.id;
                   const isEnabled = site.status === "ENABLED";
+                  const mutedCellClass = !isEnabled ? "opacity-65" : undefined;
                   return (
-                    <TableRow
-                      key={site.id}
-                      className={cn("hover:bg-muted/25", !isEnabled && "opacity-65")}
-                    >
-                      <TableCell className="max-w-xs py-3.5 pl-5">
+                    <TableRow key={site.id} className="hover:bg-muted/25">
+                      <TableCell className={cn("max-w-xs py-3.5 pl-5", mutedCellClass)}>
                         <div className="flex min-w-0 items-center gap-3">
                           <SiteIcon
                             iconName={site.icon}
@@ -745,34 +770,43 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                             variant="admin"
                           />
                           <div className="min-w-0">
-                            <div className="truncate text-sm font-medium text-foreground">
+                            <div
+                              title={site.name}
+                              className="max-w-48 truncate text-sm font-medium text-foreground"
+                            >
                               {site.name}
                             </div>
-                            <div className="truncate font-mono text-xs text-muted-foreground">
+                            <div
+                              title={site.url}
+                              className="truncate font-mono text-xs text-muted-foreground"
+                            >
                               {formatSiteHost(site.url)}
                             </div>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="py-3.5">
+                      <TableCell className={cn("py-3.5", mutedCellClass)}>
                         {site.groupName ? (
                           <Badge
                             variant="outline"
-                            className="rounded-full font-normal tabular-nums"
+                            title={`${site.groupName}（${formatNumber(site.groupPriority ?? 0)}）`}
+                            className="max-w-44 rounded-full font-normal tabular-nums"
                           >
-                            <span>{site.groupName}</span>
-                            <span className="ml-1 text-muted-foreground">
-                              ({site.groupPriority ?? 0})
+                            <span className="max-w-40 truncate">{site.groupName}</span>
+                            <span className="ml-1 shrink-0 text-muted-foreground">
+                              ({formatNumber(site.groupPriority ?? 0)})
                             </span>
                           </Badge>
                         ) : (
                           <span className="text-xs text-muted-foreground">其他</span>
                         )}
                       </TableCell>
-                      <TableCell className="py-3.5 text-muted-foreground tabular-nums">
-                        {site.priority}
+                      <TableCell
+                        className={cn("py-3.5 text-muted-foreground tabular-nums", mutedCellClass)}
+                      >
+                        {formatNumber(site.priority)}
                       </TableCell>
-                      <TableCell className="py-3.5">
+                      <TableCell className={cn("py-3.5", mutedCellClass)}>
                         <Badge
                           variant="outline"
                           className={cn(
@@ -1000,7 +1034,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                 <div
                   role="group"
                   aria-label="图标来源"
-                  className="inline-flex rounded-full border border-border bg-muted/40 p-0.5 text-xs"
+                  className="inline-flex shrink-0 rounded-full border border-border bg-muted/40 p-0.5 text-xs"
                 >
                   <button
                     type="button"
@@ -1169,6 +1203,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                         src={form.iconFile.previewUrl}
                         alt={form.name || "站点图标"}
                         fit="cover"
+                        fallback={<ImageOff className="size-5 text-zinc-500" aria-hidden="true" />}
                         className="size-full rounded-full bg-transparent"
                         imgClassName="size-full rounded-full"
                       />

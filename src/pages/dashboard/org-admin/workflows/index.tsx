@@ -118,12 +118,18 @@ function OrganizationAdminWorkflowsContent() {
       ) : templates.length === 0 ? (
         <EmptyState
           icon={<Workflow className="h-5 w-5 text-muted-foreground" />}
-          title="暂无工作流模板"
-          description="创建一个流程模板后，就可以在企划项目里复用它。"
+          title={keyword ? "没有匹配的工作流模板" : "暂无工作流模板"}
+          description={
+            keyword ? "换个关键词试试。" : "创建一个流程模板后，就可以在企划项目里复用它。"
+          }
           action={
-            <Button onClick={() => navigate("/dashboard/org-admin/create", { state: returnState })}>
-              创建流程
-            </Button>
+            keyword ? undefined : (
+              <Button
+                onClick={() => navigate("/dashboard/org-admin/create", { state: returnState })}
+              >
+                创建流程
+              </Button>
+            )
           }
         />
       ) : (

@@ -49,7 +49,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useConfirm } from "@/hooks/useConfirm";
-import { formatDate } from "@/lib/format";
+import { clampPercent, formatDate, formatNumber } from "@/lib/format";
 import { getStatusLabel } from "@/lib/projectStatus";
 import { planningListReturnTo } from "@/lib/pageQuery";
 import { getListReturnTo } from "@/lib/listReturnTo";
@@ -90,11 +90,23 @@ export default function ProjectDetail() {
   const [transferOpen, setTransferOpen] = useState(false);
   const [targetLeaderId, setTargetLeaderId] = useState("");
   const transferLock = useRef(false);
+  const [expandedDescProjectId, setExpandedDescProjectId] = useState<string | null>(null);
+  const [expandedTagsProjectId, setExpandedTagsProjectId] = useState<string | null>(null);
   if (projectQuery.isError && !project) {
     return (
-      <div role="alert">
-        {projectQuery.error.message}
-        <button onClick={() => void projectQuery.refetch()}>重试</button>
+      <div
+        role="alert"
+        className="my-auto flex flex-col items-center gap-3 py-12 text-center text-sm text-muted-foreground"
+      >
+        <p>{projectQuery.error.message}</p>
+        <Button
+          size="sm"
+          variant="outline"
+          className="rounded-full"
+          onClick={() => void projectQuery.refetch()}
+        >
+          重试
+        </Button>
       </div>
     );
   }
@@ -218,6 +230,15 @@ export default function ProjectDetail() {
   const tags = parseProjectMetadataTags(project.metadata);
   const customFields = parseProjectCustomFields(project.metadata);
   const statusLabel = getStatusLabel(project.status);
+  const progressPercent = clampPercent(project.progressPercent);
+  const trimmedAlias = project.alias?.trim() ?? "";
+  const distinctAlias = trimmedAlias && trimmedAlias !== project.title.trim() ? trimmedAlias : "";
+  const hasLongDescription = Boolean(
+    project.description &&
+    (project.description.length > 180 || (project.description.match(/\n/g)?.length ?? 0) >= 5),
+  );
+  const descriptionExpanded = expandedDescProjectId === (projectId ?? null);
+  const tagsExpanded = expandedTagsProjectId === (projectId ?? null);
 
   function handleOpenCreateItem(): void {
     if (!projectId) return;
@@ -235,7 +256,7 @@ export default function ProjectDetail() {
         id="project-overview"
         className="flex scroll-mt-6 flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] @min-[48rem]:flex-row @min-[48rem]:items-center @min-[48rem]:justify-between dark:shadow-none"
       >
-        <div className="flex min-w-0 flex-1 items-center gap-3.5">
+        <div className="flex min-w-0 flex-1 items-start gap-3.5">
           <div className="relative flex aspect-[2/3] h-16 w-auto shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground after:pointer-events-none after:absolute after:inset-0 after:ring-1 after:ring-inset after:ring-foreground/8">
             {project.coverUrl ? (
               <RemoteImage
@@ -248,45 +269,39 @@ export default function ProjectDetail() {
               <BookOpen className="size-5" />
             )}
           </div>
-          <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1
                 tabIndex={-1}
-                className="break-words rounded-sm text-base font-medium tracking-tight text-foreground outline-none data-[locate-highlight]:ring-2 data-[locate-highlight]:ring-ring data-[locate-highlight]:ring-offset-4 sm:text-lg"
+                className="min-w-0 wrap-anywhere rounded-sm text-base font-medium tracking-tight text-foreground outline-none data-[locate-highlight]:ring-2 data-[locate-highlight]:ring-ring data-[locate-highlight]:ring-offset-4 sm:text-lg"
               >
                 {project.title}
               </h1>
               <Badge variant="outline">{statusLabel}</Badge>
             </div>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-              <span>{project.typeName}</span>
-              {project.alias && <span>· {project.alias}</span>}
+              <span className="wrap-anywhere">{project.typeName}</span>
+              {distinctAlias && <span className="wrap-anywhere">· {distinctAlias}</span>}
               {(isLeader || project.inWorkshop) && <span>· {isLeader ? "负责人" : "已加入"}</span>}
             </p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-0.5 text-xs text-muted-foreground">
               <div className="flex items-center gap-2">
                 <span>整体进度</span>
-                <span className="font-medium tabular-nums text-foreground">
-                  {project.progressPercent}%
-                </span>
-                <Progress
-                  value={project.progressPercent}
-                  aria-label="企划整体进度"
-                  className="w-20"
-                />
+                <span className="font-medium tabular-nums text-foreground">{progressPercent}%</span>
+                <Progress value={progressPercent} aria-label="企划整体进度" className="w-20" />
               </div>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
                 <span>
                   待提交{" "}
                   <span className="font-medium tabular-nums text-foreground">
-                    {project.claimedTaskCount}
+                    {formatNumber(project.claimedTaskCount)}
                   </span>
                 </span>
                 <span>·</span>
                 <span>
                   待接取{" "}
                   <span className="font-medium tabular-nums text-foreground">
-                    {project.pendingTaskCount}
+                    {formatNumber(project.pendingTaskCount)}
                   </span>
                 </span>
               </p>
@@ -401,7 +416,7 @@ export default function ProjectDetail() {
             isCreator={canManage}
             showCreateAction={false}
             hasItems={project.hasItems}
-            progressPercent={project.progressPercent}
+            progressPercent={progressPercent}
           />
           <ProjectAttachments projectId={projectId!} isCreator={canManage} />
         </div>
@@ -440,46 +455,77 @@ export default function ProjectDetail() {
                         src={project.coverUrl}
                         alt={`${project.title}完整封面`}
                         className="size-full"
-                        fit="contain"
+                        fit="cover"
                         loading="lazy"
-                        fallback="暂无封面"
+                        fallback={<span className="px-1 text-center text-xs">暂无封面</span>}
                       />
                     ) : (
-                      <div className="flex size-full items-center justify-center text-xs text-muted-foreground">
-                        暂无封面
+                      <div className="flex size-full items-center justify-center text-muted-foreground">
+                        <span className="px-1 text-center text-xs">暂无封面</span>
                       </div>
                     )}
                   </div>
                   {project.description ? (
-                    <p className="whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
-                      {project.description}
-                    </p>
+                    <div>
+                      <p
+                        className={cn(
+                          "whitespace-pre-wrap wrap-anywhere text-sm leading-6 text-foreground",
+                          hasLongDescription && !descriptionExpanded && "line-clamp-6",
+                        )}
+                      >
+                        {project.description}
+                      </p>
+                      {hasLongDescription && (
+                        <button
+                          type="button"
+                          className="mt-1 cursor-pointer text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          onClick={() =>
+                            setExpandedDescProjectId(
+                              descriptionExpanded ? null : (projectId ?? null),
+                            )
+                          }
+                        >
+                          {descriptionExpanded ? "收起" : "展开全部"}
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     <p className="text-sm text-muted-foreground">暂无简介</p>
                   )}
                 </div>
                 {tags.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5" aria-label="作品标签">
-                    {tags.map((tag, index) => (
+                  <div className="flex flex-wrap items-center gap-1.5" aria-label="作品标签">
+                    {(tagsExpanded ? tags : tags.slice(0, 10)).map((tag, index) => (
                       <ProjectMetadataTag key={index} tag={tag} />
                     ))}
+                    {tags.length > 10 && (
+                      <button
+                        type="button"
+                        className="inline-flex h-6 cursor-pointer items-center rounded-full border border-border/80 bg-secondary/60 px-2 text-xs tabular-nums text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() =>
+                          setExpandedTagsProjectId(tagsExpanded ? null : (projectId ?? null))
+                        }
+                      >
+                        {tagsExpanded ? "收起" : `+${formatNumber(tags.length - 10)} 展开`}
+                      </button>
+                    )}
                   </div>
                 )}
-                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 border-t border-border pt-3 text-sm">
-                  <dt className="text-muted-foreground">类型</dt>
-                  <dd>{project.typeName}</dd>
-                  {project.alias && (
+                <dl className="grid grid-cols-[minmax(4rem,7.5rem)_minmax(0,1fr)] gap-x-4 gap-y-2 border-t border-border pt-3 text-sm">
+                  <dt className="wrap-anywhere text-muted-foreground">类型</dt>
+                  <dd className="wrap-anywhere">{project.typeName}</dd>
+                  {distinctAlias && (
                     <>
-                      <dt className="text-muted-foreground">别名</dt>
-                      <dd className="break-words">{project.alias}</dd>
+                      <dt className="wrap-anywhere text-muted-foreground">别名</dt>
+                      <dd className="wrap-anywhere">{distinctAlias}</dd>
                     </>
                   )}
-                  <dt className="text-muted-foreground">状态</dt>
-                  <dd>{statusLabel}</dd>
-                  <dt className="text-muted-foreground">工坊</dt>
-                  <dd>{project.inWorkshop ? "已加入" : "未加入"}</dd>
-                  <dt className="text-muted-foreground">创建时间</dt>
-                  <dd>{formatDate(project.createdAt)}</dd>
+                  <dt className="wrap-anywhere text-muted-foreground">状态</dt>
+                  <dd className="wrap-anywhere">{statusLabel}</dd>
+                  <dt className="wrap-anywhere text-muted-foreground">工坊</dt>
+                  <dd className="wrap-anywhere">{project.inWorkshop ? "已加入" : "未加入"}</dd>
+                  <dt className="wrap-anywhere text-muted-foreground">创建时间</dt>
+                  <dd className="wrap-anywhere tabular-nums">{formatDate(project.createdAt)}</dd>
                   <ProjectCustomFields fields={customFields} />
                 </dl>
               </div>
@@ -487,7 +533,7 @@ export default function ProjectDetail() {
             <div className="mt-3 flex flex-col gap-2.5 border-t border-border pt-3 peer-open:hidden">
               <div className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-start gap-3">
                 {project.description ? (
-                  <p className="line-clamp-5 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">
+                  <p className="line-clamp-5 whitespace-pre-wrap wrap-anywhere text-sm leading-6 text-muted-foreground">
                     {project.description}
                   </p>
                 ) : (
@@ -499,13 +545,13 @@ export default function ProjectDetail() {
                       src={project.coverUrl}
                       alt={`${project.title}封面缩略`}
                       className="size-full"
-                      fit="contain"
+                      fit="cover"
                       loading="lazy"
-                      fallback="暂无封面"
+                      fallback={<span className="px-1 text-center text-xs">暂无封面</span>}
                     />
                   ) : (
-                    <div className="flex size-full items-center justify-center text-xs text-muted-foreground">
-                      暂无封面
+                    <div className="flex size-full items-center justify-center text-muted-foreground">
+                      <span className="px-1 text-center text-xs">暂无封面</span>
                     </div>
                   )}
                 </div>
@@ -516,20 +562,24 @@ export default function ProjectDetail() {
                     <ProjectMetadataTag key={index} tag={tag} />
                   ))}
                   {tags.length > 4 && (
-                    <span className="self-center text-xs text-muted-foreground">
-                      另有 {tags.length - 4} 个标签
+                    <span className="self-center text-xs tabular-nums text-muted-foreground">
+                      另有 {formatNumber(tags.length - 4)} 个标签
                     </span>
                   )}
                 </div>
               )}
               <div className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
-                <span>
-                  类型：<span className="text-foreground">{project.typeName}</span>
+                <span className="flex min-w-0 items-center" title={project.typeName}>
+                  <span className="shrink-0">类型：</span>
+                  <span className="min-w-0 truncate text-foreground">{project.typeName}</span>
                 </span>
-                <span>
-                  状态：<span className="text-foreground">{statusLabel}</span>
+                <span className="flex min-w-0 items-center">
+                  <span className="shrink-0">状态：</span>
+                  <span className="min-w-0 truncate text-foreground">{statusLabel}</span>
                 </span>
-                <span className="col-span-2">创建：{formatDate(project.createdAt)}</span>
+                <span className="col-span-2 tabular-nums">
+                  创建：{formatDate(project.createdAt)}
+                </span>
               </div>
             </div>
           </section>
@@ -580,13 +630,18 @@ export default function ProjectDetail() {
             <DialogTitle>删除企划？</DialogTitle>
             <DialogDescription>由于企划中已存在项目，删除需要管理员审核</DialogDescription>
           </DialogHeader>
-          <Textarea
-            value={reason}
-            maxLength={500}
-            aria-label="删除原因"
-            className={cn(DOC_TEXTAREA_CLASS, "min-h-24")}
-            onChange={(event) => setReason(event.target.value)}
-          />
+          <div className="flex flex-col gap-1.5">
+            <Textarea
+              value={reason}
+              maxLength={500}
+              aria-label="删除原因"
+              className={cn(DOC_TEXTAREA_CLASS, "min-h-24")}
+              onChange={(event) => setReason(event.target.value)}
+            />
+            <span className="text-right text-xs tabular-nums text-muted-foreground">
+              {reason.length} / 500
+            </span>
+          </div>
           <DialogFooter>
             <Button variant="outline" className="rounded-full" onClick={() => setReasonOpen(false)}>
               取消

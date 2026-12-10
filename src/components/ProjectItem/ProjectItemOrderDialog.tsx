@@ -278,8 +278,8 @@ export default function ProjectItemOrderDialog({
           <p className="py-16 text-center text-muted-foreground">暂无项目</p>
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/40 px-3 py-2">
-              <p className="min-w-0 break-words text-sm">已选择：{selected?.title}</p>
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/40 px-3 py-2">
+              <p className="min-w-0 wrap-anywhere text-sm">已选择：{selected?.title}</p>
               <div className="flex items-center gap-2">
                 <label
                   htmlFor="project-item-position"
@@ -328,7 +328,7 @@ export default function ProjectItemOrderDialog({
             )}
             <ol
               aria-label="项目排序列表"
-              className="max-h-[min(55vh,28rem)] space-y-1 overflow-y-auto overscroll-contain pr-1"
+              className="min-w-0 max-h-[min(55vh,28rem)] space-y-1 overflow-y-auto overscroll-contain pr-1"
             >
               {draft.map((item, index) => (
                 <li
@@ -364,14 +364,14 @@ export default function ProjectItemOrderDialog({
                   >
                     <GripVertical className="size-4" />
                   </Button>
-                  <span className="w-6 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+                  <span className="min-w-6 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                     {index + 1}
                   </span>
                   <button
                     type="button"
                     aria-pressed={selectedId === item.id}
                     disabled={busy}
-                    className="min-w-0 flex-1 rounded-sm px-1 py-1 text-left break-words outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="min-w-0 flex-1 wrap-anywhere rounded-sm px-1 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={() => selectItem(item.id)}
                   >
                     {item.title}

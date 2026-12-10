@@ -456,6 +456,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
               </label>
               <Input
                 aria-label="企划名"
+                maxLength={100}
                 value={formData.title}
                 aria-invalid={showInvalid && titleMissing}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -476,6 +477,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
                 </label>
                 <Input
                   aria-label="别名"
+                  maxLength={100}
                   value={formData.alias}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     setFormData({ ...formData, alias: e.target.value })
@@ -512,6 +514,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
                   }
                 >
                   <SelectTrigger
+                    title={selectedProjectType?.name}
                     className={cn(
                       DOC_SELECT_TRIGGER_CLASS,
                       showInvalid && typeMissing && "border-destructive",
@@ -520,6 +523,7 @@ export default function CreateProject({ project }: CreateProjectProps) {
                     aria-invalid={showInvalid && typeMissing}
                   >
                     <span
+                      title={selectedProjectType?.name}
                       className={cn("truncate", !selectedProjectType && "text-muted-foreground")}
                     >
                       {loadingProjectTypes

@@ -50,11 +50,11 @@ export default function WebhookSecretDialog({
               : null}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <code className="min-w-0 flex-1 rounded-xl border border-border bg-muted/60 p-3 font-mono text-xs break-all text-foreground">
             {secretInfo?.secret}
           </code>
-          <Button variant="outline" onClick={() => void handleCopy()}>
+          <Button variant="outline" className="shrink-0" onClick={() => void handleCopy()}>
             复制
           </Button>
         </div>

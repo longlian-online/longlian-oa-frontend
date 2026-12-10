@@ -80,11 +80,12 @@ function OrganizationAdminProjectsContent() {
   async function handleChangeStatus(project: OrganizationProjectVO): Promise<void> {
     try {
       const disabled = project.resourceStatus === "DISABLED";
+      const projectTitle = project.title?.trim() || "未命名企划";
       const confirmed = await confirm({
         title: disabled ? "启用企划？" : "禁用企划？",
         description: disabled
-          ? `启用后「${project.title}」会重新出现在用户端。`
-          : `禁用后「${project.title}」将不再在用户端展示，已有数据会保留。`,
+          ? `启用后「${projectTitle}」会重新出现在用户端。`
+          : `禁用后「${projectTitle}」将不再在用户端展示，已有数据会保留。`,
         confirmText: disabled ? "启用" : "禁用",
         variant: disabled ? "default" : "destructive",
       });
@@ -153,11 +154,15 @@ function OrganizationAdminProjectsContent() {
                 {projects.map((project) => {
                   const disabled = project.resourceStatus === "DISABLED";
                   const status: OrganizationProjectStatus = project.status ?? "进行中";
+                  const projectTitle = project.title?.trim() || "未命名企划";
+                  const typeName = project.typeName?.trim() || "未分类";
+                  const creatorNickname = project.creatorNickname?.trim() || "—";
                   return (
                     <TableRow key={project.id} className="hover:bg-muted/25">
-                      <TableCell className="py-3.5 pl-5">
+                      <TableCell className="max-w-72 py-3.5 pl-5">
                         <button
                           type="button"
+                          title={projectTitle}
                           className="block max-w-full cursor-pointer truncate text-left font-medium text-foreground underline-offset-4 hover:underline"
                           onClick={() =>
                             void navigate(`/dashboard/planning/${project.id}`, {
@@ -165,14 +170,20 @@ function OrganizationAdminProjectsContent() {
                             })
                           }
                         >
-                          {project.title ?? "未命名企划"}
+                          {projectTitle}
                         </button>
                       </TableCell>
-                      <TableCell className="py-3.5 text-muted-foreground">
-                        {project.typeName ?? "未分类"}
+                      <TableCell
+                        className="max-w-40 truncate py-3.5 text-muted-foreground"
+                        title={typeName}
+                      >
+                        {typeName}
                       </TableCell>
-                      <TableCell className="py-3.5 text-muted-foreground">
-                        {project.creatorNickname ?? "—"}
+                      <TableCell
+                        className="max-w-36 truncate py-3.5 text-muted-foreground"
+                        title={creatorNickname}
+                      >
+                        {creatorNickname}
                       </TableCell>
                       <TableCell className="py-3.5 text-muted-foreground tabular-nums">
                         {formatDate(project.createdAt)}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Eye, FileUp, ImagePlus, Loader2, X } from "lucide-react";
+import { AlertCircle, Eye, FileUp, ImageOff, ImagePlus, Loader2, X } from "lucide-react";
 
 import FileTypeIcon from "@/components/AttachmentPreview/FileTypeIcon";
 import {
@@ -9,7 +9,7 @@ import {
 import RemoteImage from "@/components/RemoteImage";
 import { Button } from "@/components/ui/button";
 import { useUploadFile } from "@/hooks/useUploadFile";
-import { formatBytes } from "@/lib/format";
+import { clampPercent, formatBytes, middleTruncateFileName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type {
   FileValidationOptions,
@@ -198,6 +198,12 @@ export default function FileUpload({
             src={value.previewUrl}
             alt={value.fileName}
             fit={fillHeight ? "contain" : "cover"}
+            fallback={
+              <div className="flex flex-col items-center gap-1 px-2 text-center text-xs text-muted-foreground">
+                <ImageOff className="size-5 shrink-0" aria-hidden="true" />
+                <span>图片加载失败</span>
+              </div>
+            }
             className={cn(
               "w-full",
               fillHeight && "absolute inset-0 size-full",
@@ -210,6 +216,7 @@ export default function FileUpload({
             type="button"
             variant="secondary"
             size="icon-sm"
+            aria-label={bizType === "avatar" ? "移除头像" : "移除封面"}
             className="absolute right-2 top-2"
             onClick={() => onChange(null)}
           >
@@ -245,7 +252,7 @@ export default function FileUpload({
                 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
                 title={progress.fileName}
               >
-                {progress.fileName}
+                {middleTruncateFileName(progress.fileName, 44)}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -270,7 +277,7 @@ export default function FileUpload({
           <div className="space-y-1.5">
             <div
               role="progressbar"
-              aria-valuenow={progress.percent}
+              aria-valuenow={clampPercent(progress.percent)}
               aria-valuemin={0}
               aria-valuemax={100}
               className="h-1.5 w-full overflow-hidden rounded-full bg-secondary"
@@ -280,7 +287,7 @@ export default function FileUpload({
                   "h-full rounded-full transition-[width] duration-150",
                   isInterrupted ? "bg-destructive" : "bg-primary",
                 )}
-                style={{ width: `${progress.percent}%` }}
+                style={{ width: `${clampPercent(progress.percent)}%` }}
               />
             </div>
             <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
@@ -296,7 +303,9 @@ export default function FileUpload({
               >
                 {formatProgressStatus(progress)}
               </span>
-              <span className="shrink-0 font-medium text-foreground">{progress.percent}%</span>
+              <span className="shrink-0 font-medium text-foreground">
+                {clampPercent(progress.percent)}%
+              </span>
             </div>
           </div>
         </div>
@@ -342,7 +351,7 @@ export default function FileUpload({
             className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
             title={value.fileName}
           >
-            {value.fileName}
+            {middleTruncateFileName(value.fileName, 44)}
           </p>
           {bizType === "task_submit" && localFile && (
             <Button

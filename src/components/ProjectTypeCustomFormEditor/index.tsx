@@ -103,12 +103,36 @@ export default function ProjectTypeCustomFormEditor({
   );
 }
 
+const MAX_VISIBLE_PRESETS = 60;
+
 function placePresetList(anchor: HTMLElement, list: HTMLElement): void {
   const rect = anchor.getBoundingClientRect();
+  const gap = 4;
+  const margin = 8;
+  const maxListHeight = 240;
+  const measuredHeight = Math.min(list.scrollHeight || maxListHeight, maxListHeight);
+  const spaceBelow = window.innerHeight - rect.bottom - gap - margin;
+  const spaceAbove = rect.top - gap - margin;
+  const openAbove = spaceBelow < measuredHeight && spaceAbove > spaceBelow;
+  const availableHeight = Math.max(
+    96,
+    Math.min(maxListHeight, openAbove ? spaceAbove : spaceBelow),
+  );
+  const clampedLeft = Math.max(
+    margin,
+    Math.min(rect.left, window.innerWidth - rect.width - margin),
+  );
   list.style.position = "fixed";
-  list.style.top = `${rect.bottom + 4}px`;
-  list.style.left = `${rect.left}px`;
+  list.style.left = `${clampedLeft}px`;
   list.style.width = `${rect.width}px`;
+  list.style.maxHeight = `${availableHeight}px`;
+  if (openAbove) {
+    list.style.top = "";
+    list.style.bottom = `${window.innerHeight - rect.top + gap}px`;
+  } else {
+    list.style.bottom = "";
+    list.style.top = `${rect.bottom + gap}px`;
+  }
 }
 
 function FloatingPresetList({
@@ -178,11 +202,13 @@ function FieldRow({
   const [presetMenuOpen, setPresetMenuOpen] = useState(false);
   const label = item.name.trim() || `字段 ${index + 1}`;
   const presetKeyword = item.name.trim().toLocaleLowerCase();
-  const visiblePresets = presets.filter(
-    (preset) =>
-      (preset.id === item.presetFieldId || !usedPresetIds.has(preset.id)) &&
-      fuzzyMatch(preset.name, presetKeyword),
-  );
+  const visiblePresets = presets
+    .filter(
+      (preset) =>
+        (preset.id === item.presetFieldId || !usedPresetIds.has(preset.id)) &&
+        fuzzyMatch(preset.name, presetKeyword),
+    )
+    .slice(0, MAX_VISIBLE_PRESETS);
   const emptyPresetMessage =
     presetsStatus === "loading"
       ? "正在加载预置表单字段"
@@ -257,7 +283,8 @@ function FieldRow({
                   key={preset.id}
                   type="button"
                   role="option"
-                  className="flex w-full rounded-md px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-accent motion-reduce:transition-none"
+                  title={preset.name}
+                  className="block w-full min-w-0 truncate rounded-md px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-accent motion-reduce:transition-none"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => handlePickPreset(preset.id)}
                 >
@@ -269,7 +296,7 @@ function FieldRow({
         ) : null}
       </div>
       <div className="flex items-center justify-between gap-1 sm:justify-end">
-        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <label className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
           必填
           <Switch
             size="sm"
