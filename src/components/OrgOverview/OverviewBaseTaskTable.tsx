@@ -62,9 +62,9 @@ export default function OverviewBaseTaskTable({
           <Switch
             checked={onlyBottleneck}
             onCheckedChange={onToggleOnlyBottleneck}
-            aria-label="只看缺人或人手紧"
+            aria-label="只看待接或单人"
           />
-          <span>只看缺人或人手紧</span>
+          <span>只看待接或单人</span>
         </label>
       </div>
 
@@ -73,7 +73,7 @@ export default function OverviewBaseTaskTable({
           <div className="py-10 text-center text-sm text-muted-foreground">正在加载环节数据...</div>
         ) : visibleItems.length === 0 ? (
           <EmptyState
-            title={onlyBottleneck ? "当前没有缺人或单人环节" : "暂无启用中的任务定义"}
+            title={onlyBottleneck ? "当前没有待接取或单人环节" : "暂无启用中的任务定义"}
             description={
               onlyBottleneck
                 ? "关闭筛选开关可查看全部环节情况。"
@@ -85,8 +85,8 @@ export default function OverviewBaseTaskTable({
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="w-[180px]">环节</TableHead>
-                <TableHead>当前缺口与在手</TableHead>
-                <TableHead>参与人手</TableHead>
+                <TableHead>待接与进行中</TableHead>
+                <TableHead>参与成员</TableHead>
                 <TableHead className="text-right">本期完成</TableHead>
                 <TableHead className="w-[170px]">常见用时</TableHead>
                 <TableHead className="text-right">一次完成</TableHead>
@@ -123,24 +123,27 @@ export default function OverviewBaseTaskTable({
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
+                      <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
                         {row.unclaimedCount > 0 ? (
                           <Badge
                             variant="outline"
                             className="border-status-warning/40 bg-status-warning-soft text-status-warning"
                           >
-                            缺 {row.unclaimedCount}
+                            待接取 {row.unclaimedCount}
                           </Badge>
                         ) : (
-                          <span className="text-muted-foreground">不缺人</span>
+                          <span className="text-muted-foreground">暂无待接</span>
                         )}
-                        <span className="text-muted-foreground">· 在手 {row.inProgressCount}</span>
+                        <span aria-hidden="true" className="h-3 w-px bg-border" />
+                        <span className="text-muted-foreground">进行中 {row.inProgressCount}</span>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
-                        <span className="text-foreground">
-                          {row.activeMemberCount} 人做过 · {row.holdingMemberCount} 人在手
+                      <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                        <span className="text-foreground">{row.activeMemberCount} 人参与</span>
+                        <span aria-hidden="true" className="h-3 w-px bg-border" />
+                        <span className="text-muted-foreground">
+                          {row.holdingMemberCount} 人接取中
                         </span>
                         {row.singleContributor && (
                           <Badge
