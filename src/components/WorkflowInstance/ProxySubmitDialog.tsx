@@ -10,6 +10,7 @@ import TaskSubmitPanel from "./TaskSubmitPanel";
 import { toDateTimeLocalValue, toSubmitTimestamp } from "./proxySubmitTime";
 
 interface ProxySubmitDialogProps {
+  projectId?: string;
   taskInstanceId: string;
   taskName: string;
   expectedRevision: string;
@@ -22,6 +23,7 @@ interface ProxySubmitDialogProps {
 }
 
 export default function ProxySubmitDialog({
+  projectId,
   taskInstanceId,
   taskName,
   expectedRevision,
@@ -71,6 +73,7 @@ export default function ProxySubmitDialog({
             <MemberOptionField
               id="proxy-submit-member"
               listId="proxy-submit-member-list"
+              projectId={projectId}
               value={assigneeId}
               onChange={setAssigneeId}
             />

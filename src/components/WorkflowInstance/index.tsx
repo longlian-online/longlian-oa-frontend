@@ -885,6 +885,7 @@ function ItemWorkflowInstance({
       {proxyTarget && (
         <ProxySubmitDialog
           key={`${itemId}:${proxyTarget.instance.id}:${proxyTarget.instance.revision}`}
+          projectId={projectId}
           taskInstanceId={proxyTarget.instance.id}
           taskName={formatTaskTitle(
             taskFlow.itemTitle,
@@ -916,6 +917,7 @@ function ItemWorkflowInstance({
       {assignTarget && (
         <AssignTaskDialog
           key={`${itemId}:${assignTarget.instance.id}:${assignTarget.instance.revision}`}
+          projectId={projectId}
           taskTitle={assignTarget.title}
           onClose={() => setAssignTarget(null)}
           onConfirm={handleAssign}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactElement } from "react";
 import {
+  BarChart3,
   BookOpen,
   FolderKanban,
   FolderOpen,
@@ -120,6 +121,13 @@ const orgAdminSections: readonly SidebarSection[] = [
         icon: Users,
         activePrefixes: ["/dashboard/org-admin/members"],
         permission: "org:members",
+      },
+      {
+        to: "/dashboard/org-admin/overview",
+        label: "协作概况",
+        icon: BarChart3,
+        activePrefixes: ["/dashboard/org-admin/overview"],
+        permission: "org:overview",
       },
       {
         to: "/dashboard/org-admin/roles",

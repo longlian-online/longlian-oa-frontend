@@ -332,6 +332,7 @@ export default function ProjectWorkflowPresetDialog({
                         <MemberOptionField
                           id={`preset-member-${row.rowId}`}
                           listId={`preset-member-list-${row.rowId}`}
+                          projectId={projectId}
                           label={`第 ${index + 1} 项固定组员`}
                           hideLabel
                           value={row.userId}
