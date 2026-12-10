@@ -548,6 +548,7 @@ export default function ProjectDetail() {
           <MemberOptionField
             id="transfer-leader-member"
             listId="transfer-leader-member-list"
+            projectId={projectId}
             label="新负责人"
             value={targetLeaderId}
             onChange={setTargetLeaderId}

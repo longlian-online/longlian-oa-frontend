@@ -14,6 +14,7 @@ interface MemberOptionFieldProps {
   listId: string;
   value: string;
   onChange: (userId: string) => void;
+  projectId?: string;
   label?: string;
   hideLabel?: boolean;
   excludeUserId?: string;
@@ -78,6 +79,7 @@ export default function MemberOptionField({
   listId,
   value,
   onChange,
+  projectId,
   label = "组员",
   hideLabel = false,
   excludeUserId,
@@ -91,8 +93,8 @@ export default function MemberOptionField({
   const [memberListOpen, setMemberListOpen] = useState(false);
   const memberInputRef = useRef<HTMLInputElement>(null);
   const membersQuery = useApiQuery({
-    key: ["memberOptions"],
-    queryFn: () => listMemberOptions(),
+    key: projectId ? ["memberOptions", projectId] : ["memberOptions"],
+    queryFn: () => listMemberOptions(projectId),
     staleTime: 0,
   });
 
@@ -197,11 +199,16 @@ export default function MemberOptionField({
                     type="button"
                     role="option"
                     aria-selected={member.userId === value}
-                    className="flex w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent aria-selected:bg-accent"
+                    className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent aria-selected:bg-accent"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => selectMember(member.userId)}
                   >
-                    {memberLabel(member)}
+                    <span className="truncate">{memberLabel(member)}</span>
+                    {member.projectMember && (
+                      <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                        本企划
+                      </span>
+                    )}
                   </button>
                 ))
               )}
