@@ -125,12 +125,9 @@ export default function OverviewBaseTaskTable({
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
                         {row.unclaimedCount > 0 ? (
-                          <Badge
-                            variant="outline"
-                            className="border-status-warning/40 bg-status-warning-soft text-status-warning"
-                          >
+                          <span className="font-medium text-foreground">
                             待接取 {row.unclaimedCount}
-                          </Badge>
+                          </span>
                         ) : (
                           <span className="text-muted-foreground">暂无待接</span>
                         )}
@@ -148,7 +145,7 @@ export default function OverviewBaseTaskTable({
                         {row.singleContributor && (
                           <Badge
                             variant="outline"
-                            className="border-status-warning/40 bg-status-warning-soft text-status-warning"
+                            className="border-border/80 bg-muted/60 font-normal text-muted-foreground"
                           >
                             仅 1 人
                           </Badge>
