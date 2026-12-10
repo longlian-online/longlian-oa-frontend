@@ -38,11 +38,6 @@ export default function OverviewBaseTaskTable({
     ? items.filter((item) => item.unclaimedCount > 0 || item.singleContributor)
     : items;
 
-  const maxMedianDays = visibleItems.reduce(
-    (max, item) => Math.max(max, item.medianDurationDays ?? 0),
-    0,
-  );
-
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -88,7 +83,6 @@ export default function OverviewBaseTaskTable({
                 <TableHead>待接与进行中</TableHead>
                 <TableHead>参与成员</TableHead>
                 <TableHead className="text-right">本期完成</TableHead>
-                <TableHead className="w-[170px]">常见用时</TableHead>
                 <TableHead className="text-right">一次完成</TableHead>
                 <TableHead className="w-[104px] text-right">操作</TableHead>
               </TableRow>
@@ -96,10 +90,6 @@ export default function OverviewBaseTaskTable({
             <TableBody>
               {visibleItems.map((row) => {
                 const isSelected = selectedBaseTaskId === row.baseTaskId;
-                const barRatio =
-                  row.medianDurationDays != null && maxMedianDays > 0
-                    ? Math.max(0.08, row.medianDurationDays / maxMedianDays)
-                    : 0;
                 return (
                   <TableRow
                     key={row.baseTaskId}
@@ -154,32 +144,6 @@ export default function OverviewBaseTaskTable({
                     </TableCell>
                     <TableCell className="text-right font-medium text-foreground tabular-nums">
                       {row.completedCount}
-                    </TableCell>
-                    <TableCell>
-                      {row.medianDurationDays == null ? (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      ) : (
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-12 shrink-0 text-xs text-foreground tabular-nums">
-                            {row.medianDurationDays.toFixed(1)} 天
-                          </span>
-                          <svg
-                            viewBox="0 0 80 6"
-                            aria-hidden="true"
-                            className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full"
-                          >
-                            <rect x={0} y={0} width={80} height={6} rx={3} className="fill-muted" />
-                            <rect
-                              x={0}
-                              y={0}
-                              width={Math.round(barRatio * 80)}
-                              height={6}
-                              rx={3}
-                              className="fill-primary/70"
-                            />
-                          </svg>
-                        </div>
-                      )}
                     </TableCell>
                     <TableCell className="text-right text-xs tabular-nums">
                       {row.firstPassRate == null ? (

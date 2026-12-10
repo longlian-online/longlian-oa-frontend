@@ -152,7 +152,9 @@ function OrganizationOverviewContent(): ReactElement {
                 <li>
                   「当前待推进」「待接与进行中」「成员当前任务」均为此刻实时状态，不受时间区间影响。
                 </li>
-                <li>「常见用时」取中位数，已自动扣除提前接取后等待前置阶段的时间。</li>
+                <li>
+                  「参与成员」中「人参与」指本期完成过该环节的人数，「人接取中」指此刻正在处理该环节的人数。
+                </li>
                 <li>「一次完成」指已完成任务中未出现过打回记录的比例。</li>
               </ul>
             </PopoverContent>
@@ -217,22 +219,18 @@ function OrganizationOverviewContent(): ReactElement {
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
                 {summary ? (
-                  <>
-                    <span className="font-medium text-foreground">
-                      {netCompleted > 0
+                  <span className="text-muted-foreground">
+                    {summary.completedItemCount === 0 && summary.createdItemCount === 0
+                      ? "暂无项目变动"
+                      : netCompleted > 0
                         ? `多填完 ${netCompleted} 个`
                         : netCompleted < 0
                           ? `比新开少 ${Math.abs(netCompleted)} 个`
                           : "进度持平"}
-                    </span>
-                    <span aria-hidden="true" className="h-3 w-px bg-border" />
-                  </>
-                ) : null}
-                <span className="text-muted-foreground">
-                  {summary?.avgItemCompletionDays != null
-                    ? `平均 ${summary.avgItemCompletionDays.toFixed(1)} 天做完`
-                    : "暂无完成记录"}
-                </span>
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                )}
               </div>
             </div>
 
