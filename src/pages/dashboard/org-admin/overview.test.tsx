@@ -285,6 +285,44 @@ test("hides org blocker link without org:planning-override permission", async ()
   expect(blockerLinks).toHaveLength(0);
 });
 
+test("handles omitted nullable fields from JSON responses without rendering undefined", async () => {
+  apiMocks.listOrgOverviewBaseTasks.mockResolvedValue([
+    {
+      baseTaskId: "103",
+      name: "润色",
+      unclaimedCount: 0,
+      inProgressCount: 0,
+      activeMemberCount: 0,
+      holdingMemberCount: 0,
+      completedCount: 0,
+      singleContributor: false,
+    },
+  ]);
+  apiMocks.listOrgOverviewMembers.mockResolvedValue({
+    counts: { allCount: 1, submittableCount: 0, waitingOnlyCount: 0, idleCount: 1 },
+    total: 1,
+    list: [
+      {
+        memberId: "13",
+        userId: "4",
+        nickname: "星河",
+        username: "xinghe",
+        submittableCount: 0,
+        waitingCount: 0,
+        totalClaimedCount: 0,
+        fixedAssignmentCount: 0,
+        periodCompletedCount: 0,
+        taskBreakdown: [],
+      },
+    ],
+  });
+  await renderOverview();
+
+  expect(container.textContent).toContain("润色");
+  expect(container.textContent).toContain("星河");
+  expect(container.textContent).not.toContain("undefined");
+});
+
 test("redirects away without firing overview queries when lacking org:overview permission", async () => {
   mockState.role = "ORG_ADMIN";
   mockState.permissions = ["org:projects"];

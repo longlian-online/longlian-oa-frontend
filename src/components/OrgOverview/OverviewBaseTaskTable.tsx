@@ -97,7 +97,7 @@ export default function OverviewBaseTaskTable({
               {visibleItems.map((row) => {
                 const isSelected = selectedBaseTaskId === row.baseTaskId;
                 const barRatio =
-                  row.medianDurationDays !== null && maxMedianDays > 0
+                  row.medianDurationDays != null && maxMedianDays > 0
                     ? Math.max(0.08, row.medianDurationDays / maxMedianDays)
                     : 0;
                 return (
@@ -156,7 +156,7 @@ export default function OverviewBaseTaskTable({
                       {row.completedCount}
                     </TableCell>
                     <TableCell>
-                      {row.medianDurationDays === null ? (
+                      {row.medianDurationDays == null ? (
                         <span className="text-xs text-muted-foreground">—</span>
                       ) : (
                         <div className="flex items-center gap-2.5">
@@ -182,7 +182,7 @@ export default function OverviewBaseTaskTable({
                       )}
                     </TableCell>
                     <TableCell className="text-right text-xs tabular-nums">
-                      {row.firstPassRate === null ? (
+                      {row.firstPassRate == null ? (
                         <span className="text-muted-foreground">—</span>
                       ) : (
                         <span className="font-medium text-foreground">{row.firstPassRate}%</span>
