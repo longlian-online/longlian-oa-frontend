@@ -269,7 +269,7 @@ test("renders KPI strip, trend chart, base tasks and members, and supports cross
   });
   await flush();
   expect(apiMocks.getMemberClaimedTasks).toHaveBeenCalledWith("11");
-  expect(document.body.textContent).toContain("小爱的在手任务");
+  expect(document.body.textContent).toContain("小爱的接取任务");
   expect(document.body.textContent).toContain("夏日重现");
 });
 

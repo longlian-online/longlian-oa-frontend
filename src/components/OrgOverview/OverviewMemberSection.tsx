@@ -211,7 +211,7 @@ export default function OverviewMemberSection({
     <section ref={sectionRef} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-base font-semibold tracking-tight text-foreground">成员在手情况</h2>
+          <h2 className="text-base font-semibold tracking-tight text-foreground">成员当前任务</h2>
           <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums">
             {total}
           </span>
@@ -251,7 +251,7 @@ export default function OverviewMemberSection({
       >
         <div
           role="group"
-          aria-label="在手状态筛选"
+          aria-label="任务状态筛选"
           className="inline-flex h-9 items-center rounded-full border border-border/80 bg-muted/50 p-0.5"
         >
           {OVERVIEW_LOAD_STATES.map((item) => {
@@ -332,7 +332,7 @@ export default function OverviewMemberSection({
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="w-[210px] pl-5">成员</TableHead>
-                <TableHead className="w-[260px]">当前在手</TableHead>
+                <TableHead className="w-[280px]">当前接取</TableHead>
                 <TableHead className="w-[100px]">最久未交</TableHead>
                 <TableHead>本期完成</TableHead>
                 <TableHead className="w-[110px]">最近提交</TableHead>
@@ -387,11 +387,21 @@ export default function OverviewMemberSection({
                             scaleMax={maxClaimedInPage}
                             patternId={hatchPatternId}
                           />
-                          <span className="text-xs text-foreground tabular-nums">
-                            {member.totalClaimedCount === 0
-                              ? "空闲"
-                              : `可提交 ${member.submittableCount} · 等前置 ${member.waitingCount}`}
-                          </span>
+                          <div className="inline-flex items-center gap-2 whitespace-nowrap text-xs tabular-nums">
+                            {member.totalClaimedCount === 0 ? (
+                              <span className="text-muted-foreground">空闲</span>
+                            ) : (
+                              <>
+                                <span className="text-foreground">
+                                  可提交 {member.submittableCount}
+                                </span>
+                                <span aria-hidden="true" className="h-3 w-px bg-border" />
+                                <span className="text-muted-foreground">
+                                  等前置 {member.waitingCount}
+                                </span>
+                              </>
+                            )}
+                          </div>
                         </div>
                         {member.fixedAssignmentCount > 0 && (
                           <div className="text-[11px] text-muted-foreground tabular-nums">
@@ -494,8 +504,8 @@ export default function OverviewMemberSection({
           <DialogHeader>
             <DialogTitle>
               {claimedTaskMember
-                ? `${claimedTaskMember.nickname || claimedTaskMember.username}的在手任务`
-                : "在手任务"}
+                ? `${claimedTaskMember.nickname || claimedTaskMember.username}的接取任务`
+                : "接取任务"}
             </DialogTitle>
           </DialogHeader>
           {claimedTasksQuery.isError && !claimedTasksQuery.data ? (

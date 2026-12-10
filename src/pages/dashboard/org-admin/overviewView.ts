@@ -240,12 +240,12 @@ export function formatShortRangePill(startDate: string, endDate: string): string
   const em = String(e.getMonth() + 1).padStart(2, "0");
   const ed = String(e.getDate()).padStart(2, "0");
   if (startDate === endDate) {
-    return `${sy} · ${sm}/${sd}`;
+    return `${sy}/${sm}/${sd}`;
   }
   if (sy === ey) {
-    return `${sy} · ${sm}/${sd}–${em}/${ed}`;
+    return `${sy}/${sm}/${sd} – ${em}/${ed}`;
   }
-  return `${sy}/${sm}/${sd}–${ey}/${em}/${ed}`;
+  return `${sy}/${sm}/${sd} – ${ey}/${em}/${ed}`;
 }
 
 export function formatCustomTriggerLabel(state: OverviewUrlState): string {
@@ -282,7 +282,8 @@ export interface NaturalWeekOption {
   weekNumber: number;
   startDate: string;
   endDate: string;
-  label: string;
+  title: string;
+  rangeLabel: string;
   disabled: boolean;
 }
 
@@ -316,7 +317,8 @@ export function listNaturalWeeksOfYear(
       weekNumber: weekNum,
       startDate: startIso,
       endDate: endIso,
-      label: `第 ${weekNum} 周 · ${sm}/${sd}–${em}/${ed}`,
+      title: `第 ${weekNum} 周`,
+      rangeLabel: `${sm}/${sd} – ${em}/${ed}`,
       disabled,
     });
     cursor = shiftDays(cursor, 7);

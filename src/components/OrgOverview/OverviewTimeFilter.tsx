@@ -318,7 +318,14 @@ export default function OverviewTimeFilter({
                             : "text-foreground hover:bg-muted",
                         )}
                       >
-                        <span>{week.label}</span>
+                        <span>{week.title}</span>
+                        <span
+                          className={cn(
+                            selected ? "text-primary-foreground/80" : "text-muted-foreground",
+                          )}
+                        >
+                          {week.rangeLabel}
+                        </span>
                       </button>
                     );
                   })}

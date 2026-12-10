@@ -151,7 +151,7 @@ function OrganizationOverviewContent(): ReactElement {
               <ul className="mt-1.5 list-disc space-y-1 pl-4">
                 <li>默认统计当年数据，可按快捷区间或指定日/周/月/年/区间切换。</li>
                 <li>
-                  「当前待推进」「缺口与在手」「成员当前在手」均为此刻实时状态，不受时间区间影响。
+                  「当前待推进」「待接与进行中」「成员当前任务」均为此刻实时状态，不受时间区间影响。
                 </li>
                 <li>「常见用时」取中位数，已自动扣除提前接取后等待前置阶段的时间。</li>
                 <li>「一次完成」指已完成任务中未出现过打回记录的比例。</li>
@@ -260,7 +260,7 @@ function OrganizationOverviewContent(): ReactElement {
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
                 <span>涉及 {summary?.touchedProjectCount ?? 0} 个企划</span>
-                <span>·</span>
+                <span aria-hidden="true" className="h-3 w-px bg-border" />
                 <span>
                   {summary?.firstPassRate != null
                     ? `${summary.firstPassRate}% 一次完成`
@@ -277,12 +277,16 @@ function OrganizationOverviewContent(): ReactElement {
                   此刻
                 </span>
               </div>
-              <div className="flex items-baseline gap-1.5 tabular-nums">
-                <span className="text-2xl font-semibold tracking-tight text-foreground">
-                  {summary?.unclaimedSlotCount ?? "—"}
-                </span>
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 tabular-nums">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-2xl font-semibold tracking-tight text-foreground">
+                    {summary?.unclaimedSlotCount ?? "—"}
+                  </span>
+                  <span className="text-xs text-muted-foreground">项待接取</span>
+                </div>
+                <span aria-hidden="true" className="h-3.5 w-px self-center bg-border" />
                 <span className="text-xs text-muted-foreground">
-                  项待接取 · 超 7 天未交{" "}
+                  超 7 天未交{" "}
                   <span
                     className={cn(
                       (summary?.staleOver7DaysCount ?? 0) > 0 && "font-medium text-destructive",

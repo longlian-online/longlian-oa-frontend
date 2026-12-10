@@ -23,7 +23,7 @@ describe("overviewView URL parsing and date helpers", () => {
 
     expect(buildOverviewSearchParams(state).toString()).toBe("");
     expect(formatCustomTriggerLabel(state)).toBe("指定区间");
-    expect(formatShortRangePill(state.startDate, state.endDate)).toBe("2026 · 01/01–06/15");
+    expect(formatShortRangePill(state.startDate, state.endDate)).toBe("2026/01/01 – 06/15");
   });
 
   test("resolves sliding quick presets including 180d", () => {
@@ -44,7 +44,7 @@ describe("overviewView URL parsing and date helpers", () => {
     );
     expect(day.mode).toBe("day");
     expect(formatCustomTriggerLabel(day)).toBe("2026/06/10");
-    expect(formatShortRangePill(day.startDate, day.endDate)).toBe("2026 · 06/10");
+    expect(formatShortRangePill(day.startDate, day.endDate)).toBe("2026/06/10");
 
     const month = readOverviewUrlState(
       new URLSearchParams("mode=month&startDate=2026-05-01&endDate=2026-05-31"),
