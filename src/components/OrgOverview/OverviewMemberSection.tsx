@@ -68,7 +68,7 @@ interface OverviewMemberSectionProps {
 
 const ALL_TASKS_VALUE = "__ALL__";
 
-function formatRelativeSubmittedAt(value: string | null): string {
+function formatRelativeSubmittedAt(value?: string | null): string {
   if (!value) return "暂无记录";
   const parsed = new Date(value.replace(" ", "T"));
   if (Number.isNaN(parsed.getTime())) return value;
@@ -343,9 +343,9 @@ export default function OverviewMemberSection({
               {members.map((member) => {
                 const displayName = member.nickname || member.username;
                 const staleDays = member.maxStaleDays;
-                const isDangerStale = staleDays !== null && staleDays >= 7;
-                const isWarnStale = staleDays !== null && staleDays >= 3 && staleDays < 7;
-                const showBlockerLink = canViewOrgBlockers && staleDays !== null && staleDays >= 3;
+                const isDangerStale = staleDays != null && staleDays >= 7;
+                const isWarnStale = staleDays != null && staleDays >= 3 && staleDays < 7;
+                const showBlockerLink = canViewOrgBlockers && staleDays != null && staleDays >= 3;
 
                 return (
                   <TableRow key={member.memberId} className="hover:bg-muted/25">
@@ -402,7 +402,7 @@ export default function OverviewMemberSection({
                     </TableCell>
 
                     <TableCell className="py-3 text-xs tabular-nums">
-                      {staleDays === null ? (
+                      {staleDays == null ? (
                         <span className="text-muted-foreground">—</span>
                       ) : (
                         <span

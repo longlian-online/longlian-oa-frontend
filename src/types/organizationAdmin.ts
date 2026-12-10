@@ -520,10 +520,10 @@ export interface OrgOverviewSummaryVO {
   days: number;
   completedItemCount: number;
   createdItemCount: number;
-  avgItemCompletionDays: number | null;
+  avgItemCompletionDays?: number | null;
   completedTaskCount: number;
   touchedProjectCount: number;
-  firstPassRate: number | null;
+  firstPassRate?: number | null;
   unclaimedSlotCount: number;
   staleOver7DaysCount: number;
   activeMemberCount: number;
@@ -535,14 +535,14 @@ export interface OrgOverviewSummaryVO {
 export interface OrgOverviewBaseTaskVO {
   baseTaskId: string;
   name: string;
-  icon: string | null;
+  icon?: string | null;
   unclaimedCount: number;
   inProgressCount: number;
   activeMemberCount: number;
   holdingMemberCount: number;
   completedCount: number;
-  medianDurationDays: number | null;
-  firstPassRate: number | null;
+  medianDurationDays?: number | null;
+  firstPassRate?: number | null;
   singleContributor: boolean;
 }
 
@@ -572,15 +572,15 @@ export interface OrgOverviewMemberVO {
   userId: string;
   nickname: string;
   username: string;
-  avatarUrl: string | null;
+  avatarUrl?: string | null;
   submittableCount: number;
   waitingCount: number;
   totalClaimedCount: number;
-  maxStaleDays: number | null;
+  maxStaleDays?: number | null;
   fixedAssignmentCount: number;
   periodCompletedCount: number;
   taskBreakdown: OrgOverviewMemberTaskCountVO[];
-  lastSubmittedAt: string | null;
+  lastSubmittedAt?: string | null;
 }
 
 export interface OrgOverviewMemberPageVO {
