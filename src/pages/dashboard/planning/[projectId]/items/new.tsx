@@ -329,8 +329,8 @@ function CreateProjectItem({ projectId }: { projectId: string }) {
   const baseTasksQuery = useApiQuery(baseTaskOptionsQuery());
   const presetQuery = useApiQuery(projectWorkflowPresetQuery(projectId, canManage));
   const membersQuery = useApiQuery({
-    key: ["memberOptions"],
-    queryFn: listMemberOptions,
+    key: ["memberOptions", projectId],
+    queryFn: () => listMemberOptions(projectId),
     staleTime: 0,
     enabled: canManage,
   });
@@ -624,6 +624,7 @@ function CreateProjectItemForm({
                     key={node.localId}
                     id={`assignee-${node.localId}`}
                     listId={`assignee-list-${node.localId}`}
+                    projectId={projectId}
                     label="执行人"
                     value={assignees[node.localId] ?? ""}
                     onChange={(userId) =>

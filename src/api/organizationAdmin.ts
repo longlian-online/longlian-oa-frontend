@@ -49,6 +49,11 @@ import type {
   OrganizationSiteSettingsDTO,
   OrganizationSiteSettingsVO,
   OrgMemberAssignRolesDTO,
+  OrgOverviewBaseTaskVO,
+  OrgOverviewMemberListDTO,
+  OrgOverviewMemberPageVO,
+  OrgOverviewRangeQuery,
+  OrgOverviewSummaryVO,
   OrgPermissionVO,
   OrgRoleBriefVO,
   OrgRoleSaveDTO,
@@ -570,5 +575,38 @@ export async function changeOrganizationSiteStatus(
 export async function deleteOrganizationSite(siteId: string): Promise<void> {
   return orgAdminRequest(`/orgadmin/sites/${siteId}`, {
     method: "DELETE",
+  });
+}
+
+export async function getOrgOverviewSummary(
+  params: OrgOverviewRangeQuery = {},
+): Promise<OrgOverviewSummaryVO> {
+  return orgAdminRequest(
+    withQuery("/orgadmin/overview/summary", {
+      startDate: params.startDate,
+      endDate: params.endDate,
+      typeId: params.typeId,
+    }),
+  );
+}
+
+export async function listOrgOverviewBaseTasks(
+  params: OrgOverviewRangeQuery = {},
+): Promise<OrgOverviewBaseTaskVO[]> {
+  return orgAdminRequest(
+    withQuery("/orgadmin/overview/base-tasks", {
+      startDate: params.startDate,
+      endDate: params.endDate,
+      typeId: params.typeId,
+    }),
+  );
+}
+
+export async function listOrgOverviewMembers(
+  dto: OrgOverviewMemberListDTO,
+): Promise<OrgOverviewMemberPageVO> {
+  return orgAdminRequest("/orgadmin/overview/members", {
+    method: "POST",
+    body: JSON.stringify(dto),
   });
 }

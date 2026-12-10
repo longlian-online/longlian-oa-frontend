@@ -13,12 +13,18 @@ import {
 import MemberOptionField from "./MemberOptionField";
 
 interface AssignTaskDialogProps {
+  projectId?: string;
   taskTitle: string;
   onClose: () => void;
   onConfirm: (assigneeId: string) => Promise<boolean>;
 }
 
-export default function AssignTaskDialog({ taskTitle, onClose, onConfirm }: AssignTaskDialogProps) {
+export default function AssignTaskDialog({
+  projectId,
+  taskTitle,
+  onClose,
+  onConfirm,
+}: AssignTaskDialogProps) {
   const [selectedId, setSelectedId] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -52,6 +58,7 @@ export default function AssignTaskDialog({ taskTitle, onClose, onConfirm }: Assi
         <MemberOptionField
           id="assign-member"
           listId="assign-member-list"
+          projectId={projectId}
           value={selectedId}
           onChange={setSelectedId}
         />

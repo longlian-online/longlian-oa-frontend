@@ -499,3 +499,107 @@ export interface OrganizationSiteSettingsVO {
 export interface OrganizationSiteSettingsDTO {
   enabled: boolean;
 }
+
+export interface OrgOverviewOptionVO {
+  id: string;
+  name: string;
+}
+
+export interface OrgOverviewTrendPointVO {
+  label: string;
+  startDate: string;
+  endDate: string;
+  completedTaskCount: number;
+  createdItemCount: number;
+  completedItemCount: number;
+}
+
+export interface OrgOverviewSummaryVO {
+  startDate: string;
+  endDate: string;
+  days: number;
+  completedItemCount: number;
+  createdItemCount: number;
+  avgItemCompletionDays: number | null;
+  completedTaskCount: number;
+  touchedProjectCount: number;
+  firstPassRate: number | null;
+  unclaimedSlotCount: number;
+  staleOver7DaysCount: number;
+  activeMemberCount: number;
+  enabledMemberCount: number;
+  trend: OrgOverviewTrendPointVO[];
+  projectTypes: OrgOverviewOptionVO[];
+}
+
+export interface OrgOverviewBaseTaskVO {
+  baseTaskId: string;
+  name: string;
+  icon: string | null;
+  unclaimedCount: number;
+  inProgressCount: number;
+  activeMemberCount: number;
+  holdingMemberCount: number;
+  completedCount: number;
+  medianDurationDays: number | null;
+  firstPassRate: number | null;
+  singleContributor: boolean;
+}
+
+export type OrgOverviewMemberLoadState = "ALL" | "SUBMITTABLE" | "WAITING_ONLY" | "IDLE";
+
+export type OrgOverviewMemberSortBy =
+  | "SUBMITTABLE_DESC"
+  | "STALE_DESC"
+  | "COMPLETED_DESC"
+  | "RECENT_DESC";
+
+export interface OrgOverviewMemberLoadCountsVO {
+  allCount: number;
+  submittableCount: number;
+  waitingOnlyCount: number;
+  idleCount: number;
+}
+
+export interface OrgOverviewMemberTaskCountVO {
+  baseTaskId: string;
+  baseTaskName: string;
+  count: number;
+}
+
+export interface OrgOverviewMemberVO {
+  memberId: string;
+  userId: string;
+  nickname: string;
+  username: string;
+  avatarUrl: string | null;
+  submittableCount: number;
+  waitingCount: number;
+  totalClaimedCount: number;
+  maxStaleDays: number | null;
+  fixedAssignmentCount: number;
+  periodCompletedCount: number;
+  taskBreakdown: OrgOverviewMemberTaskCountVO[];
+  lastSubmittedAt: string | null;
+}
+
+export interface OrgOverviewMemberPageVO {
+  counts: OrgOverviewMemberLoadCountsVO;
+  total: number;
+  list: OrgOverviewMemberVO[];
+}
+
+export interface OrgOverviewRangeQuery {
+  startDate?: string;
+  endDate?: string;
+  typeId?: string;
+}
+
+export interface OrgOverviewMemberListDTO extends OrgOverviewRangeQuery {
+  baseTaskId?: string;
+  loadState?: OrgOverviewMemberLoadState;
+  keyword?: string;
+  sortBy?: OrgOverviewMemberSortBy;
+  pageNum: number;
+  pageSize: number;
+}

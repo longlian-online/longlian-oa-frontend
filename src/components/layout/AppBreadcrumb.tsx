@@ -68,6 +68,7 @@ function getBreadcrumbItems(
     if (segments[2] === "preset-fields") items.push({ label: "表单字段" });
     if (segments[2] === "sites") items.push({ label: "站点导航" });
     if (segments[2] === "members") items.push({ label: "成员" });
+    if (segments[2] === "overview") items.push({ label: "协作概况" });
     if (segments[2] === "roles") items.push({ label: "角色" });
     if (segments[2] === "invites") items.push({ label: "邀请码" });
     if (segments[2] === "applications") items.push({ label: "入组申请" });
@@ -142,6 +143,7 @@ export default function AppBreadcrumb() {
         "preset-fields": "表单字段",
         sites: "站点导航",
         members: "成员",
+        overview: "协作概况",
         applications: "入组申请",
         "deletion-requests": "删除请求",
         invites: "邀请码",

@@ -98,7 +98,7 @@ test("组织管理端侧栏包含「可选模块」分组，并将「站点导�
     },
     {
       title: "成员与审核",
-      items: ["成员", "角色", "邀请码", "入组申请", "删除请求"],
+      items: ["成员", "协作概况", "角色", "邀请码", "入组申请", "删除请求"],
     },
     {
       title: "流程与组织",
@@ -143,5 +143,8 @@ test("仅具备 org:sites 权限时仅展示「可选模块」分组，且默认
   );
   expect(firstAccessibleOrgAdminPath("ORG_ADMIN", ["org:members", "org:sites"])).toBe(
     "/dashboard/org-admin/members",
+  );
+  expect(firstAccessibleOrgAdminPath("ORG_ADMIN", ["org:overview"])).toBe(
+    "/dashboard/org-admin/overview",
   );
 });
