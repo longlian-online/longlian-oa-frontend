@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { Loader2 } from "lucide-react";
 
 import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
 import { baseTaskOptionsQuery } from "@/queries/workshop";
@@ -14,6 +13,7 @@ import WorkflowEditor, {
   type WorkflowEditorNode,
 } from "@/components/WorkflowEditor";
 import { $tip } from "@/components/tip";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -166,8 +166,7 @@ function CreateWorkflowPageContent() {
           className="h-9 rounded-full px-4"
           onClick={handleSave}
         >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {isEditing ? "更新" : "创建"}
+          <StableButtonLabel active={isEditing ? "更新" : "创建"} loading={saving} />
         </Button>
       </div>
 

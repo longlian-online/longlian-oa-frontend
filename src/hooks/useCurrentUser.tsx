@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
 
+import { readCachedOrgMeta, writeCachedOrgMeta } from "@/lib/orgMetaCache";
 import { currentUserQuery, organizationsQuery } from "@/queries/session";
 import { useApiQuery, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
 
@@ -30,21 +31,38 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
     if (!list || !session.orgId) return undefined;
     return list.find((item) => item.id === session.orgId);
   }, [orgsQuery.data, session.orgId]);
+  const cachedOrg = useMemo(
+    () => (currentOrg ? null : readCachedOrgMeta(session.userId, session.orgId)),
+    [currentOrg, session.orgId, session.userId],
+  );
+  useEffect(() => {
+    if (!session.userId || !currentOrg) return;
+    writeCachedOrgMeta(session.userId, {
+      orgId: currentOrg.id,
+      name: currentOrg.name,
+      avatarUrl: currentOrg.avatarUrl,
+      siteNavigationEnabled: Boolean(currentOrg.siteNavigationEnabled),
+      permissions: currentOrg.permissions,
+    });
+  }, [currentOrg, session.userId]);
   const value = useMemo<UseCurrentUserResult>(
     () => ({
       user: data ?? null,
       role: currentOrg?.role ?? session.role,
-      permissions: currentOrg?.permissions,
-      siteNavigationEnabled: Boolean(currentOrg?.siteNavigationEnabled),
+      permissions: currentOrg?.permissions ?? cachedOrg?.permissions,
+      siteNavigationEnabled:
+        currentOrg != null
+          ? Boolean(currentOrg.siteNavigationEnabled)
+          : Boolean(cachedOrg?.siteNavigationEnabled),
       isLoading: isLoading || (Boolean(session.token) && orgsQuery.isLoading && !orgsQuery.data),
       isAuthenticated: Boolean(session.token),
       error: error?.message ?? null,
       refresh,
     }),
     [
-      currentOrg?.permissions,
-      currentOrg?.role,
-      currentOrg?.siteNavigationEnabled,
+      cachedOrg?.permissions,
+      cachedOrg?.siteNavigationEnabled,
+      currentOrg,
       data,
       error?.message,
       isLoading,

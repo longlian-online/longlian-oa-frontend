@@ -143,11 +143,11 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
               data-pill-active={active ? "true" : undefined}
               onClick={() => onTypeChange(option.value)}
               className={cn(
-                "relative z-10 h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 text-xs transition-colors duration-200 ease-smooth outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "relative z-10 h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors duration-200 ease-smooth outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
                   ? typePillReady
-                    ? "border-transparent font-medium text-accent-soft-foreground"
-                    : "border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground"
+                    ? "border-transparent text-accent-soft-foreground"
+                    : "border-accent-soft-border bg-accent-soft text-accent-soft-foreground"
                   : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
               )}
             >

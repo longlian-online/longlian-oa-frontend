@@ -12,6 +12,8 @@ import { getListReturnTo, getProjectItemsReturnTo } from "@/lib/listReturnTo";
 interface BreadcrumbItem {
   label: string;
   to?: string;
+  loading?: boolean;
+  dynamic?: boolean;
 }
 
 function getBreadcrumbItems(
@@ -30,7 +32,12 @@ function getBreadcrumbItems(
     if (segments[2] === "item") return [...items, { label: "项目详情" }];
 
     const projectPath = `/dashboard/planning/${segments[2]}`;
-    items.push({ label: projectTitle ?? "正在加载企划…", to: projectPath });
+    items.push({
+      label: projectTitle ?? "正在加载企划…",
+      to: projectPath,
+      loading: projectTitle == null,
+      dynamic: true,
+    });
     if (segments[3] === "items") {
       if (segments[4] === "new") {
         items.push({ label: "创建项目" });
@@ -40,10 +47,16 @@ function getBreadcrumbItems(
         items.push({
           label: itemTitle ?? "正在加载项目…",
           to: `${projectPath}/items/${segments[4]}`,
+          loading: itemTitle == null,
+          dynamic: true,
         });
         items.push({ label: "编辑工作流" });
       } else if (segments[4]) {
-        items.push({ label: itemTitle ?? "正在加载项目…" });
+        items.push({
+          label: itemTitle ?? "正在加载项目…",
+          loading: itemTitle == null,
+          dynamic: true,
+        });
       }
     }
     return items;
@@ -88,7 +101,10 @@ function getBreadcrumbItems(
     } else if (segments[2] === "notifications") {
       items.push({ label: "个人设置" }, { label: "全局通知" });
     } else if (segments[2] === "organizations" && segments[3]) {
-      items.push({ label: "组织设置" }, { label: orgName ?? "正在加载组织…" });
+      items.push(
+        { label: "组织设置" },
+        { label: orgName ?? "正在加载组织…", loading: orgName == null, dynamic: true },
+      );
     }
     return items;
   }
@@ -183,8 +199,19 @@ export default function AppBreadcrumb() {
       <ol className="flex min-w-max items-center text-xs text-muted-foreground">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
+          const content = item.loading ? (
+            <span className="inline-flex items-center">
+              <span
+                aria-hidden="true"
+                className="inline-block h-3.5 w-12 animate-pulse rounded bg-muted align-middle motion-reduce:animate-none"
+              />
+              <span className="sr-only">{item.label}</span>
+            </span>
+          ) : (
+            item.label
+          );
           return (
-            <li key={`${item.label}-${item.to ?? "current"}`} className="flex items-center">
+            <li key={`${index}-${item.to ?? "current"}`} className="flex items-center">
               {index > 0 && (
                 <ChevronRight
                   aria-hidden="true"
@@ -195,12 +222,23 @@ export default function AppBreadcrumb() {
                 <Link
                   to={item.to}
                   state={location.state}
-                  className="-mx-1.5 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className={cn(
+                    "-mx-1.5 inline-flex items-center rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    item.dynamic && "min-w-15",
+                  )}
                 >
-                  {item.label}
+                  {content}
                 </Link>
               ) : (
-                <span className={cn(isLast && "font-medium text-foreground")}>{item.label}</span>
+                <span
+                  className={cn(
+                    "inline-flex items-center",
+                    item.dynamic && "min-w-12",
+                    isLast && "font-medium text-foreground",
+                  )}
+                >
+                  {content}
+                </span>
               )}
             </li>
           );

@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ChevronDown, Plus, Tags, X } from "lucide-react";
 import ProjectMetadataTag, {
   PROJECT_METADATA_TAG_COLOR_LABELS,
 } from "@/components/ProjectMetadataTag";
+import FieldError from "@/components/FieldError";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -377,11 +378,7 @@ export default function ProjectMetadataEditor({
               />
             </div>
           </div>
-          {missingKey && (
-            <p id={`${inputId}-error`} className="text-xs text-destructive" role="alert">
-              请填写标签名
-            </p>
-          )}
+          <FieldError id={`${inputId}-error`} message={missingKey ? "请填写标签名" : null} />
           <div className="flex flex-wrap items-center gap-2">
             <TagColorSelect
               color={draft.color}

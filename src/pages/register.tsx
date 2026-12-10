@@ -18,6 +18,8 @@ import {
 } from "@/api/auth";
 import { getInviteInfo } from "@/api/user";
 import { $tip } from "@/components/tip";
+import FieldError from "@/components/FieldError";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { DOC_FIELD_LABEL_CLASS, DOC_SOFT_INPUT_CLASS } from "@/lib/formStyles";
 import { cn } from "@/lib/utils";
 import { newPasswordSchema } from "@/lib/password";
@@ -226,7 +228,7 @@ export default function RegisterPage() {
               <form
                 key={mode}
                 onSubmit={form.handleSubmit(onSubmit)}
-                className={cn("space-y-3", modePanelClassName)}
+                className={cn("space-y-1.5", modePanelClassName)}
               >
                 <div className="space-y-1">
                   <Label htmlFor="inviteCode" className={DOC_FIELD_LABEL_CLASS}>
@@ -249,20 +251,28 @@ export default function RegisterPage() {
                         onClick={handleQueryInviteInfo}
                         disabled={isInviteLoading}
                       >
-                        {isInviteLoading ? "查询中" : "查询"}
+                        <StableButtonLabel
+                          active={isInviteLoading ? "查询中" : "查询"}
+                          labels={["查询", "查询中"]}
+                        />
                       </Button>
                     )}
                   </div>
-                  {form.formState.errors.inviteCode && (
-                    <p className="text-xs text-destructive">
-                      {form.formState.errors.inviteCode.message}
-                    </p>
-                  )}
-                  {mode === "join" && inviteInfo && (
-                    <p className="rounded-lg border border-accent-soft-border bg-accent-soft/60 px-3 py-1.5 text-xs font-medium text-accent-soft-foreground">
-                      将加入：{inviteInfo.orgName}
-                    </p>
-                  )}
+                  <p
+                    role={form.formState.errors.inviteCode ? "alert" : undefined}
+                    aria-live="polite"
+                    className={cn(
+                      "min-h-4 truncate text-xs leading-4",
+                      form.formState.errors.inviteCode
+                        ? "text-destructive"
+                        : mode === "join" && inviteInfo
+                          ? "font-medium text-accent-soft-foreground"
+                          : "text-transparent",
+                    )}
+                  >
+                    {form.formState.errors.inviteCode?.message ??
+                      (mode === "join" && inviteInfo ? `将加入：${inviteInfo.orgName}` : "")}
+                  </p>
                 </div>
 
                 {mode === "create" && (
@@ -276,6 +286,7 @@ export default function RegisterPage() {
                       className={cn(DOC_SOFT_INPUT_CLASS, "h-9")}
                       {...form.register("orgName")}
                     />
+                    <FieldError message={form.formState.errors.orgName?.message} />
                   </div>
                 )}
 
@@ -289,11 +300,7 @@ export default function RegisterPage() {
                     className={cn(DOC_SOFT_INPUT_CLASS, "h-9")}
                     {...form.register("nickname")}
                   />
-                  {form.formState.errors.nickname && (
-                    <p className="text-xs text-destructive">
-                      {form.formState.errors.nickname.message}
-                    </p>
-                  )}
+                  <FieldError message={form.formState.errors.nickname?.message} />
                 </div>
 
                 <div className="space-y-1">
@@ -307,11 +314,7 @@ export default function RegisterPage() {
                     className={cn(DOC_SOFT_INPUT_CLASS, "h-9")}
                     {...form.register("username")}
                   />
-                  {form.formState.errors.username && (
-                    <p className="text-xs text-destructive">
-                      {form.formState.errors.username.message}
-                    </p>
-                  )}
+                  <FieldError message={form.formState.errors.username?.message} />
                 </div>
 
                 <div className="space-y-1">
@@ -326,11 +329,7 @@ export default function RegisterPage() {
                     className={cn(DOC_SOFT_INPUT_CLASS, "h-9")}
                     {...form.register("email")}
                   />
-                  {form.formState.errors.email && (
-                    <p className="text-xs text-destructive">
-                      {form.formState.errors.email.message}
-                    </p>
-                  )}
+                  <FieldError message={form.formState.errors.email?.message} />
                 </div>
 
                 <div className="space-y-1">
@@ -363,9 +362,7 @@ export default function RegisterPage() {
                       {countdown > 0 ? `${countdown}s` : "发送"}
                     </Button>
                   </div>
-                  {form.formState.errors.code && (
-                    <p className="text-xs text-destructive">{form.formState.errors.code.message}</p>
-                  )}
+                  <FieldError message={form.formState.errors.code?.message} />
                 </div>
 
                 <div className="space-y-1">
@@ -394,11 +391,7 @@ export default function RegisterPage() {
                       )}
                     </button>
                   </div>
-                  {form.formState.errors.password && (
-                    <p className="text-xs text-destructive">
-                      {form.formState.errors.password.message}
-                    </p>
-                  )}
+                  <FieldError message={form.formState.errors.password?.message} />
                 </div>
 
                 <div className="space-y-1">
@@ -427,11 +420,7 @@ export default function RegisterPage() {
                       )}
                     </button>
                   </div>
-                  {form.formState.errors.confirmPassword && (
-                    <p className="text-xs text-destructive">
-                      {form.formState.errors.confirmPassword.message}
-                    </p>
-                  )}
+                  <FieldError message={form.formState.errors.confirmPassword?.message} />
                 </div>
 
                 <Button type="submit" className="mt-1 h-9 w-full rounded-full" disabled={isLoading}>

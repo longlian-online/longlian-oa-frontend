@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import DateTimeField from "@/components/DateTimeField";
+import FieldError from "@/components/FieldError";
 import { DOC_FIELD_LABEL_CLASS, DOC_TRIGGER_BUTTON_CLASS } from "@/lib/formStyles";
 import type { TaskFormField } from "@/types/task";
 import type { TaskProxySubmitDTO } from "@/types/workflowInstance";
@@ -89,11 +90,7 @@ export default function ProxySubmitDialog({
                 className={DOC_TRIGGER_BUTTON_CLASS}
                 onChange={setSubmittedAt}
               />
-              {submittedAt && !timestamp && (
-                <p role="alert" className="text-destructive">
-                  提交时间不能晚于当前时间
-                </p>
-              )}
+              <FieldError message={submittedAt && !timestamp ? "提交时间不能晚于当前时间" : null} />
             </div>
           </div>
         </>

@@ -13,6 +13,7 @@ import KeywordSearch from "@/components/KeywordSearch";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import {
@@ -180,19 +181,19 @@ function OrganizationPresetFieldsContent() {
       ) : (
         <>
           <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="bg-muted/35 hover:bg-muted/35">
-                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[34%] pl-5 text-xs font-medium text-muted-foreground">
                     字段名
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[26%] text-xs font-medium text-muted-foreground">
                     创建时间
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[22%] text-xs font-medium text-muted-foreground">
                     创建人
                   </TableHead>
-                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[18%] pr-5 text-right text-xs font-medium text-muted-foreground">
                     操作
                   </TableHead>
                 </TableRow>
@@ -303,10 +304,10 @@ function OrganizationPresetFieldsContent() {
               disabled={mutatingId === (editingField?.id ?? "new")}
               onClick={() => void handleSave()}
             >
-              {mutatingId === (editingField?.id ?? "new") ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : null}
-              保存
+              <StableButtonLabel
+                active="保存"
+                loading={mutatingId === (editingField?.id ?? "new")}
+              />
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -41,6 +41,7 @@ import ListPageLayout from "@/components/ListPageLayout";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import PaginationBar from "@/components/PaginationBar";
 import RemoteImage from "@/components/RemoteImage";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { $tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -311,27 +312,31 @@ function OrganizationMembersContent() {
       ) : (
         <>
           <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="bg-muted/35 hover:bg-muted/35">
-                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[18%] pl-5 text-xs font-medium text-muted-foreground">
                     成员
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">角色</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[10%] text-xs font-medium text-muted-foreground">
+                    角色
+                  </TableHead>
+                  <TableHead className="w-[15%] text-xs font-medium text-muted-foreground">
                     入组时间
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[15%] text-xs font-medium text-muted-foreground">
                     最近活跃
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[9%] text-xs font-medium text-muted-foreground">
                     任务提交数
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[9%] text-xs font-medium text-muted-foreground">
                     接取任务
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
-                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[8%] text-xs font-medium text-muted-foreground">
+                    状态
+                  </TableHead>
+                  <TableHead className="w-[16%] pr-5 text-right text-xs font-medium text-muted-foreground">
                     操作
                   </TableHead>
                 </TableRow>
@@ -758,8 +763,7 @@ function OrganizationMembersContent() {
               onClick={() => void handleRoleChange()}
               disabled={savingRole}
             >
-              {savingRole && <Loader2 className="size-4 animate-spin" />}
-              保存
+              <StableButtonLabel active="保存" loading={savingRole} />
             </Button>
           </DialogFooter>
         </DialogContent>

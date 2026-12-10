@@ -65,9 +65,22 @@ function PresetCard({ projectId }: ProjectWorkflowPresetProps): ReactElement {
       )}
 
       {presetQuery.isLoading ? (
-        <p role="status" className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
-          加载中...
-        </p>
+        <div
+          role="status"
+          aria-label="加载中..."
+          className="mt-3 divide-y divide-border/70 border-t border-border/70 pt-3"
+        >
+          <span className="sr-only">加载中...</span>
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="flex items-center justify-between gap-3 py-2">
+              <span className="h-4 w-16 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+              <span className="flex items-center gap-2">
+                <span className="size-6 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
+                <span className="h-3.5 w-12 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+              </span>
+            </div>
+          ))}
+        </div>
       ) : isEmpty ? (
         <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">暂未设置</p>
       ) : data ? (

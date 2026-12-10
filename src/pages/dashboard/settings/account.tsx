@@ -7,6 +7,8 @@ import { sendVerificationCode } from "@/api/auth";
 import { bindEmail, changePassword, updateMyInfo } from "@/api/user";
 import { DocFieldRow } from "@/components/DocForm";
 import { $tip } from "@/components/tip";
+import FieldError from "@/components/FieldError";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -243,11 +245,7 @@ export default function AccountSettingsPage(): ReactElement {
                     if (nicknameError) setNicknameError(nicknameFieldError(next));
                   }}
                 />
-                {nicknameError ? (
-                  <p id="nickname-error" className="text-xs text-destructive">
-                    {nicknameError}
-                  </p>
-                ) : null}
+                <FieldError id="nickname-error" message={nicknameError} />
                 <div className="flex gap-2">
                   <Button
                     size="sm"
@@ -255,7 +253,10 @@ export default function AccountSettingsPage(): ReactElement {
                     onClick={() => void handleChangeNickname()}
                     disabled={updateProfile.isPending || isUploadingAvatar}
                   >
-                    {updateProfile.isPending ? "保存中..." : "保存"}
+                    <StableButtonLabel
+                      active={updateProfile.isPending ? "保存中..." : "保存"}
+                      labels={["保存", "保存中..."]}
+                    />
                   </Button>
                   <Button
                     size="sm"
@@ -330,9 +331,7 @@ export default function AccountSettingsPage(): ReactElement {
                     setBindErrors((current) => ({ ...current, email: undefined }));
                   }}
                 />
-                {bindErrors.email ? (
-                  <p className="text-xs text-destructive">{bindErrors.email}</p>
-                ) : null}
+                <FieldError message={bindErrors.email} />
               </DocFieldRow>
               <DocFieldRow
                 label="验证码"
@@ -365,9 +364,7 @@ export default function AccountSettingsPage(): ReactElement {
                     {bindCountdown > 0 ? `${bindCountdown}s` : "发送"}
                   </Button>
                 </div>
-                {bindErrors.code ? (
-                  <p className="text-xs text-destructive">{bindErrors.code}</p>
-                ) : null}
+                <FieldError message={bindErrors.code} />
               </DocFieldRow>
             </div>
             <div className="flex gap-2 pt-1">
@@ -377,7 +374,10 @@ export default function AccountSettingsPage(): ReactElement {
                 onClick={() => void handleBindEmail()}
                 disabled={bindEmailMutation.isPending}
               >
-                {bindEmailMutation.isPending ? "绑定中..." : "绑定邮箱"}
+                <StableButtonLabel
+                  active={bindEmailMutation.isPending ? "绑定中..." : "绑定邮箱"}
+                  labels={["绑定邮箱", "绑定中..."]}
+                />
               </Button>
               <Button
                 size="sm"
@@ -450,7 +450,10 @@ export default function AccountSettingsPage(): ReactElement {
                 onClick={() => void handleChangePassword()}
                 disabled={passwordMutation.isPending}
               >
-                {passwordMutation.isPending ? "修改中..." : "保存"}
+                <StableButtonLabel
+                  active={passwordMutation.isPending ? "修改中..." : "保存"}
+                  labels={["保存", "修改中..."]}
+                />
               </Button>
               <Button
                 size="sm"

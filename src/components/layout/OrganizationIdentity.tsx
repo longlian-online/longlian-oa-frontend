@@ -5,6 +5,8 @@ import { Building2, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { readCachedOrgMeta } from "@/lib/orgMetaCache";
+import { getUserId } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import type { UseOrganizationSwitcherResult } from "@/hooks/useOrganizationSwitcher";
 import type { OrganizationSimpleInfoVO } from "@/types/user";
@@ -30,6 +32,9 @@ export default function OrganizationIdentity({
 }: OrganizationIdentityProps): ReactElement {
   const [isOpen, setIsOpen] = useState(false);
   const organization = declaredOrganization(switcher.organizations, switcher.currentOrgId);
+  const cachedOrg = organization ? null : readCachedOrgMeta(getUserId(), switcher.currentOrgId);
+  const displayName = organization?.name ?? cachedOrg?.name ?? "组织";
+  const displayAvatar = organization?.avatarUrl ?? cachedOrg?.avatarUrl;
 
   return (
     <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
@@ -41,13 +46,13 @@ export default function OrganizationIdentity({
         className="group hover:bg-muted/70 data-[popup-open]:bg-muted/70 focus-visible:ring-ring flex max-w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 outline-none transition-colors focus-visible:ring-2"
       >
         <Avatar className="size-7 rounded-lg ring-1 ring-border">
-          <AvatarImage src={organization?.avatarUrl} alt="" />
+          <AvatarImage src={displayAvatar} alt="" />
           <AvatarFallback className="rounded-lg">
-            {organization?.name?.slice(0, 1) || <Building2 className="size-3.5" />}
+            {displayName !== "组织" ? displayName.slice(0, 1) : <Building2 className="size-3.5" />}
           </AvatarFallback>
         </Avatar>
         <span className="text-foreground truncate text-sm font-semibold tracking-tight">
-          {organization?.name ?? "组织"}
+          {displayName}
         </span>
         <ChevronDown
           aria-hidden="true"

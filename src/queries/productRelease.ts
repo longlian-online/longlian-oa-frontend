@@ -43,6 +43,7 @@ export function productReleaseHistoryQuery(
     key: ["productReleases", "history", page],
     scope: "account",
     queryFn: () => listProductReleases(page, ADMIN_PRODUCT_RELEASE_PAGE_SIZE),
+    keepPreviousData: true,
   };
 }
 
@@ -59,6 +60,7 @@ export function adminProductReleasesQuery(
         pageSize: ADMIN_PRODUCT_RELEASE_PAGE_SIZE,
         status,
       }),
+    keepPreviousData: true,
   };
 }
 

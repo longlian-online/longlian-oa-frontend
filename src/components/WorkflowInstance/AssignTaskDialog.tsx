@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 
+import FieldError from "@/components/FieldError";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -62,11 +63,10 @@ export default function AssignTaskDialog({
           value={selectedId}
           onChange={setSelectedId}
         />
-        {failed && (
-          <p role="alert" className="text-sm text-destructive">
-            分配失败，请确认任务仍未接取且组员属于当前组织。
-          </p>
-        )}
+        <FieldError
+          message={failed ? "分配失败，请确认任务仍未接取且组员属于当前组织。" : null}
+          className="min-h-5 text-sm leading-5"
+        />
         <DialogFooter>
           <Button variant="ghost" className="rounded-full" disabled={submitting} onClick={close}>
             取消
