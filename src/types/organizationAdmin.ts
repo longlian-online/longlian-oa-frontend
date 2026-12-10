@@ -520,7 +520,6 @@ export interface OrgOverviewSummaryVO {
   days: number;
   completedItemCount: number;
   createdItemCount: number;
-  avgItemCompletionDays?: number | null;
   completedTaskCount: number;
   touchedProjectCount: number;
   firstPassRate?: number | null;
@@ -541,7 +540,6 @@ export interface OrgOverviewBaseTaskVO {
   activeMemberCount: number;
   holdingMemberCount: number;
   completedCount: number;
-  medianDurationDays?: number | null;
   firstPassRate?: number | null;
   singleContributor: boolean;
 }
