@@ -118,7 +118,7 @@ export default function ItemDeletionRequestButton({
               onChange={(event) => setReason(event.target.value)}
             />
             <span className="text-right text-xs tabular-nums text-muted-foreground">
-              {reason.trim().length} / 500
+              {reason.length} / 500
             </span>
           </div>
           <DialogFooter>

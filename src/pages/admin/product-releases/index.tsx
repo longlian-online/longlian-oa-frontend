@@ -96,35 +96,46 @@ export default function ProductReleaseListPage(): ReactElement {
           />
         ) : (
           <>
-            <div className="flex flex-col gap-3">
-              {query.data?.list.map((release) => (
-                <Link
-                  key={release.id}
-                  to={`/admin/product-releases/${release.id}`}
-                  state={returnState}
-                  className="flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-colors hover:border-foreground/15 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] motion-reduce:transition-none dark:shadow-none"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-foreground tabular-nums">
-                        {formatProductVersion(release.version)}
+            <div className="flex min-w-0 flex-col gap-3">
+              {query.data?.list.map((release) => {
+                const versionText = formatProductVersion(release.version) || "未填版本";
+                const frontendVersionText = release.frontendVersion?.trim() || "—";
+                const backendVersionText = release.backendVersion?.trim() || "—";
+                const timeText = formatReleaseTime(release.publishedAt || release.updatedAt) || "—";
+                return (
+                  <Link
+                    key={release.id}
+                    to={`/admin/product-releases/${release.id}`}
+                    state={returnState}
+                    className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-card p-4.5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-colors hover:border-foreground/15 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] motion-reduce:transition-none dark:shadow-none dark:hover:shadow-none"
+                  >
+                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="min-w-0 font-semibold text-foreground tabular-nums wrap-anywhere">
+                          {versionText}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className={releaseStatusBadgeClass(release.status)}
+                        >
+                          {statusLabel(release.status)}
+                        </Badge>
+                      </div>
+                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                        {timeText}
                       </span>
-                      <Badge variant="outline" className={releaseStatusBadgeClass(release.status)}>
-                        {statusLabel(release.status)}
-                      </Badge>
                     </div>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {formatReleaseTime(release.publishedAt || release.updatedAt)}
-                    </span>
-                  </div>
-                  <p className="text-sm text-muted-foreground tabular-nums">
-                    前端 {release.frontendVersion} · 后端 {release.backendVersion}
-                  </p>
-                  {release.title ? (
-                    <p className="text-sm font-medium text-foreground">{release.title}</p>
-                  ) : null}
-                </Link>
-              ))}
+                    <p className="min-w-0 text-sm text-muted-foreground tabular-nums wrap-anywhere">
+                      前端 {frontendVersionText} · 后端 {backendVersionText}
+                    </p>
+                    {release.title?.trim() ? (
+                      <p className="min-w-0 text-sm font-medium text-foreground wrap-anywhere">
+                        {release.title.trim()}
+                      </p>
+                    ) : null}
+                  </Link>
+                );
+              })}
             </div>
             <PaginationBar
               variant="page"
@@ -132,6 +143,7 @@ export default function ProductReleaseListPage(): ReactElement {
               page={page}
               pageSize={ADMIN_PRODUCT_RELEASE_PAGE_SIZE}
               total={query.data?.total ?? 0}
+              disabled={query.isFetching}
               onPageChange={setPage}
             />
           </>

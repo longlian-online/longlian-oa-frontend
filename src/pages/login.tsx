@@ -19,12 +19,12 @@ import { loginResumePath } from "@/lib/externalEntry";
 import { cn } from "@/lib/utils";
 
 const passwordSchema = z.object({
-  username: z.string().min(1, "请输入用户名"),
-  password: z.string().min(1, "请输入密码"),
+  username: z.string().min(1, "请输入用户名").max(50, "用户名最多50个字符"),
+  password: z.string().min(1, "请输入密码").max(20, "密码最多20个字符"),
 });
 
 const codeSchema = z.object({
-  email: z.string().email("请输入有效的邮箱地址"),
+  email: z.string().email("请输入有效的邮箱地址").max(100, "邮箱最多100个字符"),
   code: z.string().regex(/^[A-Z0-9]{6}$/, "请输入 6 位大写字母或数字验证码"),
 });
 
@@ -119,8 +119,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-10">
-      <div className="fixed right-5 top-5 z-10 rounded-full border border-border bg-card/85 p-1 shadow-[0_1px_3px_rgb(0_0_0/0.04)] backdrop-blur-sm dark:shadow-none">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 pt-16 pb-10">
+      <div className="absolute right-5 top-4 z-10 rounded-full border border-border bg-card/85 p-1 shadow-[0_1px_3px_rgb(0_0_0/0.04)] backdrop-blur-sm dark:shadow-none">
         <ThemeToggle className="rounded-full" />
       </div>
       <div className="w-full max-w-[420px]">
@@ -158,6 +158,7 @@ export default function LoginPage() {
                   <Input
                     id="username"
                     autoComplete="username"
+                    maxLength={50}
                     placeholder="请输入用户名"
                     className={DOC_SOFT_INPUT_CLASS}
                     {...passwordForm.register("username")}
@@ -187,6 +188,7 @@ export default function LoginPage() {
                       id="password"
                       type={showPassword ? "text" : "password"}
                       autoComplete="current-password"
+                      maxLength={20}
                       placeholder="请输入密码"
                       className={cn(DOC_SOFT_INPUT_CLASS, "pr-10")}
                       {...passwordForm.register("password")}
@@ -234,6 +236,7 @@ export default function LoginPage() {
                     id="email"
                     type="email"
                     autoComplete="email"
+                    maxLength={100}
                     placeholder="请输入邮箱"
                     className={DOC_SOFT_INPUT_CLASS}
                     {...codeForm.register("email")}

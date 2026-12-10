@@ -272,7 +272,9 @@ export default function WebhookFormDialog({
             </div>
           </div>
 
-          {formError !== null ? <p className="text-sm text-destructive">{formError}</p> : null}
+          {formError !== null ? (
+            <p className="text-sm text-destructive wrap-anywhere">{formError}</p>
+          ) : null}
 
           <DialogFooter>
             <Button

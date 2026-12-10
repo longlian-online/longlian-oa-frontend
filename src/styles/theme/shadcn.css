@@ -239,4 +239,10 @@
     --accent-foreground: var(--foreground);
     --ring: var(--muted-foreground);
   }
+
+  :root.docs-reading[data-color-theme="pink"]:not(.dark) {
+    --secondary: oklch(90.5% 0.022 352);
+    --muted: oklch(91% 0.016 352);
+    --accent: oklch(89.5% 0.028 352);
+  }
 }

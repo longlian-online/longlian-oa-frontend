@@ -104,11 +104,11 @@ function WorkshopWorkflowsPageContent() {
 
       {listQuery.isError && !listQuery.data ? (
         <div role="alert" className="flex items-center gap-3 text-sm text-destructive">
-          <span>{listQuery.error.message}</span>
+          <span className="min-w-0 flex-1 wrap-anywhere">{listQuery.error.message}</span>
           <Button
             variant="outline"
             size="sm"
-            className="rounded-full"
+            className="shrink-0 rounded-full"
             onClick={() => void listQuery.refetch()}
           >
             重试

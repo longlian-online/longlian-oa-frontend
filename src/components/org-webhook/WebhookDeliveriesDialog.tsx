@@ -25,7 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDurationMs, formatNumber } from "@/lib/format";
 import { orgWebhookDeliveriesQuery } from "@/queries/orgWebhook";
 import {
   WEBHOOK_ALL_EVENT_LABELS,
@@ -58,6 +58,11 @@ const DELIVERY_STATUS_META: Record<WebhookDeliveryStatus, { label: string; badge
     label: "已跳过",
     badgeClass: "border-border bg-muted/70 text-muted-foreground",
   },
+};
+
+const FALLBACK_DELIVERY_STATUS_META = {
+  label: "未知状态",
+  badgeClass: "border-border bg-muted/70 text-muted-foreground",
 };
 
 const ALL_EVENT_OPTIONS = WEBHOOK_EVENT_GROUPS.flatMap((group) => group.options);
@@ -140,7 +145,9 @@ export default function WebhookDeliveriesDialog({
           >
             <SelectTrigger className="w-36" aria-label="按投递状态筛选">
               <SelectValue>
-                {statusFilter === "ALL" ? "全部状态" : DELIVERY_STATUS_META[statusFilter].label}
+                {statusFilter === "ALL"
+                  ? "全部状态"
+                  : (DELIVERY_STATUS_META[statusFilter]?.label ?? statusFilter)}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -221,7 +228,10 @@ export default function WebhookDeliveriesDialog({
               </TableHeader>
               <TableBody>
                 {rows.map((delivery) => {
-                  const statusMeta = DELIVERY_STATUS_META[delivery.status];
+                  const statusMeta = DELIVERY_STATUS_META[delivery.status] ?? {
+                    ...FALLBACK_DELIVERY_STATUS_META,
+                    label: delivery.status || FALLBACK_DELIVERY_STATUS_META.label,
+                  };
                   const isExpanded = expandedId === delivery.id;
                   const canReplay = delivery.status === "FAILED" || delivery.status === "SKIPPED";
                   return (
@@ -249,10 +259,10 @@ export default function WebhookDeliveriesDialog({
                           {delivery.httpStatus ?? "-"}
                         </TableCell>
                         <TableCell className="py-3 text-xs text-muted-foreground tabular-nums">
-                          {delivery.durationMs !== null ? `${delivery.durationMs} ms` : "-"}
+                          {formatDurationMs(delivery.durationMs)}
                         </TableCell>
                         <TableCell className="py-3 text-xs tabular-nums">
-                          {delivery.attemptCount}
+                          {formatNumber(delivery.attemptCount)}
                         </TableCell>
                         <TableCell className="py-3 pr-4 text-right">
                           <div className="flex justify-end gap-1">
@@ -278,12 +288,12 @@ export default function WebhookDeliveriesDialog({
                       </TableRow>
                       {isExpanded ? (
                         <TableRow>
-                          <TableCell colSpan={7} className="bg-muted/40 p-3">
-                            <div className="flex flex-col gap-2 text-xs">
+                          <TableCell colSpan={7} className="bg-muted/40 p-3 whitespace-normal">
+                            <div className="flex min-w-0 flex-col gap-2 text-xs">
                               {delivery.lastError ? (
-                                <div>
+                                <div className="min-w-0">
                                   <span className="font-medium text-destructive">错误信息：</span>
-                                  <span>{delivery.lastError}</span>
+                                  <span className="wrap-anywhere">{delivery.lastError}</span>
                                 </div>
                               ) : null}
                               {delivery.nextRetryAt ? (
@@ -291,22 +301,24 @@ export default function WebhookDeliveriesDialog({
                                   <span className="font-medium text-muted-foreground">
                                     下次重试：
                                   </span>
-                                  <span>{formatDate(delivery.nextRetryAt)}</span>
+                                  <span className="tabular-nums">
+                                    {formatDate(delivery.nextRetryAt)}
+                                  </span>
                                 </div>
                               ) : null}
                               {delivery.responseSnippet ? (
-                                <div>
+                                <div className="min-w-0">
                                   <span className="font-medium text-muted-foreground">
                                     响应摘要：
                                   </span>
-                                  <pre className="mt-1 max-h-28 overflow-auto rounded bg-background p-2 font-mono text-xs">
+                                  <pre className="mt-1 max-h-28 max-w-full overflow-auto rounded bg-background p-2 font-mono text-xs whitespace-pre-wrap wrap-anywhere">
                                     {delivery.responseSnippet}
                                   </pre>
                                 </div>
                               ) : null}
-                              <div>
+                              <div className="min-w-0">
                                 <span className="font-medium text-muted-foreground">Payload：</span>
-                                <pre className="mt-1 max-h-48 overflow-auto rounded bg-background p-2 font-mono text-xs">
+                                <pre className="mt-1 max-h-48 max-w-full overflow-auto rounded bg-background p-2 font-mono text-xs whitespace-pre-wrap wrap-anywhere">
                                   {formatJsonPreview(delivery.payload)}
                                 </pre>
                               </div>

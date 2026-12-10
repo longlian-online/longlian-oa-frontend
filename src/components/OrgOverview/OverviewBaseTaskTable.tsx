@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatNumber, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { OrgOverviewBaseTaskVO } from "@/types/organizationAdmin";
 
@@ -44,7 +45,7 @@ export default function OverviewBaseTaskTable({
         <div className="flex items-center gap-2">
           <h2 className="text-base font-semibold tracking-tight text-foreground">各环节情况</h2>
           <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums">
-            {visibleItems.length}
+            {formatNumber(visibleItems.length)}
           </span>
           {selectedBaseTaskId && (
             <span className="text-xs text-muted-foreground">
@@ -99,8 +100,8 @@ export default function OverviewBaseTaskTable({
                       isSelected ? "bg-accent-soft/70 hover:bg-accent-soft" : "hover:bg-muted/40",
                     )}
                   >
-                    <TableCell>
-                      <div className="flex items-center gap-2.5">
+                    <TableCell className="max-w-52">
+                      <div className="flex min-w-0 items-center gap-2.5">
                         <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/40 text-muted-foreground">
                           <WorkflowTaskIcon
                             taskName={row.name}
@@ -109,33 +110,40 @@ export default function OverviewBaseTaskTable({
                             aria-hidden="true"
                           />
                         </span>
-                        <span className="truncate font-medium text-foreground">{row.name}</span>
+                        <span
+                          className="min-w-0 truncate font-medium text-foreground"
+                          title={row.name}
+                        >
+                          {row.name}
+                        </span>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
                         {row.unclaimedCount > 0 ? (
-                          <span className="font-medium text-foreground">
-                            待接取 {row.unclaimedCount}
+                          <span className="whitespace-nowrap font-medium text-foreground">
+                            待接取 {formatNumber(row.unclaimedCount)}
                           </span>
                         ) : (
-                          <span className="text-muted-foreground">暂无待接</span>
+                          <span className="whitespace-nowrap text-muted-foreground">暂无待接</span>
                         )}
-                        <span aria-hidden="true" className="h-3 w-px bg-border" />
-                        <span className="text-muted-foreground">进行中 {row.inProgressCount}</span>
+                        <span className="whitespace-nowrap text-muted-foreground">
+                          进行中 {formatNumber(row.inProgressCount)}
+                        </span>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
-                        <span className="text-foreground">{row.activeMemberCount} 人参与</span>
-                        <span aria-hidden="true" className="h-3 w-px bg-border" />
-                        <span className="text-muted-foreground">
-                          {row.holdingMemberCount} 人接取中
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
+                        <span className="whitespace-nowrap text-foreground">
+                          {formatNumber(row.activeMemberCount)} 人参与
+                        </span>
+                        <span className="whitespace-nowrap text-muted-foreground">
+                          {formatNumber(row.holdingMemberCount)} 人接取中
                         </span>
                         {row.singleContributor && (
                           <Badge
                             variant="outline"
-                            className="border-border/80 bg-muted/60 font-normal text-muted-foreground"
+                            className="shrink-0 border-border/80 bg-muted/60 font-normal text-muted-foreground"
                           >
                             仅 1 人
                           </Badge>
@@ -143,13 +151,15 @@ export default function OverviewBaseTaskTable({
                       </div>
                     </TableCell>
                     <TableCell className="text-right font-medium text-foreground tabular-nums">
-                      {row.completedCount}
+                      {formatNumber(row.completedCount)}
                     </TableCell>
                     <TableCell className="text-right text-xs tabular-nums">
                       {row.firstPassRate == null ? (
                         <span className="text-muted-foreground">—</span>
                       ) : (
-                        <span className="font-medium text-foreground">{row.firstPassRate}%</span>
+                        <span className="font-medium text-foreground">
+                          {formatPercent(row.firstPassRate, 1)}
+                        </span>
                       )}
                     </TableCell>
                     <TableCell className="text-right" onClick={(event) => event.stopPropagation()}>

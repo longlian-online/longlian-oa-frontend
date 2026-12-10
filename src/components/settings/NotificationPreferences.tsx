@@ -90,7 +90,7 @@ export default function NotificationPreferences(): ReactElement {
                 </span>
                 <NotificationHint label={item.label} text={item.hint} />
                 {!globalOn ? (
-                  <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">
+                  <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] whitespace-nowrap text-muted-foreground">
                     总闸已关
                   </span>
                 ) : null}

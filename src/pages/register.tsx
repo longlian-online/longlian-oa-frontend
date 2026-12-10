@@ -32,7 +32,7 @@ const INVITE_CODE_LABELS: Record<RegisterMode, string> = {
 
 const registerObjectSchema = z.object({
   inviteCode: z.string().min(1, `${INVITE_CODE_LABELS.join}不能为空`),
-  orgName: z.string().optional(),
+  orgName: z.string().max(100, "组织名称最多100个字符").optional(),
   nickname: z
     .string()
     .max(20, "昵称最多20个字符")
@@ -42,10 +42,10 @@ const registerObjectSchema = z.object({
     .min(4, "用户名至少4个字符")
     .max(20, "用户名最多20个字符")
     .regex(/^[A-Za-z0-9_]+$/, "用户名只能包含英文字母、数字和下划线"),
-  email: z.string().email("请输入有效的邮箱地址"),
+  email: z.string().email("请输入有效的邮箱地址").max(100, "邮箱最多100个字符"),
   code: z.string().regex(/^[A-Z0-9]{6}$/, "请输入 6 位大写字母或数字验证码"),
   password: newPasswordSchema,
-  confirmPassword: z.string().min(6, "请确认密码"),
+  confirmPassword: z.string().min(6, "请确认密码").max(20, "密码最多20个字符"),
 });
 
 const joinOrganizationSchema = registerObjectSchema.refine(
@@ -54,7 +54,13 @@ const joinOrganizationSchema = registerObjectSchema.refine(
 );
 
 const createOrganizationSchema = registerObjectSchema
-  .extend({ inviteCode: z.string().min(1, `${INVITE_CODE_LABELS.create}不能为空`) })
+  .extend({
+    inviteCode: z.string().min(1, `${INVITE_CODE_LABELS.create}不能为空`),
+  })
+  .refine((data) => (data.orgName?.trim().length ?? 0) > 0, {
+    message: "组织名称不能为空",
+    path: ["orgName"],
+  })
   .refine((data) => data.password === data.confirmPassword, {
     message: "两次输入的密码不一致",
     path: ["confirmPassword"],
@@ -121,7 +127,7 @@ export default function RegisterPage() {
     const nextMode = value as RegisterMode;
     setMode(nextMode);
     setQueriedInvite("");
-    form.clearErrors("inviteCode");
+    form.clearErrors(["inviteCode", "orgName"]);
   };
 
   const modePanelClassName = "motion-page-enter";
@@ -180,8 +186,8 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-5">
-      <div className="fixed right-5 top-5 z-10 rounded-full border border-border bg-card/85 p-1 shadow-[0_1px_3px_rgb(0_0_0/0.04)] backdrop-blur-sm dark:shadow-none">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 pt-16 pb-8">
+      <div className="absolute right-5 top-4 z-10 rounded-full border border-border bg-card/85 p-1 shadow-[0_1px_3px_rgb(0_0_0/0.04)] backdrop-blur-sm dark:shadow-none">
         <ThemeToggle className="rounded-full" />
       </div>
       <div className="w-full max-w-[420px]">
@@ -259,7 +265,7 @@ export default function RegisterPage() {
                     </p>
                   )}
                   {mode === "join" && inviteInfo && (
-                    <p className="rounded-lg border border-accent-soft-border bg-accent-soft/60 px-3 py-1.5 text-xs font-medium text-accent-soft-foreground">
+                    <p className="wrap-anywhere rounded-lg border border-accent-soft-border bg-accent-soft/60 px-3 py-1.5 text-xs font-medium text-accent-soft-foreground">
                       将加入：{inviteInfo.orgName}
                     </p>
                   )}
@@ -272,10 +278,16 @@ export default function RegisterPage() {
                     </Label>
                     <Input
                       id="orgName"
+                      maxLength={100}
                       placeholder="请输入组织名称"
                       className={cn(DOC_SOFT_INPUT_CLASS, "h-9")}
                       {...form.register("orgName")}
                     />
+                    {form.formState.errors.orgName && (
+                      <p className="text-xs text-destructive">
+                        {form.formState.errors.orgName.message}
+                      </p>
+                    )}
                   </div>
                 )}
 
@@ -285,6 +297,7 @@ export default function RegisterPage() {
                   </Label>
                   <Input
                     id="nickname"
+                    maxLength={20}
                     placeholder="请输入昵称"
                     className={cn(DOC_SOFT_INPUT_CLASS, "h-9")}
                     {...form.register("nickname")}
@@ -303,6 +316,7 @@ export default function RegisterPage() {
                   <Input
                     id="username"
                     autoComplete="username"
+                    maxLength={20}
                     placeholder="4-20位英文字母、数字或下划线"
                     className={cn(DOC_SOFT_INPUT_CLASS, "h-9")}
                     {...form.register("username")}
@@ -322,6 +336,7 @@ export default function RegisterPage() {
                     id="email"
                     type="email"
                     autoComplete="email"
+                    maxLength={100}
                     placeholder="请输入邮箱"
                     className={cn(DOC_SOFT_INPUT_CLASS, "h-9")}
                     {...form.register("email")}
@@ -377,6 +392,7 @@ export default function RegisterPage() {
                       id="password"
                       type={showPassword ? "text" : "password"}
                       autoComplete="new-password"
+                      maxLength={20}
                       placeholder="6-20位，含大写、小写和数字"
                       className={cn(DOC_SOFT_INPUT_CLASS, "h-9 pr-10")}
                       {...form.register("password")}
@@ -410,6 +426,7 @@ export default function RegisterPage() {
                       id="confirmPassword"
                       type={showConfirmPassword ? "text" : "password"}
                       autoComplete="new-password"
+                      maxLength={20}
                       placeholder="请再次输入密码"
                       className={cn(DOC_SOFT_INPUT_CLASS, "h-9 pr-10")}
                       {...form.register("confirmPassword")}

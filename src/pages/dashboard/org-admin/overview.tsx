@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { formatNumber, formatPercent } from "@/lib/format";
 import { hasOrgOverviewAccess, hasOrgPlanningOverrideAccess } from "@/lib/organizationRole";
 import { cn } from "@/lib/utils";
 import {
@@ -123,7 +124,10 @@ function OrganizationOverviewContent(): ReactElement {
   const enabledCount = summary?.enabledMemberCount ?? 0;
   const activeCount = summary?.activeMemberCount ?? 0;
   const inactiveCount = Math.max(0, enabledCount - activeCount);
-  const activeBarWidth = enabledCount > 0 ? Math.round((activeCount / enabledCount) * 180) : 0;
+  const activeBarWidth =
+    enabledCount > 0
+      ? Math.min(180, Math.max(0, Math.round((activeCount / enabledCount) * 180)))
+      : 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -172,14 +176,19 @@ function OrganizationOverviewContent(): ReactElement {
           >
             <SelectTrigger
               aria-label="按企划类型筛选"
+              title={selectedTypeName}
               className="h-9 w-[144px] rounded-full border-border/80 bg-card text-xs"
             >
-              <SelectValue placeholder="全部企划类型">{selectedTypeName}</SelectValue>
+              <SelectValue className="truncate" placeholder="全部企划类型">
+                {selectedTypeName}
+              </SelectValue>
             </SelectTrigger>
             <FilterSelectContent>
-              <SelectItem value={ALL_TYPES_VALUE}>全部企划类型</SelectItem>
+              <SelectItem value={ALL_TYPES_VALUE} title="全部企划类型">
+                全部企划类型
+              </SelectItem>
               {projectTypes.map((type) => (
-                <SelectItem key={type.id} value={type.id}>
+                <SelectItem key={type.id} value={type.id} title={type.name}>
                   {type.name}
                 </SelectItem>
               ))}
@@ -199,22 +208,25 @@ function OrganizationOverviewContent(): ReactElement {
         <div className="@container">
           <section
             aria-label="核心指标"
-            className="grid grid-cols-1 divide-y divide-border/80 overflow-hidden rounded-xl border border-border/80 bg-card @min-[760px]:grid-cols-2 @min-[760px]:divide-y-0 @min-[1080px]:grid-cols-4 @min-[1080px]:divide-x"
+            className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border/80 bg-border/80 @min-[760px]:grid-cols-2 @min-[1080px]:grid-cols-4"
           >
             {/* 1. 项目进展 */}
-            <div className="flex flex-col justify-between gap-3 p-4">
+            <div className="flex flex-col justify-between gap-3 bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">项目进展</span>
-                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground tabular-nums">
+                <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] whitespace-nowrap text-muted-foreground tabular-nums">
                   {shortRangeLabel}
                 </span>
               </div>
-              <div className="flex items-baseline gap-1.5 tabular-nums">
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 tabular-nums">
                 <span className="text-2xl font-semibold tracking-tight text-foreground">
-                  {summary?.completedItemCount ?? "—"}
+                  {summary?.completedItemCount != null
+                    ? formatNumber(summary.completedItemCount)
+                    : "—"}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  标记完成 / 新开 {summary?.createdItemCount ?? "—"}
+                  标记完成 / 新开{" "}
+                  {summary?.createdItemCount != null ? formatNumber(summary.createdItemCount) : "—"}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
@@ -223,9 +235,9 @@ function OrganizationOverviewContent(): ReactElement {
                     {summary.completedItemCount === 0 && summary.createdItemCount === 0
                       ? "暂无项目变动"
                       : netCompleted > 0
-                        ? `多填完 ${netCompleted} 个`
+                        ? `多填完 ${formatNumber(netCompleted)} 个`
                         : netCompleted < 0
-                          ? `比新开少 ${Math.abs(netCompleted)} 个`
+                          ? `比新开少 ${formatNumber(Math.abs(netCompleted))} 个`
                           : "进度持平"}
                   </span>
                 ) : (
@@ -235,42 +247,46 @@ function OrganizationOverviewContent(): ReactElement {
             </div>
 
             {/* 2. 任务提交 */}
-            <div className="flex flex-col justify-between gap-3 p-4">
+            <div className="flex flex-col justify-between gap-3 bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">任务提交</span>
-                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground tabular-nums">
+                <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] whitespace-nowrap text-muted-foreground tabular-nums">
                   {shortRangeLabel}
                 </span>
               </div>
-              <div className="flex items-baseline gap-1.5 tabular-nums">
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 tabular-nums">
                 <span className="text-2xl font-semibold tracking-tight text-foreground">
-                  {summary?.completedTaskCount ?? "—"}
+                  {summary?.completedTaskCount != null
+                    ? formatNumber(summary.completedTaskCount)
+                    : "—"}
                 </span>
                 <span className="text-xs text-muted-foreground">项</span>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
-                <span>涉及 {summary?.touchedProjectCount ?? 0} 个企划</span>
+                <span>涉及 {formatNumber(summary?.touchedProjectCount ?? 0)} 个企划</span>
                 <span aria-hidden="true" className="h-3 w-px bg-border" />
                 <span>
                   {summary?.firstPassRate != null
-                    ? `${summary.firstPassRate}% 一次完成`
+                    ? `${formatPercent(summary.firstPassRate, 1)} 一次完成`
                     : "暂无一次完成率"}
                 </span>
               </div>
             </div>
 
             {/* 3. 当前待推进 */}
-            <div className="flex flex-col justify-between gap-3 p-4">
+            <div className="flex flex-col justify-between gap-3 bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">当前待推进</span>
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-foreground">
+                <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-foreground">
                   此刻
                 </span>
               </div>
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 tabular-nums">
                 <div className="flex items-baseline gap-1.5">
                   <span className="text-2xl font-semibold tracking-tight text-foreground">
-                    {summary?.unclaimedSlotCount ?? "—"}
+                    {summary?.unclaimedSlotCount != null
+                      ? formatNumber(summary.unclaimedSlotCount)
+                      : "—"}
                   </span>
                   <span className="text-xs text-muted-foreground">项待接取</span>
                 </div>
@@ -282,7 +298,7 @@ function OrganizationOverviewContent(): ReactElement {
                       (summary?.staleOver7DaysCount ?? 0) > 0 && "font-medium text-destructive",
                     )}
                   >
-                    {summary?.staleOver7DaysCount ?? 0}
+                    {formatNumber(summary?.staleOver7DaysCount ?? 0)}
                   </span>
                 </span>
               </div>
@@ -299,16 +315,16 @@ function OrganizationOverviewContent(): ReactElement {
             </div>
 
             {/* 4. 近期参与 */}
-            <div className="flex flex-col justify-between gap-3 p-4">
+            <div className="flex flex-col justify-between gap-3 bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">近期参与</span>
-                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground tabular-nums">
+                <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] whitespace-nowrap text-muted-foreground tabular-nums">
                   {shortRangeLabel}
                 </span>
               </div>
-              <div className="flex items-baseline gap-1.5 tabular-nums">
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 tabular-nums">
                 <span className="text-2xl font-semibold tracking-tight text-foreground">
-                  {summary ? `${activeCount} / ${enabledCount}` : "—"}
+                  {summary ? `${formatNumber(activeCount)} / ${formatNumber(enabledCount)}` : "—"}
                 </span>
                 <span className="text-xs text-muted-foreground">位启用成员</span>
               </div>
@@ -330,9 +346,9 @@ function OrganizationOverviewContent(): ReactElement {
                     />
                   )}
                 </svg>
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
-                  <span>有参与 {activeCount}</span>
-                  <span>暂未参与 {inactiveCount}</span>
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground tabular-nums">
+                  <span>有参与 {formatNumber(activeCount)}</span>
+                  <span>暂未参与 {formatNumber(inactiveCount)}</span>
                 </div>
               </div>
             </div>

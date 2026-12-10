@@ -26,6 +26,7 @@ import {
   DOC_TEXTAREA_CLASS,
   DOC_TITLE_INPUT_CLASS,
 } from "@/lib/formStyles";
+import { formatNumber } from "@/lib/format";
 import { isOrganizationOwnerRole } from "@/lib/organizationRole";
 import { cn } from "@/lib/utils";
 import type { OrgPermissionVO, OrgRoleVO } from "@/types/organizationAdmin";
@@ -176,7 +177,7 @@ function OrganizationRolesContent(): ReactElement {
       title: "删除组织角色",
       description:
         selectedRole.memberCount > 0
-          ? `角色「${selectedRole.name}」当前已分配给 ${selectedRole.memberCount} 位成员。删除后这些成员将不再拥有该角色的权限，确定删除吗？`
+          ? `角色「${selectedRole.name}」当前已分配给 ${formatNumber(selectedRole.memberCount)} 位成员。删除后这些成员将不再拥有该角色的权限，确定删除吗？`
           : `确定删除角色「${selectedRole.name}」吗？`,
       confirmText: "确认删除",
       variant: "destructive",
@@ -191,12 +192,15 @@ function OrganizationRolesContent(): ReactElement {
     }
   }
 
+  const hasLoadError =
+    (rolesQuery.isError && !rolesQuery.data) ||
+    (permissionsQuery.isError && !permissionsQuery.data);
   const loading = rolesQuery.isLoading || permissionsQuery.isLoading;
   const saving = createMutation.isPending || updateMutation.isPending;
   const isEditingForm = selectedKey === NEW_ROLE_KEY || selectedRole !== null;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-6 py-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-lg font-medium text-foreground">角色与权限</h1>
@@ -210,16 +214,32 @@ function OrganizationRolesContent(): ReactElement {
         </Button>
       </div>
 
-      {loading ? (
+      {hasLoadError ? (
+        <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
+          <p>角色与权限配置加载失败</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={rolesQuery.isFetching || permissionsQuery.isFetching}
+            onClick={() => {
+              if (rolesQuery.isError) void rolesQuery.refetch();
+              if (permissionsQuery.isError) void permissionsQuery.refetch();
+            }}
+          >
+            重试
+          </Button>
+        </div>
+      ) : loading ? (
         <div className="flex min-h-64 items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground">
           <Loader2 className="mr-2 size-4 animate-spin" />
           正在加载角色配置...
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 @min-[48rem]:grid-cols-[16rem_minmax(0,1fr)]">
-          <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-3">
-            <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">
-              组织角色（{roles.length}）
+          <div className="flex max-h-[calc(100svh-13rem)] flex-col gap-1.5 overflow-y-auto rounded-xl border border-border bg-card p-3">
+            <div className="px-2 pb-1 text-xs font-medium text-muted-foreground tabular-nums">
+              组织角色（{formatNumber(roles.length)}）
             </div>
             {roles.length === 0 && selectedKey !== NEW_ROLE_KEY ? (
               <div className="flex flex-col items-center justify-center gap-2 py-10 text-center text-xs text-muted-foreground">
@@ -245,14 +265,16 @@ function OrganizationRolesContent(): ReactElement {
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-medium">{item.name}</span>
+                      <span className="truncate text-sm font-medium" title={item.name}>
+                        {item.name}
+                      </span>
                       <Badge variant="secondary" className="shrink-0 tabular-nums text-[11px]">
-                        {item.permissions.length} 项
+                        {formatNumber(item.permissions.length)} 项
                       </Badge>
                     </div>
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
                       <Users className="size-3" aria-hidden="true" />
-                      <span className="tabular-nums">{item.memberCount} 位成员</span>
+                      <span className="tabular-nums">{formatNumber(item.memberCount)} 位成员</span>
                     </div>
                   </button>
                 );
@@ -303,8 +325,9 @@ function OrganizationRolesContent(): ReactElement {
 
                 <div className="space-y-4 py-5">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-foreground">
-                      页面与管理权限（已选 {selectedPermissionCodes.size} / {permissions.length}）
+                    <span className="text-sm font-medium text-foreground tabular-nums">
+                      页面与管理权限（已选 {formatNumber(selectedPermissionCodes.size)} /{" "}
+                      {formatNumber(permissions.length)}）
                     </span>
                   </div>
 
@@ -356,16 +379,16 @@ function OrganizationRolesContent(): ReactElement {
                                   {checked ? <Check className="size-3" aria-hidden="true" /> : null}
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                  <span className="flex items-center gap-1.5">
-                                    <span className="truncate text-sm font-medium text-foreground">
+                                  <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                                    <span className="text-sm font-medium text-foreground wrap-anywhere">
                                       {perm.name}
                                     </span>
-                                    <code className="shrink-0 text-[11px] text-muted-foreground">
+                                    <code className="text-[11px] text-muted-foreground wrap-anywhere">
                                       {perm.code}
                                     </code>
                                   </span>
                                   {perm.description ? (
-                                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                                    <span className="mt-0.5 block text-xs text-muted-foreground wrap-anywhere">
                                       {perm.description}
                                     </span>
                                   ) : null}

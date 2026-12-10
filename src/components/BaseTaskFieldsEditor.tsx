@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,8 @@ export default function BaseTaskFieldsEditor({
   onChange,
   onRemove,
 }: BaseTaskFieldsEditorProps) {
+  const [editingOptions, setEditingOptions] = useState<{ key: string; raw: string } | null>(null);
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
@@ -124,15 +127,37 @@ export default function BaseTaskFieldsEditor({
               </div>
               {field.type === "select" && (
                 <Input
-                  value={field.options.join("、")}
+                  value={
+                    editingOptions?.key === field.key
+                      ? editingOptions.raw
+                      : field.options.join("、")
+                  }
+                  maxLength={500}
                   aria-label={`字段 ${index + 1} 选项`}
                   placeholder="填写选项，以顿号分隔，例如：通过、需修改"
                   className={cn(DOC_INPUT_CLASS, "mt-2 w-full")}
-                  onChange={(event) =>
-                    onChange(field.key, {
-                      options: event.target.value.split(/[、,，]/).map((option) => option.trim()),
-                    })
+                  onFocus={() =>
+                    setEditingOptions({ key: field.key, raw: field.options.join("、") })
                   }
+                  onChange={(event) => {
+                    const raw = event.target.value;
+                    setEditingOptions({ key: field.key, raw });
+                    onChange(field.key, {
+                      options: raw.split(/[、,，]/),
+                    });
+                  }}
+                  onBlur={() => {
+                    const source =
+                      editingOptions?.key === field.key
+                        ? editingOptions.raw
+                        : field.options.join("、");
+                    const normalized = source
+                      .split(/[、,，]/)
+                      .map((option) => option.trim())
+                      .filter(Boolean);
+                    setEditingOptions(null);
+                    onChange(field.key, { options: normalized });
+                  }}
                 />
               )}
             </div>

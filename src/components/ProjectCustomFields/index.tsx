@@ -13,8 +13,8 @@ export default function ProjectCustomFields({ fields }: ProjectCustomFieldsProps
     <>
       {fields.map((field, index) => (
         <Fragment key={`${field.name}-${index}`}>
-          <dt className="text-muted-foreground">{field.name}</dt>
-          <dd className="break-words whitespace-pre-wrap">
+          <dt className="wrap-anywhere text-muted-foreground">{field.name}</dt>
+          <dd className="wrap-anywhere whitespace-pre-wrap">
             {field.value.trim() ? (
               field.value
             ) : (

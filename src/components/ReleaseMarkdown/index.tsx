@@ -7,7 +7,7 @@ export default function ReleaseMarkdown({ text }: { text?: string | null }): Rea
   const blocks = parseBlocks(text ?? "");
   if (blocks.length === 0) return null;
   return (
-    <div className="flex flex-col gap-2 text-sm leading-6">
+    <div className="flex min-w-0 flex-col gap-2 text-sm leading-6 wrap-anywhere">
       {blocks.map((block, index) => renderBlock(block, index))}
     </div>
   );
@@ -119,19 +119,29 @@ function renderBlock(block: Block, index: number): ReactElement {
   }
   if (block.type === "code") {
     return (
-      <pre key={index} className="overflow-x-auto rounded-lg bg-muted p-3">
+      <pre
+        key={index}
+        className="max-w-full overflow-x-auto rounded-lg bg-muted p-3 text-xs leading-5"
+      >
         <code>{block.text}</code>
       </pre>
     );
   }
   if (block.type === "quote") {
     return (
-      <blockquote key={index} className="border-l-2 pl-3 text-muted-foreground">
+      <blockquote
+        key={index}
+        className="min-w-0 border-l-2 pl-3 text-muted-foreground wrap-anywhere"
+      >
         {renderInline(block.text, `${index}`)}
       </blockquote>
     );
   }
-  return <p key={index}>{renderInline(block.text, `${index}`)}</p>;
+  return (
+    <p key={index} className="min-w-0 wrap-anywhere">
+      {renderInline(block.text, `${index}`)}
+    </p>
+  );
 }
 
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
@@ -148,7 +158,13 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
       const href = safeUrl(match[4] ?? "");
       nodes.push(
         href ? (
-          <a key={key} href={href} target="_blank" rel="noreferrer">
+          <a
+            key={key}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-primary underline underline-offset-4 break-all transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             {match[3]}
           </a>
         ) : (
@@ -161,7 +177,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
       nodes.push(<em key={key}>{match[6]}</em>);
     } else if (match[7] !== undefined) {
       nodes.push(
-        <code key={key} className="rounded bg-muted px-1">
+        <code key={key} className="rounded bg-muted px-1 break-all">
           {match[7]}
         </code>,
       );

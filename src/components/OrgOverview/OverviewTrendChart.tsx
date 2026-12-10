@@ -1,5 +1,6 @@
 import { useState, type ReactElement } from "react";
 
+import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { OverviewChartMode } from "@/pages/dashboard/org-admin/overviewView";
 import type { OrgOverviewTrendPointVO } from "@/types/organizationAdmin";
@@ -14,13 +15,23 @@ const CHART_WIDTH = 880;
 const CHART_HEIGHT = 184;
 const PAD_TOP = 16;
 const PAD_BOTTOM = 28;
-const PAD_LEFT = 36;
+const PAD_LEFT = 48;
 const PAD_RIGHT = 12;
 const PLOT_HEIGHT = CHART_HEIGHT - PAD_TOP - PAD_BOTTOM;
 const PLOT_WIDTH = CHART_WIDTH - PAD_LEFT - PAD_RIGHT;
 
+const compactTickFormatter = new Intl.NumberFormat("zh-CN", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+const avgFormatter = new Intl.NumberFormat("zh-CN", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
 function computeNiceMax(rawMax: number): number {
-  if (rawMax <= 4) return 4;
+  if (!Number.isFinite(rawMax) || rawMax <= 4) return 4;
   const magnitude = Math.pow(10, Math.floor(Math.log10(rawMax)));
   const normalized = rawMax / magnitude;
   if (normalized <= 1.2) return Math.ceil(1.2 * magnitude);
@@ -46,9 +57,13 @@ export default function OverviewTrendChart({
     return Math.max(max, point.createdItemCount, point.completedItemCount);
   }, 0);
   const niceMax = computeNiceMax(maxRawValue);
-  const yTicks = [0, Math.round(niceMax / 3), Math.round((niceMax * 2) / 3), niceMax];
+  const yTicks =
+    niceMax === 4
+      ? [0, 1, 2, 3, 4]
+      : [0, Math.round(niceMax / 3), Math.round((niceMax * 2) / 3), niceMax];
 
   const slotWidth = trend.length > 0 ? PLOT_WIDTH / trend.length : PLOT_WIDTH;
+  const labelStep = Math.max(1, Math.ceil((trend.length * 52) / PLOT_WIDTH));
   const avgY =
     niceMax > 0
       ? PAD_TOP + PLOT_HEIGHT - (avgTasksPerBucket / niceMax) * PLOT_HEIGHT
@@ -110,7 +125,7 @@ export default function OverviewTrendChart({
                     className="inline-block w-3.5 border-t border-dashed border-muted-foreground"
                     aria-hidden="true"
                   />
-                  均值 {avgTasksPerBucket.toFixed(1)}
+                  均值 {avgFormatter.format(avgTasksPerBucket)}
                 </span>
               )}
             </>
@@ -155,12 +170,12 @@ export default function OverviewTrendChart({
                     strokeWidth={1}
                   />
                   <text
-                    x={PAD_LEFT - 8}
+                    x={40}
                     y={y + 4}
                     textAnchor="end"
                     className="fill-muted-foreground text-[11px] tabular-nums"
                   >
-                    {tick}
+                    {compactTickFormatter.format(tick)}
                   </text>
                 </g>
               );
@@ -182,9 +197,13 @@ export default function OverviewTrendChart({
               const slotX = PAD_LEFT + index * slotWidth;
               const centerX = slotX + slotWidth / 2;
               const isHovered = hoveredIndex === index;
+              const showLabel =
+                index === trend.length - 1 ||
+                (index % labelStep === 0 &&
+                  trend.length - 1 - index >= Math.max(1, Math.ceil(labelStep * 0.7)));
 
               if (chartMode === "tasks") {
-                const barWidth = Math.min(28, Math.max(10, slotWidth * 0.36));
+                const barWidth = Math.min(28, Math.max(2, slotWidth * 0.6));
                 const barHeight =
                   point.completedTaskCount > 0
                     ? Math.max(3, (point.completedTaskCount / niceMax) * PLOT_HEIGHT)
@@ -213,27 +232,29 @@ export default function OverviewTrendChart({
                         y={barY}
                         width={barWidth}
                         height={barHeight}
-                        rx={4}
+                        rx={Math.min(4, barWidth / 2)}
                         className={cn(
                           "transition-opacity",
                           isHovered ? "fill-primary opacity-100" : "fill-primary/85",
                         )}
                       />
                     )}
-                    <text
-                      x={centerX}
-                      y={CHART_HEIGHT - 8}
-                      textAnchor="middle"
-                      className="fill-muted-foreground text-[11px] tabular-nums"
-                    >
-                      {point.label}
-                    </text>
+                    {showLabel && (
+                      <text
+                        x={centerX}
+                        y={CHART_HEIGHT - 8}
+                        textAnchor="middle"
+                        className="fill-muted-foreground text-[11px] tabular-nums"
+                      >
+                        {point.label}
+                      </text>
+                    )}
                   </g>
                 );
               }
 
-              const pairBarWidth = Math.min(16, Math.max(6, slotWidth * 0.22));
-              const gap = 3;
+              const pairBarWidth = Math.min(16, Math.max(2, (slotWidth - 4) / 2));
+              const gap = Math.min(3, Math.max(1, slotWidth - pairBarWidth * 2));
               const createdH =
                 point.createdItemCount > 0
                   ? Math.max(3, (point.createdItemCount / niceMax) * PLOT_HEIGHT)
@@ -266,7 +287,7 @@ export default function OverviewTrendChart({
                       y={PAD_TOP + PLOT_HEIGHT - createdH}
                       width={pairBarWidth}
                       height={createdH}
-                      rx={3}
+                      rx={Math.min(3, pairBarWidth / 2)}
                       className="fill-muted-foreground/45"
                     />
                   )}
@@ -276,21 +297,23 @@ export default function OverviewTrendChart({
                       y={PAD_TOP + PLOT_HEIGHT - completedH}
                       width={pairBarWidth}
                       height={completedH}
-                      rx={3}
+                      rx={Math.min(3, pairBarWidth / 2)}
                       className={cn(
                         "transition-opacity",
                         isHovered ? "fill-primary opacity-100" : "fill-primary/85",
                       )}
                     />
                   )}
-                  <text
-                    x={centerX}
-                    y={CHART_HEIGHT - 8}
-                    textAnchor="middle"
-                    className="fill-muted-foreground text-[11px] tabular-nums"
-                  >
-                    {point.label}
-                  </text>
+                  {showLabel && (
+                    <text
+                      x={centerX}
+                      y={CHART_HEIGHT - 8}
+                      textAnchor="middle"
+                      className="fill-muted-foreground text-[11px] tabular-nums"
+                    >
+                      {point.label}
+                    </text>
+                  )}
                 </g>
               );
             })}
@@ -298,7 +321,12 @@ export default function OverviewTrendChart({
         )}
 
         {hoveredPoint && (
-          <div className="pointer-events-none absolute top-1 right-2 rounded-lg border border-border bg-popover px-3 py-1.5 text-xs text-popover-foreground shadow-sm tabular-nums">
+          <div
+            className={cn(
+              "pointer-events-none absolute top-1 rounded-lg border border-border bg-popover px-3 py-1.5 text-xs text-popover-foreground shadow-sm tabular-nums",
+              hoveredIndex !== null && hoveredIndex >= trend.length / 2 ? "left-14" : "right-2",
+            )}
+          >
             <div className="font-medium text-foreground">
               {hoveredPoint.label}
               {hoveredPoint.startDate !== hoveredPoint.endDate
@@ -309,7 +337,7 @@ export default function OverviewTrendChart({
               <div className="mt-0.5 text-muted-foreground">
                 完成任务{" "}
                 <span className="font-semibold text-foreground">
-                  {hoveredPoint.completedTaskCount}
+                  {formatNumber(hoveredPoint.completedTaskCount)}
                 </span>{" "}
                 项
               </div>
@@ -318,13 +346,13 @@ export default function OverviewTrendChart({
                 <span>
                   新开{" "}
                   <span className="font-semibold text-foreground">
-                    {hoveredPoint.createdItemCount}
+                    {formatNumber(hoveredPoint.createdItemCount)}
                   </span>
                 </span>
                 <span>
                   完成{" "}
                   <span className="font-semibold text-foreground">
-                    {hoveredPoint.completedItemCount}
+                    {formatNumber(hoveredPoint.completedItemCount)}
                   </span>
                 </span>
               </div>

@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
+import { formatNumber } from "@/lib/format";
 import { formatProductVersion } from "@/lib/productRelease";
 import { currentProductReleaseQuery } from "@/queries/productRelease";
 import ReleaseMarkdown from "@/components/ReleaseMarkdown";
@@ -53,7 +54,9 @@ export default function ProductReleaseNotice(): ReactElement | null {
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{formatProductVersion(release.version)}</DialogTitle>
+          <DialogTitle className="tabular-nums wrap-anywhere">
+            {formatProductVersion(release.version)}
+          </DialogTitle>
           <DialogDescription className="sr-only">
             {formatProductVersion(release.version)}
           </DialogDescription>
@@ -86,11 +89,13 @@ function ReleaseBody({
   olderCount: number;
 }): ReactElement {
   return (
-    <div className="flex max-h-96 flex-col gap-4 overflow-y-auto">
-      {summary ? <p className="text-sm text-foreground">{summary}</p> : null}
+    <div className="flex max-h-96 min-w-0 flex-col gap-4 overflow-y-auto">
+      {summary ? <p className="wrap-anywhere text-sm text-foreground">{summary}</p> : null}
       <ReleaseMarkdown text={content} />
       {olderCount > 0 ? (
-        <p className="text-sm text-muted-foreground">另有 {olderCount} 条更早的更新</p>
+        <p className="text-sm tabular-nums text-muted-foreground">
+          另有 {formatNumber(olderCount)} 条更早的更新
+        </p>
       ) : null}
     </div>
   );

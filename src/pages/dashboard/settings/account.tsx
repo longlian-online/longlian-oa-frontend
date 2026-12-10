@@ -16,11 +16,11 @@ import { useApiMutation } from "@/hooks/queries/useApiQuery";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useUploadFile } from "@/hooks/useUploadFile";
 import { STATIC_IMAGE_ACCEPT, STATIC_IMAGE_ACCEPT_ATTR } from "@/lib/imageCrop";
-import { nicknameFieldError, normalizeNickname } from "@/lib/nickname";
+import { NICKNAME_MAX_LENGTH, nicknameFieldError, normalizeNickname } from "@/lib/nickname";
 import { NEW_PASSWORD_HINT, newPasswordError } from "@/lib/password";
 import { clearSession, getSessionSnapshot } from "@/lib/session";
 
-const bindEmailSchema = z.string().email("请输入有效的邮箱地址");
+const bindEmailSchema = z.string().max(100, "邮箱最多 100 个字符").email("请输入有效的邮箱地址");
 const bindCodeSchema = z.string().regex(/^[A-Z0-9]{6}$/, "请输入 6 位大写字母或数字验证码");
 
 export default function AccountSettingsPage(): ReactElement {
@@ -233,6 +233,7 @@ export default function AccountSettingsPage(): ReactElement {
                   id="nickname"
                   aria-label="昵称"
                   value={nicknameDraft}
+                  maxLength={NICKNAME_MAX_LENGTH}
                   autoComplete="nickname"
                   aria-invalid={Boolean(nicknameError)}
                   aria-describedby={nicknameError ? "nickname-error" : undefined}
@@ -270,27 +271,30 @@ export default function AccountSettingsPage(): ReactElement {
               </div>
             ) : (
               <div className="flex items-center justify-between gap-3">
-                <span className="truncate text-base font-medium text-foreground">
+                <span
+                  className="truncate text-base font-medium text-foreground"
+                  title={user.nickname?.trim() || "未设置昵称"}
+                >
                   {user.nickname?.trim() || "未设置昵称"}
                 </span>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="rounded-full"
+                  className="shrink-0 rounded-full"
                   onClick={handleStartNickname}
                 >
                   修改昵称
                 </Button>
               </div>
             )}
-            <p className="text-xs text-muted-foreground">用户名 {user.username}</p>
-            <p className="flex items-center text-xs text-muted-foreground">
-              邮箱 {user.email?.trim() || "未绑定"}
+            <p className="text-xs text-muted-foreground wrap-anywhere">用户名 {user.username}</p>
+            <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+              <span className="min-w-0 wrap-anywhere">邮箱 {user.email?.trim() || "未绑定"}</span>
               {emailBound || bindingEmail ? null : (
                 <Button
                   size="xs"
                   variant="link"
-                  className="ml-1 h-auto p-0 text-xs"
+                  className="h-auto p-0 text-xs"
                   onClick={() => setBindingEmail(true)}
                 >
                   绑定
@@ -323,6 +327,7 @@ export default function AccountSettingsPage(): ReactElement {
                   id="bind-email"
                   type="email"
                   value={bindEmailAddress}
+                  maxLength={100}
                   autoComplete="email"
                   className={cn(DOC_INPUT_CLASS, bindErrors.email && "border-destructive")}
                   onChange={(event) => {
@@ -422,6 +427,7 @@ export default function AccountSettingsPage(): ReactElement {
                   id="old-password"
                   type="password"
                   value={oldPassword}
+                  maxLength={20}
                   autoComplete="current-password"
                   className={DOC_INPUT_CLASS}
                   onChange={(event) => setOldPassword(event.target.value)}
@@ -437,6 +443,7 @@ export default function AccountSettingsPage(): ReactElement {
                   id="new-password"
                   type="password"
                   value={newPassword}
+                  maxLength={20}
                   autoComplete="new-password"
                   className={DOC_INPUT_CLASS}
                   onChange={(event) => setNewPassword(event.target.value)}

@@ -4,6 +4,7 @@ import { Ban, CheckCircle2, ChevronRight, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
 import type {
@@ -34,6 +35,7 @@ interface WorkflowStage {
 }
 
 const MAX_VISIBLE_STAGES = 5;
+const MAX_OVERFLOW_TOOLTIP_STAGES = 10;
 
 const SCOPE_LABELS: Record<WorkflowTemplateScope, string> = {
   PERSONAL: "个人",
@@ -100,10 +102,10 @@ function WorkflowParallelBadge({ count }: { count: number }) {
 
   return (
     <span
-      title={`并行 ${count} 个任务`}
+      title={`并行 ${formatNumber(count)} 个任务`}
       className="absolute -right-1.5 -bottom-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none tabular-nums text-primary-foreground ring-2 ring-card"
     >
-      +{count - 1}
+      +{formatNumber(count - 1)}
     </span>
   );
 }
@@ -117,6 +119,9 @@ function WorkflowStageOverflowSummary({
   startIndex: number;
   totalSteps: number;
 }) {
+  const visibleHidden = hidden.slice(0, MAX_OVERFLOW_TOOLTIP_STAGES);
+  const remainingHiddenCount = hidden.length - visibleHidden.length;
+
   return (
     <Tooltip>
       <TooltipTrigger
@@ -127,23 +132,30 @@ function WorkflowStageOverflowSummary({
           />
         }
       >
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-dashed border-foreground/25 bg-muted/80 text-xs font-semibold tabular-nums text-muted-foreground transition-colors group-hover/stage:border-foreground/50 group-hover/stage:text-foreground">
-          +{hidden.length}
+        <div className="flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border border-dashed border-foreground/25 bg-muted/80 px-1.5 text-xs font-semibold tabular-nums text-muted-foreground transition-colors group-hover/stage:border-foreground/50 group-hover/stage:text-foreground">
+          +{formatNumber(hidden.length)}
         </div>
         <div className="mt-2 w-full truncate px-0.5 text-center text-[11px] font-medium leading-4 tabular-nums text-muted-foreground transition-colors group-hover/stage:text-foreground">
-          共 {totalSteps} 步
+          共 {formatNumber(totalSteps)} 步
         </div>
       </TooltipTrigger>
-      <TooltipContent className="flex-col items-start gap-1 py-2">
-        <div className="font-medium">后续阶段（共 {totalSteps} 步）</div>
+      <TooltipContent className="max-h-60 max-w-xs flex-col items-start gap-1 overflow-y-auto py-2 tabular-nums">
+        <div className="wrap-anywhere font-medium">
+          后续阶段（共 {formatNumber(totalSteps)} 步）
+        </div>
         <ol className="flex flex-col gap-0.5 text-background/85">
-          {hidden.map((stage, offset) => (
-            <li key={`${stage.label}-${startIndex + offset}`}>
-              {startIndex + offset}. {stage.label}
-              {stage.parallelCount > 1 ? `（并行 ${stage.parallelCount}）` : ""}
+          {visibleHidden.map((stage, offset) => (
+            <li key={`${stage.label}-${startIndex + offset}`} className="wrap-anywhere">
+              {formatNumber(startIndex + offset)}. {stage.label}
+              {stage.parallelCount > 1 ? `（并行 ${formatNumber(stage.parallelCount)}）` : ""}
             </li>
           ))}
         </ol>
+        {remainingHiddenCount > 0 && (
+          <div className="text-background/75">
+            …及其他 {formatNumber(remainingHiddenCount)} 个阶段
+          </div>
+        )}
       </TooltipContent>
     </Tooltip>
   );
@@ -196,13 +208,17 @@ function WorkflowDiagram({ nodes }: { nodes: WorkshopTaskTemplateNodeVO[] }) {
                     {stage.label}
                   </div>
                 </TooltipTrigger>
-                <TooltipContent className="flex-col items-start gap-0.5 py-1.5">
-                  <div className="font-medium">
-                    第 {index + 1} 阶段：{stage.label}
-                    {stage.parallelCount > 1 ? `（并行 ${stage.parallelCount} 项）` : ""}
+                <TooltipContent className="max-w-xs flex-col items-start gap-0.5 py-1.5 tabular-nums">
+                  <div className="wrap-anywhere font-medium">
+                    第 {formatNumber(index + 1)} 阶段：{stage.label}
+                    {stage.parallelCount > 1
+                      ? `（并行 ${formatNumber(stage.parallelCount)} 项）`
+                      : ""}
                   </div>
                   {stage.parallelCount > 1 && (
-                    <div className="text-background/85">{stage.taskLabels.join(" / ")}</div>
+                    <div className="wrap-anywhere text-background/85">
+                      {stage.taskLabels.join(" / ")}
+                    </div>
                   )}
                 </TooltipContent>
               </Tooltip>
@@ -244,18 +260,24 @@ export function WorkflowTemplateCard({
     <article className="motion-card-lift flex min-h-[188px] min-w-0 flex-col rounded-2xl border border-border bg-card px-5 py-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] hover:border-foreground/15 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/20">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="truncate text-[15px] font-semibold leading-6 text-foreground">
+          <h2
+            title={template.name}
+            className="truncate text-[15px] font-semibold leading-6 text-foreground"
+          >
             {template.name}
           </h2>
           {template.description && (
-            <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+            <p
+              title={template.description}
+              className="mt-0.5 line-clamp-1 wrap-anywhere text-xs text-muted-foreground"
+            >
               {template.description}
             </p>
           )}
         </div>
         <Badge
           variant={template.scope === "PERSONAL" ? "secondary" : "outline"}
-          className="h-5.5 shrink-0 rounded-full px-2.5 text-[11px] font-normal"
+          className="h-auto min-h-5.5 shrink-0 rounded-full px-2.5 text-[11px] font-normal"
         >
           {SCOPE_LABELS[template.scope]}
         </Badge>
@@ -265,11 +287,15 @@ export function WorkflowTemplateCard({
         <WorkflowDiagram nodes={template.nodes} />
       </div>
 
-      <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-xs leading-[18px]">
-        <div className="tabular-nums text-muted-foreground">
-          {stageCount > 0 ? `${stageCount} 阶段 · ` : ""}任务数：{taskCount}
+      <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-xs leading-[18px]">
+        <div
+          title={`${stageCount > 0 ? `${formatNumber(stageCount)} 阶段 · ` : ""}任务数：${formatNumber(taskCount)}`}
+          className="min-w-0 truncate tabular-nums text-muted-foreground"
+        >
+          {stageCount > 0 ? `${formatNumber(stageCount)} 阶段 · ` : ""}任务数：
+          {formatNumber(taskCount)}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           {handleStatusChange && (
             <Button
               variant="ghost"

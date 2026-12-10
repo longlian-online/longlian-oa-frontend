@@ -22,6 +22,7 @@ import {
 import RemoteImage from "@/components/RemoteImage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { formatNumber, middleTruncateFileName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type {
   ItemTaskInstanceVO,
@@ -91,7 +92,7 @@ const VERSION_STATUS_VARIANTS: Record<TaskSubmissionStatus, "default" | "destruc
 export function submissionVersionAuthorLine(
   version: Pick<TaskSubmissionVersionVO, "submitter" | "submittedAt">,
 ): string {
-  return `${version.submitter?.nickname ?? "未知"} · ${version.submittedAt ?? "时间未知"}`;
+  return `${version.submitter?.nickname?.trim() || "未知"} · ${version.submittedAt ?? "时间未知"}`;
 }
 
 export function currentVersionOf(
@@ -133,10 +134,11 @@ function AttachmentCard({
   onDownload,
 }: AttachmentCardProps) {
   const available = attachment.availability === "available";
+  const displayName = middleTruncateFileName(attachment.name, 42);
   return (
     <div
       className={cn(
-        "flex min-w-0 items-center gap-3 rounded-xl border border-border/80 p-3 transition-colors duration-150 motion-reduce:transition-none",
+        "flex min-w-0 items-start gap-3 rounded-xl border border-border/80 p-3 transition-colors duration-150 motion-reduce:transition-none",
         available ? "bg-background hover:border-foreground/20" : "bg-muted/40 opacity-80",
       )}
     >
@@ -144,14 +146,17 @@ function AttachmentCard({
         <button
           type="button"
           onClick={onPreview}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
             <FileTypeIcon fileName={attachment.name} className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block break-words text-sm font-medium text-foreground">
-              {attachment.name}
+            <span
+              title={attachment.name}
+              className="block wrap-anywhere text-sm font-medium text-foreground"
+            >
+              {displayName}
             </span>
             <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
               {attachment.sizeText}
@@ -164,8 +169,11 @@ function AttachmentCard({
             <FileTypeIcon fileName={attachment.name} className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block break-words text-sm font-medium text-foreground">
-              {attachment.name}
+            <span
+              title={attachment.name}
+              className="block wrap-anywhere text-sm font-medium text-foreground"
+            >
+              {displayName}
             </span>
             <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
               附件暂不可用，请联系任务提交人
@@ -397,11 +405,14 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
   const [attachmentError, setAttachmentError] = useState("");
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [expandedVersion, setExpandedVersion] = useState<number | null>(null);
+  const [showAllVersions, setShowAllVersions] = useState(false);
   const opening = useRef(false);
   const previewOwner = useRef(Symbol("task-attachment-preview"));
   const popupRef = useRef<AttachmentPopup | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const versionsView = versionList ?? (detail ? versionFromDetail(detail) : []);
+  const visibleVersions = showAllVersions ? versionsView : versionsView.slice(0, 5);
+  const hiddenVersionCount = versionsView.length - visibleVersions.length;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -409,6 +420,7 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
     setAttachmentError("");
     setOpeningId(null);
     setExpandedVersion(null);
+    setShowAllVersions(false);
     opening.current = false;
     return () => {
       controller.abort();
@@ -512,25 +524,32 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
     >
       {!instanceId ? (
         <>
-          <h2 className="break-words text-base font-semibold">{title}</h2>
+          <h2 className="wrap-anywhere text-base font-semibold">{title}</h2>
           <p className="mt-3 text-sm text-muted-foreground">任务尚未解锁，完成前置阶段后可接取。</p>
         </>
       ) : (
         <>
           <header className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <h2 className="break-words text-base font-semibold leading-snug text-foreground">
+              <h2 className="wrap-anywhere text-base font-semibold leading-snug text-foreground">
                 {title}
               </h2>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <span className="tabular-nums">第 {detail?.task.stage ?? node.sort} 阶段</span>
                 <span aria-hidden="true">·</span>
                 {assigneeAvatar ? (
-                  <RemoteImage src={assigneeAvatar} alt="" className="size-5 rounded-full" />
+                  <RemoteImage
+                    src={assigneeAvatar}
+                    alt=""
+                    className="size-5 shrink-0 rounded-full"
+                    fallback={<UserRound className="size-3.5" aria-hidden="true" />}
+                  />
                 ) : (
                   <UserRound className="size-3.5 shrink-0" aria-hidden="true" />
                 )}
-                <span className="break-words">{assigneeName || "暂无执行人"}</span>
+                <span className="min-w-0 wrap-anywhere">
+                  {assigneeName?.trim() || "暂无执行人"}
+                </span>
               </div>
             </div>
             {status && (
@@ -648,99 +667,127 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
                     </Button>
                   </div>
                 ) : (
-                  <ol className="mt-3 space-y-2.5">
-                    {versionsView.map((version) => {
-                      const isCurrentVersion = version.versionNo === current?.versionNo;
-                      const expanded =
-                        expandedVersion === null
-                          ? isCurrentVersion
-                          : expandedVersion === version.versionNo;
-                      return (
-                        <li
-                          key={version.versionNo}
-                          className={cn(
-                            "overflow-hidden rounded-xl border transition-colors duration-150 motion-reduce:transition-none",
-                            isCurrentVersion
-                              ? "border-border bg-muted/20"
-                              : "border-border/65 bg-background/60",
-                          )}
-                        >
-                          <button
-                            type="button"
-                            className="flex w-full flex-wrap items-center gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            aria-expanded={expanded}
-                            onClick={() => setExpandedVersion(expanded ? null : version.versionNo)}
+                  <>
+                    <ol className="mt-3 space-y-2.5">
+                      {visibleVersions.map((version) => {
+                        const isCurrentVersion = version.versionNo === current?.versionNo;
+                        const expanded =
+                          expandedVersion === null
+                            ? isCurrentVersion
+                            : expandedVersion === version.versionNo;
+                        const authorLine = submissionVersionAuthorLine(version);
+                        return (
+                          <li
+                            key={version.versionNo}
+                            className={cn(
+                              "overflow-hidden rounded-xl border transition-colors duration-150 motion-reduce:transition-none",
+                              isCurrentVersion
+                                ? "border-border bg-muted/20"
+                                : "border-border/65 bg-background/60",
+                            )}
                           >
-                            <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
-                              v{version.versionNo}
-                            </span>
-                            <Badge
-                              variant={
-                                isCurrentVersion
-                                  ? VERSION_STATUS_VARIANTS[version.status]
-                                  : "outline"
+                            <button
+                              type="button"
+                              className="flex w-full min-w-0 items-center gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              aria-expanded={expanded}
+                              onClick={() =>
+                                setExpandedVersion(expanded ? null : version.versionNo)
                               }
                             >
-                              {VERSION_STATUS_LABELS[version.status]}
-                            </Badge>
-                            {isCurrentVersion && <Badge variant="secondary">当前</Badge>}
-                            <span className="min-w-0 flex-1 text-xs tabular-nums text-muted-foreground">
-                              {submissionVersionAuthorLine(version)}
-                            </span>
-                            {expanded ? (
-                              <ChevronUp className="size-4 shrink-0 text-muted-foreground" />
-                            ) : (
-                              <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
-                            )}
-                          </button>
-                          {expanded && (
-                            <div className="border-t border-border/70 px-3.5 py-3">
-                              {version.unreadable ? (
-                                <p className="text-sm text-muted-foreground">
-                                  该版本内容无法解析展示。
-                                </p>
-                              ) : (
-                                <>
-                                  <VersionFields
-                                    fields={version.fields}
-                                    openingId={openingId}
-                                    onPreviewAttachment={handlePreviewAttachment}
-                                    onDownloadAttachment={(attachment) =>
-                                      void handleOpenAttachment(attachment)
-                                    }
-                                  />
-                                  {version.handoverNote && (
-                                    <div className="mt-3 rounded-xl border border-status-warning/30 bg-status-warning-soft/50 p-3">
-                                      <p className="text-xs font-medium text-status-warning">
-                                        交接备注
-                                      </p>
-                                      <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
-                                        {version.handoverNote}
-                                      </p>
-                                    </div>
-                                  )}
-                                  {version.status === "REJECTED" && (
-                                    <div className="mt-3 rounded-xl border border-destructive/20 bg-destructive/5 p-3">
-                                      <p className="text-xs font-medium text-destructive">
-                                        打回意见
-                                      </p>
-                                      <p className="mt-1 text-xs tabular-nums text-muted-foreground">
-                                        {version.reviewer?.nickname ?? "未知"} ·{" "}
-                                        {version.reviewedAt ?? "时间未知"}
-                                      </p>
-                                      <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
-                                        {version.reviewComment ?? "（无）"}
-                                      </p>
-                                    </div>
-                                  )}
-                                </>
+                              <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-foreground">
+                                v{version.versionNo}
+                              </span>
+                              <Badge
+                                variant={
+                                  isCurrentVersion
+                                    ? VERSION_STATUS_VARIANTS[version.status]
+                                    : "outline"
+                                }
+                                className="shrink-0"
+                              >
+                                {VERSION_STATUS_LABELS[version.status]}
+                              </Badge>
+                              {isCurrentVersion && (
+                                <Badge variant="secondary" className="shrink-0">
+                                  当前
+                                </Badge>
                               )}
-                            </div>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ol>
+                              <span
+                                title={authorLine}
+                                className="min-w-0 flex-1 truncate text-xs tabular-nums text-muted-foreground"
+                              >
+                                {authorLine}
+                              </span>
+                              {expanded ? (
+                                <ChevronUp className="size-4 shrink-0 text-muted-foreground" />
+                              ) : (
+                                <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+                              )}
+                            </button>
+                            {expanded && (
+                              <div className="border-t border-border/70 px-3.5 py-3">
+                                {version.unreadable ? (
+                                  <p className="text-sm text-muted-foreground">
+                                    该版本内容无法解析展示。
+                                  </p>
+                                ) : (
+                                  <>
+                                    <VersionFields
+                                      fields={version.fields}
+                                      openingId={openingId}
+                                      onPreviewAttachment={handlePreviewAttachment}
+                                      onDownloadAttachment={(attachment) =>
+                                        void handleOpenAttachment(attachment)
+                                      }
+                                    />
+                                    {version.handoverNote && (
+                                      <div className="mt-3 rounded-xl border border-status-warning/30 bg-status-warning-soft/50 p-3">
+                                        <p className="text-xs font-medium text-status-warning">
+                                          交接备注
+                                        </p>
+                                        <p className="mt-1.5 whitespace-pre-wrap wrap-anywhere text-sm leading-6 text-foreground">
+                                          {version.handoverNote}
+                                        </p>
+                                      </div>
+                                    )}
+                                    {version.status === "REJECTED" && (
+                                      <div className="mt-3 rounded-xl border border-destructive/20 bg-destructive/5 p-3">
+                                        <p className="text-xs font-medium text-destructive">
+                                          打回意见
+                                        </p>
+                                        <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                                          {version.reviewer?.nickname?.trim() || "未知"} ·{" "}
+                                          {version.reviewedAt ?? "时间未知"}
+                                        </p>
+                                        <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm leading-6 text-foreground">
+                                          {version.reviewComment ?? "（无）"}
+                                        </p>
+                                      </div>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                    {versionsView.length > 5 && (
+                      <div className="mt-2.5 flex justify-center">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 rounded-full text-xs text-muted-foreground hover:text-foreground"
+                          onClick={() => setShowAllVersions((currentFlag) => !currentFlag)}
+                        >
+                          {showAllVersions
+                            ? "收起更早版本"
+                            : `查看更早 ${formatNumber(hiddenVersionCount)} 个版本`}
+                        </Button>
+                      </div>
+                    )}
+                  </>
                 )}
                 {attachmentError && (
                   <p role="alert" className="mt-3 text-sm text-destructive">

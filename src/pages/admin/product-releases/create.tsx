@@ -62,7 +62,7 @@ export default function CreateProductReleasePage(): ReactElement {
   return (
     <AdminLayout title="新建产品版本">
       {!form ? (
-        <div className="flex min-h-48 items-center text-sm text-muted-foreground">
+        <div className="flex min-h-48 items-center justify-center text-sm text-muted-foreground">
           <Loader2 className="mr-2 size-4 animate-spin" />
           加载中…
         </div>

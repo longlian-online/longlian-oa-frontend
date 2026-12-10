@@ -115,7 +115,10 @@ export default function OrganizationSettingsPage(): ReactElement {
             <Building2 aria-hidden="true" className="size-4" />
           </AvatarFallback>
         </Avatar>
-        <h1 className="truncate text-xl font-semibold tracking-tight text-foreground">
+        <h1
+          className="truncate text-xl font-semibold tracking-tight text-foreground"
+          title={organization.name}
+        >
           {organization.name}
         </h1>
         <span className="shrink-0 rounded-full border border-border bg-muted/60 px-2.5 py-0.5 text-xs text-muted-foreground">
@@ -144,7 +147,9 @@ export default function OrganizationSettingsPage(): ReactElement {
               onClick={() => void chooseDirectory()}
             >
               <FolderOpen />
-              <span className="truncate">{directory?.name ?? "选择文件夹"}</span>
+              <span className="truncate" title={directory?.name ?? undefined}>
+                {directory?.name ?? "选择文件夹"}
+              </span>
             </Button>
           </div>
         </section>

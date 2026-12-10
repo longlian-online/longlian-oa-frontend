@@ -20,19 +20,22 @@ import {
 export type { TipIcon, TipType };
 
 const typeClassName: Record<TipType, string> = {
-  success: "border-emerald-200 bg-emerald-50 text-emerald-950 shadow-emerald-950/5",
-  error: "border-red-200 bg-red-50 text-red-950 shadow-red-950/5",
-  warning: "border-amber-200 bg-amber-50 text-amber-950 shadow-amber-950/5",
-  info: "border-sky-200 bg-sky-50 text-sky-950 shadow-sky-950/5",
-  loading: "border-slate-200 bg-white text-slate-950 shadow-slate-950/5",
+  success:
+    "border-status-success/25 bg-card/95 text-foreground shadow-black/5 dark:border-status-success/30 dark:bg-card/95 dark:shadow-none",
+  error:
+    "border-status-danger/25 bg-card/95 text-foreground shadow-black/5 dark:border-status-danger/30 dark:bg-card/95 dark:shadow-none",
+  warning:
+    "border-status-warning/25 bg-card/95 text-foreground shadow-black/5 dark:border-status-warning/30 dark:bg-card/95 dark:shadow-none",
+  info: "border-status-info/25 bg-card/95 text-foreground shadow-black/5 dark:border-status-info/30 dark:bg-card/95 dark:shadow-none",
+  loading: "border-border bg-card/95 text-foreground shadow-black/5 dark:shadow-none",
 };
 
 const defaultIcon: Record<TipType, ReactNode> = {
-  success: <CheckCircle2 className="size-4 text-emerald-600" />,
-  error: <XCircle className="size-4 text-red-600" />,
-  warning: <AlertCircle className="size-4 text-amber-600" />,
-  info: <Info className="size-4 text-sky-600" />,
-  loading: <LoaderCircle className="size-4 animate-spin text-slate-600" />,
+  success: <CheckCircle2 className="size-4 text-status-success" />,
+  error: <XCircle className="size-4 text-status-danger" />,
+  warning: <AlertCircle className="size-4 text-status-warning" />,
+  info: <Info className="size-4 text-status-info" />,
+  loading: <LoaderCircle className="size-4 animate-spin text-muted-foreground" />,
 };
 
 export function $tip(message: string, type: TipType = "info", icon?: TipIcon, time = 2400): number {
@@ -101,7 +104,7 @@ export default function TipProvider() {
             )}
           >
             {icon && <span className="flex shrink-0 items-center">{icon}</span>}
-            <span className="min-w-0 whitespace-pre-wrap break-words">{tip.message}</span>
+            <span className="min-w-0 whitespace-pre-wrap wrap-anywhere">{tip.message}</span>
             <button
               type="button"
               aria-label="关闭提示"

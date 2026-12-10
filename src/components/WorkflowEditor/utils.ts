@@ -125,6 +125,16 @@ export function groupNodes(nodes: WorkflowEditorNode[]): WorkflowEditorNode[][] 
     .map(([, group]) => group.sort((prev, next) => prev.parallelSort - next.parallelSort));
 }
 
+let fallbackNodeSeq = 0;
+
+function generateNodeToken(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  fallbackNodeSeq += 1;
+  return `${Date.now()}-${fallbackNodeSeq}`;
+}
+
 export function createEditorNode(
   baseTaskId: string,
   baseTasks: BaseTaskVO[],
@@ -134,7 +144,7 @@ export function createEditorNode(
   const nextSort = nodes.length > 0 ? Math.max(...nodes.map((node) => node.sort)) + 1 : 1;
 
   return {
-    localId: `${baseTaskId}-${Date.now()}`,
+    localId: `${baseTaskId}-${generateNodeToken()}`,
     baseTaskId,
     customName: baseTask?.name ?? "",
     sort: nextSort,
@@ -196,7 +206,7 @@ export function moveNodeByOffset(
 }
 
 export const WORKFLOW_STAGE_GAP = 316;
-export const WORKFLOW_PARALLEL_GAP = 132;
+export const WORKFLOW_PARALLEL_GAP = 164;
 export const WORKFLOW_START_X = 72;
 export const WORKFLOW_START_Y = 80;
 export const WORKFLOW_NODE_WIDTH = 224;

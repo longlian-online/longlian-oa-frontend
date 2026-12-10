@@ -35,7 +35,7 @@ import { useConfirm } from "@/hooks/useConfirm";
 import { usePageQuery } from "@/hooks/usePageQuery";
 import { useListQueryState } from "@/hooks/useListQueryState";
 import { DOC_INPUT_CLASS, DOC_SELECT_TRIGGER_CLASS } from "@/lib/formStyles";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatNumber, middleTruncate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { defaultInviteExpiry, toInviteExpiredAt } from "@/lib/inviteExpiry";
 import {
@@ -47,8 +47,13 @@ import type { JoinInviteCodeStatus, JoinInviteCodeVO } from "@/types/organizatio
 type UsageMode = "unlimited" | "limited";
 type StatusFilter = JoinInviteCodeStatus | "";
 
+const MAX_INVITE_USES = 2_147_483_647;
+
 function usageLabel(invite: JoinInviteCodeVO): string {
-  return invite.maxUses == null ? "不限次数" : `${invite.useCount} / ${invite.maxUses}`;
+  if (invite.maxUses == null) {
+    return invite.useCount > 0 ? `已用 ${formatNumber(invite.useCount)} 次 · 不限` : "不限次数";
+  }
+  return `${formatNumber(invite.useCount)} / ${formatNumber(invite.maxUses)}`;
 }
 
 function OrganizationInvitesContent(): React.JSX.Element {
@@ -100,15 +105,20 @@ function OrganizationInvitesContent(): React.JSX.Element {
     }
     const limited = usageMode === "limited";
     const parsed = Number(maxUses);
-    if (limited && (!Number.isInteger(parsed) || parsed < 1)) {
-      $tip("使用次数必须为正整数", "error");
+    if (limited && (!Number.isInteger(parsed) || parsed < 1 || parsed > MAX_INVITE_USES)) {
+      $tip("使用次数必须为有效正整数", "error");
       return;
     }
     try {
       const created = await createMutation.mutateAsync([
         limited ? { expiredAt: selectedExpiry, maxUses: parsed } : { expiredAt: selectedExpiry },
       ]);
-      $tip(created.inviteCode ? `邀请码 ${created.inviteCode} 已生成` : "邀请码已生成", "success");
+      $tip(
+        created.inviteCode
+          ? `邀请码 ${middleTruncate(created.inviteCode, 20, 6)} 已生成`
+          : "邀请码已生成",
+        "success",
+      );
       setPage(1);
       setCreateOpen(false);
     } catch {
@@ -216,6 +226,7 @@ function OrganizationInvitesContent(): React.JSX.Element {
                 <Input
                   id="invite-max-uses"
                   inputMode="numeric"
+                  maxLength={9}
                   value={maxUses}
                   disabled={createMutation.isPending}
                   className={cn(DOC_INPUT_CLASS, "tabular-nums")}
@@ -290,8 +301,11 @@ function OrganizationInvitesContent(): React.JSX.Element {
                 {invites.map((invite) => (
                   <TableRow key={invite.id} className="hover:bg-muted/25">
                     <TableCell className="py-3.5 pl-5">
-                      <code className="rounded-md bg-muted/60 px-2 py-0.5 font-mono font-semibold tracking-widest text-foreground tabular-nums">
-                        {invite.inviteCode}
+                      <code
+                        title={invite.inviteCode}
+                        className="rounded-md bg-muted/60 px-2 py-0.5 font-mono font-semibold tracking-wider text-foreground tabular-nums"
+                      >
+                        {middleTruncate(invite.inviteCode, 22, 6)}
                       </code>
                     </TableCell>
                     <TableCell className="py-3.5 text-muted-foreground tabular-nums">

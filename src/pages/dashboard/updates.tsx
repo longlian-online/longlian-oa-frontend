@@ -72,18 +72,27 @@ export default function ProductReleaseHistoryPage(): ReactElement {
 }
 
 function ReleaseCard({ release }: { release: ProductReleaseNotice }): ReactElement {
+  const versionLabel = formatProductVersion(release.version);
+  const publishedLabel = formatReleaseTime(release.publishedAt);
+
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-        <h2 className="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-0.5 text-sm font-semibold tabular-nums text-accent-soft-foreground ring-1 ring-accent-soft-border">
-          {formatProductVersion(release.version)}
-        </h2>
-        <time className="text-xs tabular-nums text-muted-foreground">
-          {formatReleaseTime(release.publishedAt)}
-        </time>
-      </div>
+      {versionLabel || publishedLabel ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+          {versionLabel ? (
+            <h2 className="inline-flex max-w-full items-center break-all rounded-full bg-accent-soft px-2.5 py-0.5 text-sm font-semibold tabular-nums text-accent-soft-foreground ring-1 ring-accent-soft-border">
+              {versionLabel}
+            </h2>
+          ) : null}
+          {publishedLabel ? (
+            <time className="text-xs tabular-nums text-muted-foreground">{publishedLabel}</time>
+          ) : null}
+        </div>
+      ) : null}
       {release.summary ? (
-        <p className="text-sm font-medium leading-6 text-foreground">{release.summary}</p>
+        <p className="wrap-anywhere text-sm font-medium leading-6 text-foreground">
+          {release.summary}
+        </p>
       ) : null}
       <ReleaseMarkdown text={release.content} />
     </article>

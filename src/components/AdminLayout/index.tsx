@@ -52,6 +52,8 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
   const [isAdminMenuOpen, setIsAdminMenuOpen] = useState(false);
   const token = useSessionSnapshot().adminToken;
   const logoutMutation = useApiMutation({ scope: "admin", mutationFn: adminLogout });
+  const adminUsername = getAdminUsername()?.trim() || "管理员";
+  const adminRole = getAdminRole()?.trim() || "ADMIN";
 
   if (!token) {
     return <Navigate to="/admin/login" replace />;
@@ -86,7 +88,10 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
             平台管理
           </span>
         </NavLink>
-        <nav aria-label="平台管理导航" className="flex-1 space-y-0.5 px-3 py-3">
+        <nav
+          aria-label="平台管理导航"
+          className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 py-3"
+        >
           {navItems.map(({ to, label, icon: Icon }) => {
             const isActive = location.pathname === to || location.pathname.startsWith(`${to}/`);
             return (
@@ -148,11 +153,17 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
                           </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
-                          <div className="truncate text-sm font-medium text-foreground">
-                            {getAdminUsername() ?? "管理员"}
+                          <div
+                            title={adminUsername}
+                            className="truncate text-sm font-medium text-foreground"
+                          >
+                            {adminUsername}
                           </div>
-                          <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                            {getAdminRole() ?? "ADMIN"}
+                          <div
+                            title={adminRole}
+                            className="mt-0.5 truncate text-xs text-muted-foreground"
+                          >
+                            {adminRole}
                           </div>
                         </div>
                       </div>

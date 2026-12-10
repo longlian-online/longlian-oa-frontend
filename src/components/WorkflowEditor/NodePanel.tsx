@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Loader2, Plus, Search, X } from "lucide-react";
 
+import HorizontalScrollStrip from "@/components/HorizontalScrollStrip";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
+import { formatNumber } from "@/lib/format";
 import { getWorkflowTaskDescription } from "@/lib/workflowVisuals";
 import type { BaseTaskVO } from "@/types/workflowTemplate";
 import { createTaskDragImage } from "./taskDragImage";
@@ -67,7 +69,7 @@ export default function NodePanel({ baseTasks, loadingBaseTasks, onAddNode }: No
         <div className="flex shrink-0 items-center gap-2">
           <h2 className="text-sm font-semibold text-foreground">任务节点</h2>
           <Badge variant="secondary" className="tabular-nums">
-            {baseTasks.length}
+            {formatNumber(baseTasks.length)}
           </Badge>
         </div>
         <p className="hidden text-xs text-muted-foreground lg:block">拖到下方流程区，或点击追加</p>
@@ -93,48 +95,52 @@ export default function NodePanel({ baseTasks, loadingBaseTasks, onAddNode }: No
         </div>
       </div>
 
-      <div className="flex min-h-16 items-center gap-2 overflow-x-auto px-3.5 py-2.5">
+      <div className="min-h-16 px-3.5 py-2.5">
         {loadingBaseTasks ? (
-          <div className="flex w-full items-center justify-center gap-2 text-sm text-muted-foreground">
+          <div className="flex h-11 w-full items-center justify-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" />
             正在加载
           </div>
         ) : filteredTasks.length === 0 ? (
-          <div className="flex w-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
+          <div className="flex h-11 w-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
             没有找到匹配的任务
           </div>
         ) : (
-          filteredTasks.map((task) => {
-            const description = getWorkflowTaskDescription(task.name, task.description);
+          <HorizontalScrollStrip ariaLabel="任务节点列表" fadeFromClassName="from-card">
+            <div className="flex w-max items-center gap-2 py-1">
+              {filteredTasks.map((task) => {
+                const description = getWorkflowTaskDescription(task.name, task.description);
 
-            return (
-              <button
-                key={task.id}
-                type="button"
-                draggable
-                aria-label={`添加${task.name}节点`}
-                title={
-                  description ? `${task.name}：${description}` : "拖到下方流程区，或点击添加到末尾"
-                }
-                className="group inline-flex h-9 max-w-44 shrink-0 cursor-grab items-center gap-2 rounded-full border border-border/80 bg-background px-2.5 text-left transition-colors hover:border-foreground/25 hover:bg-muted/60 active:cursor-grabbing motion-reduce:transition-none"
-                onClick={() => onAddNode(String(task.id))}
-                onPointerEnter={(event) => handlePrepareDragImage(event.currentTarget)}
-                onPointerDown={(event) => handlePrepareDragImage(event.currentTarget)}
-                onDragEnd={handleDragEnd}
-                onDragStart={(event) => handleDragStart(event, String(task.id))}
-              >
-                <div className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted/70 text-foreground">
-                  <WorkflowTaskIcon
-                    taskName={task.name}
-                    iconName={task.icon}
-                    className="size-3.5"
-                  />
-                </div>
-                <span className="truncate text-sm font-medium text-foreground">{task.name}</span>
-                <Plus className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
-              </button>
-            );
-          })
+                return (
+                  <button
+                    key={task.id}
+                    type="button"
+                    draggable
+                    aria-label={`添加${task.name}节点`}
+                    title={description ? `${task.name}：${description}` : task.name}
+                    className="group inline-flex h-9 max-w-44 shrink-0 cursor-grab items-center gap-2 rounded-full border border-border/80 bg-background px-2.5 text-left transition-colors hover:border-foreground/25 hover:bg-muted/60 active:cursor-grabbing motion-reduce:transition-none"
+                    onClick={() => onAddNode(String(task.id))}
+                    onPointerEnter={(event) => handlePrepareDragImage(event.currentTarget)}
+                    onPointerDown={(event) => handlePrepareDragImage(event.currentTarget)}
+                    onDragEnd={handleDragEnd}
+                    onDragStart={(event) => handleDragStart(event, String(task.id))}
+                  >
+                    <div className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted/70 text-foreground">
+                      <WorkflowTaskIcon
+                        taskName={task.name}
+                        iconName={task.icon}
+                        className="size-3.5"
+                      />
+                    </div>
+                    <span className="truncate text-sm font-medium text-foreground">
+                      {task.name}
+                    </span>
+                    <Plus className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
+                  </button>
+                );
+              })}
+            </div>
+          </HorizontalScrollStrip>
         )}
       </div>
     </aside>

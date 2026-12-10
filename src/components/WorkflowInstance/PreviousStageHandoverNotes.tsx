@@ -72,19 +72,27 @@ export default function PreviousStageHandoverNotes({ notes }: PreviousStageHando
             const long = isLongNote(note.handoverNote);
             const expanded = Boolean(expandedIds[note.taskInstanceId]);
             const copied = copiedId === note.taskInstanceId;
+            const submitterMeta = `${note.submitter?.nickname?.trim() || "未知"}${
+              note.submittedAt ? ` · ${note.submittedAt}` : ""
+            }`;
             return (
               <li
                 key={note.taskInstanceId}
                 className="space-y-1.5 rounded-lg bg-card p-3 ring-1 ring-foreground/10"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-foreground">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <span
+                      title={note.taskName}
+                      className="min-w-0 max-w-[55%] truncate rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-foreground"
+                    >
                       {note.taskName}
                     </span>
-                    <span className="truncate text-xs tabular-nums text-muted-foreground">
-                      {note.submitter?.nickname ?? "未知"}
-                      {note.submittedAt ? ` · ${note.submittedAt}` : ""}
+                    <span
+                      title={submitterMeta}
+                      className="min-w-0 flex-1 truncate text-xs tabular-nums text-muted-foreground"
+                    >
+                      {submitterMeta}
                     </span>
                   </div>
                   <button
@@ -107,7 +115,7 @@ export default function PreviousStageHandoverNotes({ notes }: PreviousStageHando
                 </div>
                 <p
                   className={cn(
-                    "whitespace-pre-wrap break-words text-sm leading-6 text-foreground",
+                    "whitespace-pre-wrap wrap-anywhere text-sm leading-6 text-foreground",
                     long && !expanded && "line-clamp-3",
                   )}
                 >
