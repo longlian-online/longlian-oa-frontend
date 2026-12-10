@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { DocFieldRow } from "@/components/DocForm";
 import FileUpload from "@/components/FileUpload";
 import { $tip } from "@/components/tip";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import {
   DOC_INPUT_CLASS,
   DOC_SECTION_LABEL_CLASS,
@@ -382,8 +383,7 @@ export default function TaskSubmitPanel({
             disabled={submitting || restoring || hasBusyUpload || !extraValid}
             onClick={() => void handleSubmit()}
           >
-            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {confirmLabel}
+            <StableButtonLabel active={confirmLabel} loading={submitting} />
           </Button>
         </DialogFooter>
       </DialogContent>

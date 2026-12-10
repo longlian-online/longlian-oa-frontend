@@ -8,6 +8,7 @@ import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
 import { logout } from "@/api/auth";
 import { getInviteInfo, joinOrganizationByInvite } from "@/api/user";
 import { $tip } from "@/components/tip";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import NotificationCenter from "@/components/NotificationCenter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -176,11 +177,11 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
               aria-current={active ? "page" : undefined}
               data-pill-active={active ? "true" : undefined}
               className={cn(
-                "relative z-10 rounded-full px-3.5 py-1.5 text-sm transition-colors duration-200 ease-smooth",
+                "relative z-10 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-200 ease-smooth",
                 active
                   ? navPillReady
-                    ? "font-medium text-accent-soft-foreground"
-                    : "bg-accent-soft font-medium text-accent-soft-foreground"
+                    ? "text-accent-soft-foreground"
+                    : "bg-accent-soft text-accent-soft-foreground"
                   : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
               )}
             >
@@ -337,7 +338,10 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
               onClick={handleJoinOrganization}
               disabled={isJoining || isLoadingInviteInfo}
             >
-              {isLoadingInviteInfo ? "查询中..." : "下一步"}
+              <StableButtonLabel
+                active={isLoadingInviteInfo ? "查询中..." : "下一步"}
+                labels={["下一步", "查询中..."]}
+              />
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -378,7 +382,10 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
               onClick={() => void handleConfirmJoinOrganization()}
               disabled={isJoining}
             >
-              {isJoining ? "加入中..." : "确认加入"}
+              <StableButtonLabel
+                active={isJoining ? "加入中..." : "确认加入"}
+                labels={["确认加入", "加入中..."]}
+              />
             </Button>
           </DialogFooter>
         </DialogContent>

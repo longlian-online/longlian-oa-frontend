@@ -43,6 +43,7 @@ import {
   updateOrganizationSiteSettings,
 } from "@/api/organizationAdmin";
 import CenteredLoading from "@/components/CenteredLoading";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { DocFieldRow, DocTitleField } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
@@ -711,18 +712,22 @@ function OrganizationSitesAdminContent(): ReactElement | null {
       ) : (
         <>
           <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="bg-muted/35 hover:bg-muted/35">
-                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[34%] pl-5 text-xs font-medium text-muted-foreground">
                     站点
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">分组</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[18%] text-xs font-medium text-muted-foreground">
+                    分组
+                  </TableHead>
+                  <TableHead className="w-[12%] text-xs font-medium text-muted-foreground">
                     站点权重
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
-                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[12%] text-xs font-medium text-muted-foreground">
+                    状态
+                  </TableHead>
+                  <TableHead className="w-[24%] pr-5 text-right text-xs font-medium text-muted-foreground">
                     操作
                   </TableHead>
                 </TableRow>
@@ -905,8 +910,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
               disabled={savingGroupForm}
               onClick={() => void handleSaveGroup()}
             >
-              {savingGroupForm && <Loader2 className="size-4 animate-spin" />}
-              保存
+              <StableButtonLabel active="保存" loading={savingGroupForm} />
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1007,9 +1011,9 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                     aria-pressed={form.iconMode === "lucide"}
                     onClick={() => setForm({ ...form, iconMode: "lucide" })}
                     className={cn(
-                      "cursor-pointer rounded-full px-2.5 py-1 transition-colors",
+                      "cursor-pointer rounded-full px-2.5 py-1 font-medium transition-colors",
                       form.iconMode === "lucide"
-                        ? "bg-background font-medium text-foreground shadow-xs"
+                        ? "bg-background text-foreground shadow-xs"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -1023,9 +1027,9 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                       setForm({ ...form, iconMode: "upload" });
                     }}
                     className={cn(
-                      "cursor-pointer rounded-full px-2.5 py-1 transition-colors",
+                      "cursor-pointer rounded-full px-2.5 py-1 font-medium transition-colors",
                       form.iconMode === "upload"
-                        ? "bg-background font-medium text-foreground shadow-xs"
+                        ? "bg-background text-foreground shadow-xs"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -1246,8 +1250,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
               disabled={savingForm || uploadingIcon}
               onClick={() => void handleSave()}
             >
-              {savingForm && <Loader2 className="size-4 animate-spin" />}
-              保存
+              <StableButtonLabel active="保存" loading={savingForm} />
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -12,6 +12,7 @@ import {
 import { DocTitleField } from "@/components/DocForm";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import { $tip } from "@/components/tip";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -395,8 +396,10 @@ function OrganizationRolesContent(): ReactElement {
                     <div />
                   )}
                   <Button type="submit" className="min-w-24 rounded-full" disabled={saving}>
-                    {saving && <Loader2 className="size-4 animate-spin" />}
-                    {selectedRole ? "保存修改" : "创建角色"}
+                    <StableButtonLabel
+                      active={selectedRole ? "保存修改" : "创建角色"}
+                      loading={saving}
+                    />
                   </Button>
                 </div>
               </form>

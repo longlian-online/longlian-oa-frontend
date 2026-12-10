@@ -21,7 +21,7 @@ export default function FrontendReleaseNotice(): ReactElement | null {
   const bar: ReactNode = (
     <div
       role="status"
-      className="fixed inset-x-0 top-0 z-40 flex h-12 items-center justify-center gap-3 border-b bg-background px-4 text-sm"
+      className="motion-panel-enter fixed right-5 bottom-5 z-50 flex max-w-[calc(100vw-2.5rem)] items-center gap-3 rounded-2xl border border-border bg-popover/95 px-4 py-2.5 text-sm text-popover-foreground shadow-[0_10px_28px_rgb(0_0_0/0.08)] backdrop-blur-sm dark:shadow-none"
     >
       <p>页面已更新，刷新后继续使用</p>
       <Button type="button" size="sm" onClick={refreshFrontend}>
@@ -39,10 +39,5 @@ export default function FrontendReleaseNotice(): ReactElement | null {
     </div>
   );
 
-  return (
-    <>
-      <div className="h-12 shrink-0" />
-      {typeof document === "undefined" ? bar : createPortal(bar, document.body)}
-    </>
-  );
+  return typeof document === "undefined" ? bar : createPortal(bar, document.body);
 }

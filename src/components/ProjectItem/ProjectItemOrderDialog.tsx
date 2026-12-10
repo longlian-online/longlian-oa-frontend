@@ -3,6 +3,8 @@ import { ArrowDown, ArrowUp, GripVertical, Loader2, RotateCcw } from "lucide-rea
 
 import { getProjectItemOrder, reorderProjectItems } from "@/api/projectItem";
 import { $tip } from "@/components/tip";
+import FieldError from "@/components/FieldError";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -321,11 +323,7 @@ export default function ProjectItemOrderDialog({
                 </Button>
               </div>
             </div>
-            {positionError && (
-              <p id="project-item-position-error" role="alert" className="text-xs text-destructive">
-                {positionError}
-              </p>
-            )}
+            <FieldError id="project-item-position-error" message={positionError} />
             <ol
               aria-label="项目排序列表"
               className="max-h-[min(55vh,28rem)] space-y-1 overflow-y-auto overscroll-contain pr-1"
@@ -434,8 +432,7 @@ export default function ProjectItemOrderDialog({
             disabled={busy || !dirty || draft.length < 2}
             onClick={() => void saveOrder()}
           >
-            {mutation.isPending && <Loader2 className="size-4 animate-spin" />}
-            {mutation.isPending ? "保存中…" : "保存"}
+            <StableButtonLabel active="保存" loading={mutation.isPending} />
           </Button>
         </DialogFooter>
       </DialogContent>

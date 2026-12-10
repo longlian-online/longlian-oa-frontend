@@ -5,6 +5,8 @@ import { ApiError } from "@/api/apiError";
 import { createOrgWebhook, updateOrgWebhook } from "@/api/orgWebhook";
 import { DocFieldRow, DocTitleField } from "@/components/DocForm";
 import { $tip } from "@/components/tip";
+import FieldError from "@/components/FieldError";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -272,7 +274,7 @@ export default function WebhookFormDialog({
             </div>
           </div>
 
-          {formError !== null ? <p className="text-sm text-destructive">{formError}</p> : null}
+          <FieldError message={formError} className="text-sm leading-5 min-h-5" />
 
           <DialogFooter>
             <Button
@@ -285,7 +287,12 @@ export default function WebhookFormDialog({
               取消
             </Button>
             <Button type="submit" className="rounded-full" disabled={busy}>
-              {busy ? (isEditing ? "保存中..." : "创建中...") : isEditing ? "保存" : "创建"}
+              <StableButtonLabel
+                active={
+                  busy ? (isEditing ? "保存中..." : "创建中...") : isEditing ? "保存" : "创建"
+                }
+                labels={isEditing ? ["保存", "保存中..."] : ["创建", "创建中..."]}
+              />
             </Button>
           </DialogFooter>
         </form>

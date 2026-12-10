@@ -20,6 +20,7 @@ import {
   type AttachmentPreviewItem,
 } from "@/components/AttachmentPreview/previewSession";
 import RemoteImage from "@/components/RemoteImage";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -270,8 +271,7 @@ function TaskActions({
           disabled={actions.mutating}
           onClick={actions.onClaim}
         >
-          {actions.mutating && <Loader2 className="size-4 animate-spin" />}
-          接取
+          <StableButtonLabel active="接取" loading={actions.mutating} />
         </Button>
       )}
       {actions.canAssign && (

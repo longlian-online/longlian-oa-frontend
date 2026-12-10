@@ -91,14 +91,17 @@ function OrganizationStorage({ organization }: { organization: StorageStatsVO })
         </dl>
       </div>
       <div className="mt-3 overflow-x-auto rounded-xl border border-border/80 bg-background/40">
-        <Table>
+        <Table className="table-fixed">
           <TableHeader>
             <TableRow className="bg-muted/35 hover:bg-muted/35">
               <TableHead className="w-24 pl-4 text-xs font-medium text-muted-foreground">
                 类别
               </TableHead>
               {STATES.map((state) => (
-                <TableHead key={state.key} className="text-xs font-medium text-muted-foreground">
+                <TableHead
+                  key={state.key}
+                  className="w-[21%] text-xs font-medium text-muted-foreground"
+                >
                   {state.label}
                 </TableHead>
               ))}

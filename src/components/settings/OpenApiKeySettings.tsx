@@ -5,6 +5,8 @@ import { ApiError } from "@/api/apiError";
 import { createOpenApiKey, listOpenApiKeys, revokeOpenApiKey } from "@/api/openApiKey";
 import { DocFieldRow } from "@/components/DocForm";
 import { $tip } from "@/components/tip";
+import FieldError from "@/components/FieldError";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -206,11 +208,7 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
                   }}
                 />
               </DocFieldRow>
-              {nameError !== null ? (
-                <p id="openapi-key-name-error" className="text-xs text-destructive">
-                  {nameError}
-                </p>
-              ) : null}
+              <FieldError id="openapi-key-name-error" message={nameError} />
               <DialogFooter>
                 <Button
                   type="button"
@@ -221,7 +219,10 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
                   取消
                 </Button>
                 <Button type="submit" className="rounded-full" disabled={createMutation.isPending}>
-                  {createMutation.isPending ? "创建中..." : "创建"}
+                  <StableButtonLabel
+                    active={createMutation.isPending ? "创建中..." : "创建"}
+                    labels={["创建", "创建中..."]}
+                  />
                 </Button>
               </DialogFooter>
             </form>

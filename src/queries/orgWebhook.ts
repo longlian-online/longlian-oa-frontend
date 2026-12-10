@@ -32,5 +32,6 @@ export function orgWebhookDeliveriesQuery(
     ],
     scope: "org",
     queryFn: () => listOrgWebhookDeliveries(endpointId, params),
+    keepPreviousData: true,
   };
 }

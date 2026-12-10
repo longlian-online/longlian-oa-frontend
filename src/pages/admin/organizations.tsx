@@ -11,6 +11,7 @@ import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { $tip } from "@/components/tip";
 import { formatDate } from "@/lib/format";
 import { defaultInviteExpiry, toInviteExpiredAt } from "@/lib/inviteExpiry";
@@ -169,19 +170,19 @@ export default function AdminOrganizationsPage() {
         ) : (
           <>
             <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-              <Table>
+              <Table className="table-fixed">
                 <TableHeader>
                   <TableRow className="bg-muted/35 hover:bg-muted/35">
-                    <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                    <TableHead className="w-[44%] pl-5 text-xs font-medium text-muted-foreground">
                       组织
                     </TableHead>
-                    <TableHead className="text-xs font-medium text-muted-foreground">
+                    <TableHead className="w-[16%] text-xs font-medium text-muted-foreground">
                       状态
                     </TableHead>
-                    <TableHead className="text-xs font-medium text-muted-foreground">
+                    <TableHead className="w-[24%] text-xs font-medium text-muted-foreground">
                       创建时间
                     </TableHead>
-                    <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                    <TableHead className="w-[16%] pr-5 text-right text-xs font-medium text-muted-foreground">
                       操作
                     </TableHead>
                   </TableRow>
@@ -298,10 +299,11 @@ export default function AdminOrganizationsPage() {
               disabled={createOrganizationInviteCodeMutation.isPending || !selectedExpiry}
               onClick={() => void handleCreateInvite()}
             >
-              {createOrganizationInviteCodeMutation.isPending && (
-                <Loader2 className="size-4 animate-spin" />
-              )}
-              {invite?.inviteCode ? "重新生成" : "生成邀请码"}
+              <StableButtonLabel
+                active={invite?.inviteCode ? "重新生成" : "生成邀请码"}
+                labels={["生成邀请码", "重新生成"]}
+                loading={createOrganizationInviteCodeMutation.isPending}
+              />
             </Button>
           </DialogFooter>
         </DialogContent>

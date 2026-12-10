@@ -131,11 +131,11 @@ const SiteFilterBar = memo(function SiteFilterBar({
               data-pill-active={active ? "true" : undefined}
               onClick={() => onGroupChange(option.key)}
               className={cn(
-                "relative z-10 inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs transition-colors duration-200 ease-smooth outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "relative z-10 inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors duration-200 ease-smooth outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
                   ? groupPillReady
-                    ? "border-transparent font-medium text-accent-soft-foreground"
-                    : "border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground"
+                    ? "border-transparent text-accent-soft-foreground"
+                    : "border-accent-soft-border bg-accent-soft text-accent-soft-foreground"
                   : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
               )}
             >
