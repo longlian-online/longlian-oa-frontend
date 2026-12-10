@@ -8,6 +8,7 @@ import RemoteImage from "@/components/RemoteImage";
 import { Button } from "@/components/ui/button";
 import { useApiMutation, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
 import { useNotificationInbox, useNotificationStatus } from "@/hooks/useNotificationInbox";
+import { formatNumber } from "@/lib/format";
 import {
   compareNotifications,
   formatNotificationTime,
@@ -156,8 +157,12 @@ function NotificationPanel({ panelId, onClose }: NotificationPanelProps): ReactE
             通知
           </h2>
           {unreadCount > 0 && (
-            <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium tabular-nums text-accent-soft-foreground ring-1 ring-accent-soft-border">
-              {unreadCount}
+            <span
+              title={`未读 ${formatNumber(unreadCount)} 条`}
+              aria-label={`未读 ${formatNumber(unreadCount)} 条`}
+              className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium tabular-nums text-accent-soft-foreground ring-1 ring-accent-soft-border"
+            >
+              {unreadCount > 99 ? "99+" : formatNumber(unreadCount)}
             </span>
           )}
         </div>
@@ -200,13 +205,14 @@ function NotificationPanel({ panelId, onClose }: NotificationPanelProps): ReactE
                 const mark = notificationAvatarMark(row);
                 const isUnread = row.readAt === null;
                 const hasTarget = Boolean(notificationTarget(presentation.targetPath));
+                const formattedTime = formatNotificationTime(row.createdAt, now);
                 return (
                   <li key={row.id}>
                     <button
                       type="button"
                       disabled={busy}
                       className={cn(
-                        "group flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring disabled:cursor-wait",
+                        "group flex w-full cursor-pointer items-start gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring disabled:cursor-wait",
                         isUnread
                           ? "bg-accent-soft/45 hover:bg-accent-soft/75"
                           : "hover:bg-muted/70",
@@ -233,19 +239,25 @@ function NotificationPanel({ panelId, onClose }: NotificationPanelProps): ReactE
                           {isUnread && (
                             <span className="size-1.5 shrink-0 rounded-full bg-destructive" />
                           )}
-                          <span className="truncate text-xs font-medium text-foreground">
+                          <span
+                            title={presentation.label}
+                            className="truncate text-xs font-medium text-foreground"
+                          >
                             {presentation.label}
                           </span>
-                          <time
-                            dateTime={row.createdAt.replace(" ", "T")}
-                            className="ml-auto shrink-0 text-[11px] tabular-nums text-muted-foreground"
-                          >
-                            {formatNotificationTime(row.createdAt, now)}
-                          </time>
+                          {formattedTime ? (
+                            <time
+                              dateTime={row.createdAt.replace(" ", "T")}
+                              className="ml-auto shrink-0 text-[11px] tabular-nums text-muted-foreground"
+                            >
+                              {formattedTime}
+                            </time>
+                          ) : null}
                         </span>
                         <span
+                          title={presentation.message}
                           className={cn(
-                            "mt-1 block break-words text-[13px] leading-5",
+                            "mt-1 line-clamp-3 wrap-anywhere text-[13px] leading-5",
                             isUnread ? "text-foreground" : "text-muted-foreground",
                           )}
                         >
@@ -256,7 +268,7 @@ function NotificationPanel({ panelId, onClose }: NotificationPanelProps): ReactE
                       {hasTarget && (
                         <ChevronRight
                           aria-hidden="true"
-                          className="size-3.5 shrink-0 text-muted-foreground/60 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+                          className="mt-0.5 size-3.5 shrink-0 text-muted-foreground/60 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
                         />
                       )}
                     </button>

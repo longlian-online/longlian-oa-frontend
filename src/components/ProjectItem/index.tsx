@@ -346,7 +346,7 @@ export default function ProjectItemSection({
               return (
                 <article
                   key={item.id}
-                  className="group grid min-w-0 gap-x-4 gap-y-2 rounded-xl border border-border/60 bg-secondary/35 px-3.5 py-2.5 transition-[border-color,background-color] hover:border-foreground/15 hover:bg-secondary/75 @min-[30rem]:grid-cols-[minmax(0,1fr)_auto] @min-[30rem]:items-center @min-[48rem]:grid-cols-[minmax(8rem,1.1fr)_minmax(0,2.5fr)_8.5rem_auto]"
+                  className="group grid min-w-0 gap-x-4 gap-y-2 rounded-xl border border-border/60 bg-secondary/35 px-3.5 py-2.5 transition-[border-color,background-color] hover:border-foreground/15 hover:bg-secondary/75 @min-[30rem]:grid-cols-[minmax(0,1fr)_auto] @min-[30rem]:items-center @min-[48rem]:grid-cols-[minmax(8rem,1.1fr)_minmax(0,2.5fr)_minmax(10.5rem,auto)_auto]"
                 >
                   <h3
                     className="min-w-0 truncate text-sm font-medium text-foreground"
@@ -369,7 +369,7 @@ export default function ProjectItemSection({
                           <span
                             key={idx}
                             className={cn(
-                              "h-1.5 w-2.5 rounded-[2px]",
+                              "h-1.5 w-2 rounded-[2px]",
                               seg === "done"
                                 ? "bg-status-success"
                                 : seg === "active"
@@ -380,7 +380,7 @@ export default function ProjectItemSection({
                         ))}
                       </div>
                     )}
-                    <span className="w-9 text-right text-xs tabular-nums text-muted-foreground">
+                    <span className="min-w-10 shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground">
                       {totalNodes > 0 ? (
                         <>
                           <strong className="font-medium text-foreground">{completedNodes}</strong>/
@@ -457,13 +457,18 @@ export default function ProjectItemSection({
               <DialogTitle>删除项目？</DialogTitle>
               <DialogDescription>由于项目存在提交记录，删除需要管理员审核</DialogDescription>
             </DialogHeader>
-            <Textarea
-              value={reason}
-              maxLength={500}
-              aria-label="删除原因"
-              className={cn(DOC_TEXTAREA_CLASS, "min-h-24")}
-              onChange={(event) => setReason(event.target.value)}
-            />
+            <div className="flex flex-col gap-1.5">
+              <Textarea
+                value={reason}
+                maxLength={500}
+                aria-label="删除原因"
+                className={cn(DOC_TEXTAREA_CLASS, "min-h-24")}
+                onChange={(event) => setReason(event.target.value)}
+              />
+              <span className="text-right text-xs tabular-nums text-muted-foreground">
+                {reason.length} / 500
+              </span>
+            </div>
             <DialogFooter>
               <Button
                 variant="outline"

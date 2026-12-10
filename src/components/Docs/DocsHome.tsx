@@ -28,18 +28,18 @@ export function DocsIntro({ children }: DocsChildrenProps): ReactElement {
           height={88}
           className="size-22 -rotate-6 object-contain brightness-95 dark:brightness-80"
         />
-        <div className="flex items-center gap-1.5 text-xs">
-          <span className="flex items-center gap-1 rounded-md bg-background px-2 py-1.5 ring-1 ring-foreground/10">
+        <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs">
+          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-background px-2 py-1.5 ring-1 ring-foreground/10">
             <Languages aria-hidden="true" className="size-3.5" />
             翻译
           </span>
-          <ArrowRight aria-hidden="true" className="size-3 text-muted-foreground" />
-          <span className="flex items-center gap-1 rounded-md bg-background px-2 py-1.5 ring-1 ring-foreground/10">
+          <ArrowRight aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
+          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-background px-2 py-1.5 ring-1 ring-foreground/10">
             <CheckCheck aria-hidden="true" className="size-3.5" />
             校对
           </span>
-          <ArrowRight aria-hidden="true" className="size-3 text-muted-foreground" />
-          <span className="flex items-center gap-1 rounded-md bg-background px-2 py-1.5 ring-1 ring-foreground/10">
+          <ArrowRight aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
+          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-background px-2 py-1.5 ring-1 ring-foreground/10">
             <Paintbrush aria-hidden="true" className="size-3.5" />
             嵌字
           </span>

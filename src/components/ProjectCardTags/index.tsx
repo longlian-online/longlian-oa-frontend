@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from "react";
 
 import ProjectMetadataTag from "@/components/ProjectMetadataTag";
 import { Badge } from "@/components/ui/badge";
+import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ProjectMetadataTag as ProjectMetadataTagData } from "@/lib/projectMetadata";
 
@@ -54,7 +55,8 @@ const ProjectCardTags = memo(function ProjectCardTags({ tags, maxTags = 2 }: Pro
   const counterRef = useRef<HTMLSpanElement>(null);
   const limit = Math.max(0, Math.min(tags.length, maxTags));
   const [visibleCount, setVisibleCount] = useState(limit);
-  const clampedVisibleCount = Math.min(visibleCount, limit);
+  const clampedVisibleCount =
+    tags.length > 0 && limit > 0 ? Math.max(1, Math.min(visibleCount, limit)) : 0;
   const hiddenCount = tags.length - clampedVisibleCount;
 
   useEffect((): (() => void) | undefined => {
@@ -93,7 +95,7 @@ const ProjectCardTags = memo(function ProjectCardTags({ tags, maxTags = 2 }: Pro
         if (fitsOnSingleRow) break;
       }
 
-      const nextCount = count;
+      const nextCount = Math.min(limit, Math.max(1, count));
       return () => setVisibleCount((current) => (current === nextCount ? current : nextCount));
     };
 
@@ -116,16 +118,21 @@ const ProjectCardTags = memo(function ProjectCardTags({ tags, maxTags = 2 }: Pro
     <div ref={containerRef} className="relative mt-2.5 h-6 shrink-0 overflow-hidden">
       <div className={TAG_ROW_CLASS}>
         {tags.slice(0, clampedVisibleCount).map((tag, index) => (
-          <ProjectMetadataTag key={index} tag={tag} compact />
+          <div
+            key={index}
+            className="flex h-5.5 min-w-0 shrink items-center overflow-hidden [&>*]:h-full"
+          >
+            <ProjectMetadataTag tag={tag} compact />
+          </div>
         ))}
         {hiddenCount > 0 && (
           <Badge
             variant="outline"
             className={OVERFLOW_CLASS}
-            aria-label={`还有 ${hiddenCount} 个标签`}
-            title={`还有 ${hiddenCount} 个标签`}
+            aria-label={`还有 ${formatNumber(hiddenCount)} 个标签`}
+            title={`还有 ${formatNumber(hiddenCount)} 个标签`}
           >
-            +{hiddenCount}
+            +{formatNumber(hiddenCount)}
           </Badge>
         )}
       </div>

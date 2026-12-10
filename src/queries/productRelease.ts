@@ -54,13 +54,13 @@ export function adminProductReleasesQuery(
   return {
     key: ["productReleases", "admin", page, status ?? "ALL"],
     scope: "admin",
+    keepPreviousData: true,
     queryFn: () =>
       listAdminProductReleases({
         pageNum: page,
         pageSize: ADMIN_PRODUCT_RELEASE_PAGE_SIZE,
         status,
       }),
-    keepPreviousData: true,
   };
 }
 

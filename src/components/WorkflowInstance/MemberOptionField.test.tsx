@@ -148,3 +148,44 @@ test("clears selection when clearable button is clicked", () => {
   });
   expect(onChange).toHaveBeenCalledWith("");
 });
+
+test("passes projectId in query key and marks joined project members", () => {
+  const onChange = vi.fn();
+  useApiQueryMock.mockReturnValue({
+    data: [
+      { userId: "8", nickname: "晴川", projectMember: true },
+      { userId: "9", nickname: "阿星", projectMember: false },
+    ],
+    isLoading: false,
+    isError: false,
+  });
+
+  act(() => {
+    root.render(
+      <MemberOptionField
+        id="member-input"
+        listId="member-list"
+        projectId="proj-100"
+        value=""
+        onChange={onChange}
+      />,
+    );
+  });
+
+  expect(useApiQueryMock).toHaveBeenCalledWith(
+    expect.objectContaining({ key: ["memberOptions", "proj-100"] }),
+  );
+
+  const input = container.querySelector<HTMLInputElement>("#member-input")!;
+  act(() => {
+    input.click();
+  });
+
+  const options = Array.from(
+    document.body.querySelectorAll<HTMLButtonElement>('#member-list [role="option"]'),
+  );
+  expect(options).toHaveLength(2);
+  expect(options[0]?.textContent).toContain("晴川");
+  expect(options[0]?.textContent).toContain("本企划");
+  expect(options[1]?.textContent).toBe("阿星");
+});

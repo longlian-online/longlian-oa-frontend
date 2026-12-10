@@ -54,7 +54,9 @@ function KeyRow({
   return (
     <li className="rounded-xl border border-border bg-background/50 p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-sm font-medium text-foreground">{apiKey.name}</span>
+        <span className="truncate text-sm font-medium text-foreground" title={apiKey.name}>
+          {apiKey.name}
+        </span>
         <Button
           variant="outline"
           size="sm"
@@ -184,6 +186,7 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
               </DialogDescription>
             </DialogHeader>
             <form
+              noValidate
               className="@container flex flex-col gap-3"
               onSubmit={(event) => {
                 event.preventDefault();
@@ -201,6 +204,7 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
                 <Input
                   id="openapi-key-name"
                   value={name}
+                  maxLength={50}
                   className={cn(DOC_INPUT_CLASS, nameError !== null && "border-destructive")}
                   onChange={(event) => {
                     setName(event.target.value);

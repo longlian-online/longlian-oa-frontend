@@ -39,6 +39,11 @@ import type {
   OrganizationSiteAdminVO,
   OrganizationSiteGroupVO,
   OrganizationSiteSettingsVO,
+  OrgOverviewBaseTaskVO,
+  OrgOverviewMemberListDTO,
+  OrgOverviewMemberPageVO,
+  OrgOverviewRangeQuery,
+  OrgOverviewSummaryVO,
   ProjectTypeVO,
 } from "@/types/organizationAdmin";
 
@@ -281,5 +286,59 @@ export function organizationSiteSettingsQuery(): ApiQueryOptions<OrganizationSit
   return {
     key: ["siteSettings", "management"],
     queryFn: () => orgAdminApi.getOrganizationSiteSettings(),
+  };
+}
+
+export function orgOverviewSummaryQuery(
+  params: OrgOverviewRangeQuery,
+): ApiQueryOptions<OrgOverviewSummaryVO> {
+  return {
+    key: [
+      "orgOverview",
+      "summary",
+      params.startDate ?? "",
+      params.endDate ?? "",
+      params.typeId ?? "",
+    ],
+    queryFn: () => orgAdminApi.getOrgOverviewSummary(params),
+    keepPreviousData: true,
+  };
+}
+
+export function orgOverviewBaseTasksQuery(
+  params: OrgOverviewRangeQuery,
+): ApiQueryOptions<OrgOverviewBaseTaskVO[]> {
+  return {
+    key: [
+      "orgOverview",
+      "baseTasks",
+      params.startDate ?? "",
+      params.endDate ?? "",
+      params.typeId ?? "",
+    ],
+    queryFn: () => orgAdminApi.listOrgOverviewBaseTasks(params),
+    keepPreviousData: true,
+  };
+}
+
+export function orgOverviewMembersQuery(
+  dto: OrgOverviewMemberListDTO,
+): ApiQueryOptions<OrgOverviewMemberPageVO> {
+  return {
+    key: [
+      "orgOverview",
+      "members",
+      dto.startDate ?? "",
+      dto.endDate ?? "",
+      dto.typeId ?? "",
+      dto.baseTaskId ?? "",
+      dto.loadState ?? "ALL",
+      dto.keyword ?? "",
+      dto.sortBy ?? "SUBMITTABLE_DESC",
+      dto.pageNum,
+      dto.pageSize,
+    ],
+    queryFn: () => orgAdminApi.listOrgOverviewMembers(dto),
+    keepPreviousData: true,
   };
 }

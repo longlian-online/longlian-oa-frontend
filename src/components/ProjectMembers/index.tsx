@@ -6,7 +6,7 @@ import RemoteImage from "@/components/RemoteImage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useApiQuery, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
-import { formatDate } from "@/lib/format";
+import { firstGraphemes, formatDate, formatNumber } from "@/lib/format";
 import { PROJECT_MEMBERS_PAGE_SIZE, projectMembersQuery } from "@/queries/planning";
 
 interface ProjectMembersProps {
@@ -45,7 +45,7 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
             variant="secondary"
             className="rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums"
           >
-            {data.total} 人
+            {formatNumber(data.total)} 人
           </Badge>
         )}
       </div>
@@ -105,14 +105,14 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
                     src={member.avatarUrl}
                     alt=""
                     className="row-span-2 size-8 shrink-0 rounded-full ring-1 ring-border/70"
-                    fallback={member.nickname.slice(0, 1)}
+                    fallback={firstGraphemes(member.nickname, 1, "?")}
                   />
                 ) : (
                   <span
                     aria-hidden
                     className="row-span-2 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground ring-1 ring-border/70"
                   >
-                    {member.nickname.slice(0, 1)}
+                    {firstGraphemes(member.nickname, 1, "?")}
                   </span>
                 )}
                 <div className="col-start-2 row-start-1 flex min-w-0 items-center gap-1.5">
@@ -138,7 +138,7 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
                     }`}
                   >
                     {member.lastSubmittedAt && member.completedCount != null
-                      ? member.completedCount
+                      ? formatNumber(member.completedCount)
                       : "-"}
                   </dd>
                 </dl>
@@ -153,6 +153,7 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
           </ul>
           <div className="mt-3">
             <PaginationBar
+              compact
               page={pageNum}
               pageSize={PROJECT_MEMBERS_PAGE_SIZE}
               total={data.total}

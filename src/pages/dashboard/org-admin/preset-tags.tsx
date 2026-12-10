@@ -24,6 +24,7 @@ import {
   DOC_SELECT_TRIGGER_CLASS,
 } from "@/lib/formStyles";
 import { readInt32 } from "@/lib/int32";
+import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -237,8 +238,9 @@ function OrganizationPresetTagsContent() {
                   const isMutating = mutatingId === tag.id;
                   return (
                     <TableRow key={tag.id} className="hover:bg-muted/25">
-                      <TableCell className="py-3.5 pl-5">
+                      <TableCell className="max-w-64 py-3.5 pl-5" title={tag.name}>
                         <ProjectMetadataTag
+                          compact
                           tag={{
                             key: tag.name,
                             value: "",
@@ -247,7 +249,7 @@ function OrganizationPresetTagsContent() {
                         />
                       </TableCell>
                       <TableCell className="py-3.5 text-muted-foreground tabular-nums">
-                        {tag.priority}
+                        {formatNumber(tag.priority)}
                       </TableCell>
                       <TableCell className="py-3.5 pr-5">
                         <div className="flex justify-end gap-1">
@@ -320,7 +322,7 @@ function OrganizationPresetTagsContent() {
             </DocTitleField>
             <div className="flex flex-col gap-0.5">
               <DocFieldRow label="颜色" icon={<Palette className="size-3.5" />} compact>
-                <div className="flex items-center gap-2.5">
+                <div className="flex min-w-0 flex-col gap-2">
                   <Select
                     value={color ?? "default"}
                     onValueChange={(value: string | null) =>
@@ -347,7 +349,9 @@ function OrganizationPresetTagsContent() {
                     </SelectContent>
                   </Select>
                   {previewName ? (
-                    <ProjectMetadataTag tag={{ key: previewName, value: "", color }} />
+                    <div className="flex min-w-0 max-w-full">
+                      <ProjectMetadataTag tag={{ key: previewName, value: "", color }} />
+                    </div>
                   ) : null}
                 </div>
               </DocFieldRow>

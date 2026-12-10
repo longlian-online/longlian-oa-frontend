@@ -39,6 +39,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
+import { formatNumber, middleTruncateFileName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { workshopReturnTo } from "@/lib/workshopNavigation";
 import {
@@ -49,6 +50,8 @@ import {
 import { MY_SUBMISSION_PAGE_SIZE as PAGE_SIZE, mySubmissionsQuery } from "@/queries/workshop";
 import type { MySubmissionSortDirection, MySubmissionVO } from "@/types/mySubmission";
 import type { TaskAttachment, TaskDetailField } from "@/types/workflowInstance";
+
+const INITIAL_SUBMISSION_LIMIT = 20;
 
 const SORT_LABELS: Record<MySubmissionSortDirection, string> = {
   DESC: "最近提交",
@@ -71,20 +74,24 @@ function SubmissionAttachmentCard({
   onDownload,
 }: SubmissionAttachmentCardProps) {
   const available = attachment.availability === "available";
+  const displayName = middleTruncateFileName(attachment.name, 48);
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border/80 bg-background p-3 transition-colors duration-200 ease-smooth hover:border-foreground/18">
+    <div className="flex min-w-0 items-start gap-3 rounded-xl border border-border/80 bg-background p-3 transition-colors duration-200 ease-smooth hover:border-foreground/18">
       {available ? (
         <button
           type="button"
           onClick={onPreview}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
             <FileTypeIcon fileName={attachment.name} className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block break-words text-sm font-medium text-foreground">
-              {attachment.name}
+            <span
+              title={attachment.name}
+              className="block wrap-anywhere text-sm font-medium text-foreground"
+            >
+              {displayName}
             </span>
             <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
               {attachment.sizeText}
@@ -97,8 +104,11 @@ function SubmissionAttachmentCard({
             <FileTypeIcon fileName={attachment.name} className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block break-words text-sm font-medium text-foreground">
-              {attachment.name}
+            <span
+              title={attachment.name}
+              className="block wrap-anywhere text-sm font-medium text-foreground"
+            >
+              {displayName}
             </span>
             <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
               附件暂不可用，请联系任务提交人
@@ -199,6 +209,9 @@ export default function WorkshopSubmissionsPage() {
   const { keyword, sortDirection, page } = readMySubmissionsView(searchParams);
   const [searchText, setSearchText] = useState(keyword);
   const [expandedInstanceId, setExpandedInstanceId] = useState<string | null>(null);
+  const [expandedHistoryIds, setExpandedHistoryIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const [openingKey, setOpeningKey] = useState<string | null>(null);
   const [attachmentError, setAttachmentError] = useState<{
     submissionId: string;
@@ -239,6 +252,7 @@ export default function WorkshopSubmissionsPage() {
     }
     if (next.toString() === searchParams.toString()) return;
     setExpandedInstanceId(null);
+    setExpandedHistoryIds(new Set());
     setAttachmentError(null);
     setSearchParams(next, { preventScrollReset: true, state: location.state });
   }
@@ -480,10 +494,18 @@ export default function WorkshopSubmissionsPage() {
           <div className="motion-stagger-grid flex flex-col gap-5">
             {groupedTasks.map((group) => (
               <section key={group.month} className="flex min-w-0 flex-col gap-2.5">
-                <h2 className="px-1 text-xs font-medium text-muted-foreground">{group.month}</h2>
+                <h2 className="px-1 text-xs font-medium tabular-nums text-muted-foreground">
+                  {group.month}
+                </h2>
                 <div className="motion-stagger-grid overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
                   {group.items.map((item) => {
                     const expanded = expandedInstanceId === item.instanceId;
+                    const showAllSubmissions = expandedHistoryIds.has(item.instanceId);
+                    const visibleSubmissions = showAllSubmissions
+                      ? item.submissions
+                      : item.submissions.slice(0, INITIAL_SUBMISSION_LIMIT);
+                    const hiddenSubmissionCount =
+                      item.submissions.length - visibleSubmissions.length;
 
                     return (
                       <article
@@ -497,12 +519,15 @@ export default function WorkshopSubmissionsPage() {
                           onClick={() => setExpandedInstanceId(expanded ? null : item.instanceId)}
                         >
                           <div className="flex min-w-0 items-center justify-between gap-4">
-                            <div className="flex min-w-0 flex-wrap items-center gap-2">
-                              <span className="truncate text-sm font-medium text-foreground">
+                            <div className="flex min-w-0 flex-1 items-center gap-2">
+                              <span
+                                title={item.nodeName}
+                                className="min-w-0 truncate text-sm font-medium text-foreground"
+                              >
                                 {item.nodeName}
                               </span>
                               <span className="inline-flex shrink-0 items-center rounded-full bg-secondary px-2 py-0.5 text-xs tabular-nums text-muted-foreground transition-colors duration-200 ease-smooth group-hover:bg-accent-soft group-hover:text-accent-soft-foreground">
-                                {item.submissionCount} 次提交
+                                {formatNumber(item.submissionCount)} 次提交
                               </span>
                             </div>
 
@@ -519,29 +544,42 @@ export default function WorkshopSubmissionsPage() {
                             </div>
                           </div>
 
-                          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-                            <span className="inline-flex min-w-0 items-center gap-1.5">
-                              <FolderOpen
-                                className="size-3.5 shrink-0 text-muted-foreground/80"
-                                aria-hidden="true"
-                              />
-                              <span className="truncate text-foreground/80">
-                                {item.projectName}
+                          {(item.projectName || item.itemTitle) && (
+                            <div className="flex min-w-0 items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+                              <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                                <FolderOpen
+                                  className="size-3.5 shrink-0 text-muted-foreground/80"
+                                  aria-hidden="true"
+                                />
+                                {item.projectName && (
+                                  <span
+                                    title={item.projectName}
+                                    className="min-w-0 truncate text-foreground/80"
+                                  >
+                                    {item.projectName}
+                                  </span>
+                                )}
+                                {item.projectName && item.itemTitle && (
+                                  <ChevronRight
+                                    className="size-3 shrink-0 text-muted-foreground/55"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                {item.itemTitle && (
+                                  <span title={item.itemTitle} className="min-w-0 truncate">
+                                    {item.itemTitle}
+                                  </span>
+                                )}
                               </span>
-                              <ChevronRight
-                                className="size-3 shrink-0 text-muted-foreground/55"
-                                aria-hidden="true"
-                              />
-                              <span className="truncate">{item.itemTitle}</span>
-                            </span>
-                          </div>
+                            </div>
+                          )}
                         </button>
 
                         {expanded && (
                           <div className="motion-page-enter border-t border-border/60 bg-muted/20 px-4 py-4">
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-xs font-medium text-muted-foreground">
-                                提交记录（共 {item.submissionCount} 次）
+                              <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                                提交记录（共 {formatNumber(item.submissionCount)} 次）
                               </span>
                               <Button
                                 type="button"
@@ -559,7 +597,7 @@ export default function WorkshopSubmissionsPage() {
                             </div>
 
                             <ol className="motion-stagger-grid flex flex-col gap-3">
-                              {item.submissions.map((entry) => (
+                              {visibleSubmissions.map((entry) => (
                                 <li
                                   key={entry.submissionId}
                                   className="motion-card-lift rounded-xl border border-border/75 bg-card p-3.5 hover:border-foreground/18"
@@ -608,19 +646,22 @@ export default function WorkshopSubmissionsPage() {
 
                                   {entry.reviewComment && (
                                     <div className="mt-3 rounded-xl bg-muted/50 p-3">
-                                      <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <div className="flex flex-wrap items-center gap-3">
-                                          <span className="text-xs font-medium text-foreground">
+                                      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                                        <div className="flex min-w-0 items-center gap-3">
+                                          <span className="shrink-0 text-xs font-medium text-foreground">
                                             审核意见
                                           </span>
                                           {entry.reviewer?.nickname && (
-                                            <span className="text-xs text-muted-foreground">
+                                            <span
+                                              title={entry.reviewer.nickname}
+                                              className="min-w-0 truncate text-xs text-muted-foreground"
+                                            >
                                               {entry.reviewer.nickname}
                                             </span>
                                           )}
                                         </div>
                                         {entry.reviewedAt && (
-                                          <span className="text-xs tabular-nums text-muted-foreground">
+                                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                                             {entry.reviewedAt}
                                           </span>
                                         )}
@@ -633,6 +674,26 @@ export default function WorkshopSubmissionsPage() {
                                 </li>
                               ))}
                             </ol>
+
+                            {hiddenSubmissionCount > 0 && (
+                              <div className="mt-3 flex justify-center">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 rounded-full px-4 text-xs tabular-nums"
+                                  onClick={() =>
+                                    setExpandedHistoryIds((prev) => {
+                                      const next = new Set(prev);
+                                      next.add(item.instanceId);
+                                      return next;
+                                    })
+                                  }
+                                >
+                                  展开更早 {formatNumber(hiddenSubmissionCount)} 次提交
+                                </Button>
+                              </div>
+                            )}
                           </div>
                         )}
                       </article>

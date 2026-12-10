@@ -55,8 +55,8 @@ export default function OwnerTaskActionDialog({
     <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent showCloseButton={!submitting}>
         <DialogHeader>
-          <DialogTitle>取消接取：{taskTitle}</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="wrap-anywhere">取消接取：{taskTitle}</DialogTitle>
+          <DialogDescription className="wrap-anywhere">
             当前执行人：{instance.assigneeNickname || instance.assigneeId || "未知成员"}。
           </DialogDescription>
         </DialogHeader>

@@ -50,6 +50,13 @@ export function hasOrgSiteManageAccess(
   return hasOrgPermission(permissions, "org:sites", role);
 }
 
+export function hasOrgOverviewAccess(
+  role: string | null | undefined,
+  permissions?: readonly string[] | null,
+): boolean {
+  return hasOrgPermission(permissions, "org:overview", role);
+}
+
 export function organizationMemberRoleLabel(role: string | null | undefined): string {
   const normalized = role?.trim().toUpperCase();
   if (normalized === "ORG_OWNER") return "组织所有者";

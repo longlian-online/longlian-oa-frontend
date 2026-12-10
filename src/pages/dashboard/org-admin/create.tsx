@@ -176,12 +176,32 @@ function OrganizationAdminCreateWorkflowContent() {
     }
   }
 
-  if (templateQuery.isError && !templateQuery.data)
-    return <Button onClick={() => void templateQuery.refetch()}>模板加载失败，重试</Button>;
+  if (templateQuery.isError && !templateQuery.data) {
+    return (
+      <div className="flex flex-col gap-3 py-4">
+        <Button
+          variant="outline"
+          className="w-fit self-start"
+          onClick={() => void templateQuery.refetch()}
+        >
+          模板加载失败，重试
+        </Button>
+      </div>
+    );
+  }
   return (
     <div className="-mx-4 -mb-4 flex min-h-[calc(100svh-6.25rem)] flex-col bg-background md:-mx-6 md:-mb-6 lg:-mx-8 lg:-mb-7">
       {baseQuery.isError && !baseQuery.data && (
-        <Button onClick={() => void baseQuery.refetch()}>任务库加载失败，重试</Button>
+        <div className="border-b border-border bg-card px-4 py-3 md:px-6 lg:px-8">
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-fit self-start"
+            onClick={() => void baseQuery.refetch()}
+          >
+            任务库加载失败，重试
+          </Button>
+        </div>
       )}
       <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card px-4 md:px-6 lg:px-8">
         <h1 className="text-base font-semibold tracking-tight text-foreground">
@@ -203,6 +223,7 @@ function OrganizationAdminCreateWorkflowContent() {
           <Input
             id="org-admin-workflow-name"
             value={formData.name}
+            maxLength={100}
             onChange={(event) => setFormData({ ...formData, name: event.target.value })}
             placeholder="请输入流程名"
             className={DOC_COMPACT_TITLE_INPUT_CLASS}
@@ -213,9 +234,10 @@ function OrganizationAdminCreateWorkflowContent() {
           <Textarea
             rows={1}
             value={formData.description}
+            maxLength={500}
             onChange={(event) => setFormData({ ...formData, description: event.target.value })}
             placeholder="描述流程适用场景"
-            className={cn(DOC_TEXTAREA_CLASS, "h-10 min-h-10 py-2 leading-5")}
+            className={cn(DOC_TEXTAREA_CLASS, "min-h-10 max-h-28 resize-y py-2 leading-5")}
           />
         </label>
       </div>

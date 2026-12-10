@@ -59,7 +59,7 @@ export default function FilterToolbar({
 
   const hasChildren = Boolean(children);
   const searchControl = onSearchChange ? (
-    <div className="flex h-9 min-w-0 flex-1 items-center gap-1 rounded-full border border-border/80 bg-background/80 pl-3 pr-1 transition-colors hover:border-foreground/20 focus-within:border-foreground/30 focus-within:bg-background sm:w-64 sm:flex-none lg:w-72 dark:bg-background/60">
+    <div className="flex h-9 min-w-0 flex-1 items-center gap-1 rounded-full border border-border/80 bg-background/80 pl-3 pr-1 transition-colors hover:border-foreground/20 focus-within:border-foreground/30 focus-within:bg-background @min-[38rem]:w-64 @min-[38rem]:flex-none @min-[56rem]:w-72 dark:bg-background/60">
       <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
       <input
         ref={inputRef}

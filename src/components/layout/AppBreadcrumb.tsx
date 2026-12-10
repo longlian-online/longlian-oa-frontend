@@ -81,6 +81,7 @@ function getBreadcrumbItems(
     if (segments[2] === "preset-fields") items.push({ label: "表单字段" });
     if (segments[2] === "sites") items.push({ label: "站点导航" });
     if (segments[2] === "members") items.push({ label: "成员" });
+    if (segments[2] === "overview") items.push({ label: "协作概况" });
     if (segments[2] === "roles") items.push({ label: "角色" });
     if (segments[2] === "invites") items.push({ label: "邀请码" });
     if (segments[2] === "applications") items.push({ label: "入组申请" });
@@ -158,6 +159,7 @@ export default function AppBreadcrumb() {
         "preset-fields": "表单字段",
         sites: "站点导航",
         members: "成员",
+        overview: "协作概况",
         applications: "入组申请",
         "deletion-requests": "删除请求",
         invites: "邀请码",
@@ -206,7 +208,7 @@ export default function AppBreadcrumb() {
               <span className="sr-only">{item.label}</span>
             </span>
           ) : (
-            item.label
+            <span className="min-w-0 truncate">{item.label}</span>
           );
           return (
             <li key={`${index}-${item.to ?? "current"}`} className="flex items-center">
@@ -220,8 +222,9 @@ export default function AppBreadcrumb() {
                 <Link
                   to={item.to}
                   state={location.state}
+                  title={item.loading ? undefined : item.label}
                   className={cn(
-                    "-mx-1.5 inline-flex items-center rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "-mx-1.5 inline-flex max-w-48 items-center rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     item.dynamic && "min-w-15",
                   )}
                 >
@@ -229,8 +232,9 @@ export default function AppBreadcrumb() {
                 </Link>
               ) : (
                 <span
+                  title={item.loading ? undefined : item.label}
                   className={cn(
-                    "inline-flex items-center",
+                    "inline-flex max-w-48 items-center",
                     item.dynamic && "min-w-12",
                     isLast && "font-medium text-foreground",
                   )}

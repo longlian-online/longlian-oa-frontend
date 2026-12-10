@@ -48,7 +48,9 @@ export default function GlobalNotificationSettingsPage(): ReactElement {
                         <Building2 aria-hidden="true" className="size-3.5" />
                       </AvatarFallback>
                     </Avatar>
-                    <span className="truncate text-sm font-medium text-foreground">{org.name}</span>
+                    <span className="truncate text-sm font-medium text-foreground" title={org.name}>
+                      {org.name}
+                    </span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
                     <span>{summary ?? "全部开启"}</span>

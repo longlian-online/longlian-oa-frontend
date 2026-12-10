@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useOrganizationSwitcher } from "@/hooks/useOrganizationSwitcher";
 import { usePageLoadingVisible } from "@/hooks/usePendingPathname";
+import { firstGraphemes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CurrentUserProvider } from "@/hooks/useCurrentUser";
 
@@ -177,15 +178,19 @@ export default function AppLayout(): ReactElement {
                       <Avatar size="sm" className="ring-1 ring-border">
                         <AvatarImage src={organization.avatarUrl} alt="" />
                         <AvatarFallback>
-                          {organization.name?.slice(0, 1) || <Building2 className="size-3.5" />}
+                          {firstGraphemes(organization.name, 1, "") || (
+                            <Building2 className="size-3.5" />
+                          )}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="min-w-0 flex-1 truncate text-left">{organization.name}</span>
+                      <span className="min-w-0 flex-1 truncate text-left" title={organization.name}>
+                        {organization.name}
+                      </span>
                       {switcher.switchingOrgId === organization.id ? (
-                        <span className="text-muted-foreground text-xs">切换中...</span>
+                        <span className="text-muted-foreground shrink-0 text-xs">切换中...</span>
                       ) : (
                         isCurrent && (
-                          <span className="rounded-full bg-background/80 px-2 py-0.5 text-[11px] font-medium text-accent-soft-foreground ring-1 ring-accent-soft-border">
+                          <span className="shrink-0 rounded-full bg-background/80 px-2 py-0.5 text-[11px] font-medium text-accent-soft-foreground ring-1 ring-accent-soft-border">
                             当前
                           </span>
                         )

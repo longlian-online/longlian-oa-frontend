@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { Monitor, Server, Tag } from "lucide-react";
 
 import { DocFieldRow, DocTitleField } from "@/components/DocForm";
 import FieldError from "@/components/FieldError";
+import ReleaseMarkdown from "@/components/ReleaseMarkdown";
+import { formatNumber } from "@/lib/format";
 import { getListReturnTo } from "@/lib/listReturnTo";
 import {
   DOC_FORM_CARD_CLASS,
@@ -61,6 +64,7 @@ export default function ProductReleaseEditor({
   const returnTo = getListReturnTo(location.state, "/admin/product-releases");
   const locked = mode === "published" || mode === "withdrawn";
   const readOnly = mode === "withdrawn";
+  const [contentMode, setContentMode] = useState<"edit" | "preview">("edit");
 
   function patch(partial: Partial<ProductReleaseFormValues>): void {
     onChange({ ...values, ...partial });
@@ -75,7 +79,18 @@ export default function ProductReleaseEditor({
       }}
     >
       <section className="border-b border-border/70 pb-5">
-        <DocTitleField label="标题" htmlFor="release-title" className="mb-4">
+        <DocTitleField
+          label={
+            <span className="flex items-center justify-between gap-2">
+              <span>标题</span>
+              <span className="font-normal text-muted-foreground tabular-nums">
+                {formatNumber(values.title.length)} / 40
+              </span>
+            </span>
+          }
+          htmlFor="release-title"
+          className="mb-4"
+        >
           <Input
             id="release-title"
             value={values.title}
@@ -115,9 +130,14 @@ export default function ProductReleaseEditor({
 
       <section className="space-y-4 border-b border-border/70 py-5">
         <div className="space-y-2">
-          <label htmlFor="release-summary" className={DOC_SECTION_LABEL_CLASS}>
-            摘要
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="release-summary" className={DOC_SECTION_LABEL_CLASS}>
+              摘要
+            </label>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {formatNumber(values.summary.length)} / 120
+            </span>
+          </div>
           <Textarea
             id="release-summary"
             value={values.summary}
@@ -128,18 +148,67 @@ export default function ProductReleaseEditor({
           />
         </div>
         <div className="space-y-2">
-          <label htmlFor="release-content" className={DOC_SECTION_LABEL_CLASS}>
-            更新说明
-          </label>
-          <Textarea
-            id="release-content"
-            value={values.content}
-            disabled={readOnly || pending}
-            maxLength={4000}
-            rows={12}
-            className={cn(DOC_TEXTAREA_CLASS, "min-h-56 resize-y")}
-            onChange={(event) => patch({ content: event.target.value })}
-          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <label htmlFor="release-content" className={DOC_SECTION_LABEL_CLASS}>
+                更新说明
+              </label>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {formatNumber(values.content.length)} / {formatNumber(4000)}
+              </span>
+            </div>
+            <div
+              role="group"
+              aria-label="更新说明视图"
+              className="inline-flex shrink-0 rounded-full border border-border bg-muted/40 p-0.5 text-xs"
+            >
+              <button
+                type="button"
+                aria-pressed={contentMode === "edit"}
+                className={cn(
+                  "cursor-pointer rounded-full px-2.5 py-1 transition-colors",
+                  contentMode === "edit"
+                    ? "bg-background font-medium text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+                onClick={() => setContentMode("edit")}
+              >
+                编辑
+              </button>
+              <button
+                type="button"
+                aria-pressed={contentMode === "preview"}
+                className={cn(
+                  "cursor-pointer rounded-full px-2.5 py-1 transition-colors",
+                  contentMode === "preview"
+                    ? "bg-background font-medium text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+                onClick={() => setContentMode("preview")}
+              >
+                预览
+              </button>
+            </div>
+          </div>
+          {contentMode === "edit" ? (
+            <Textarea
+              id="release-content"
+              value={values.content}
+              disabled={readOnly || pending}
+              maxLength={4000}
+              rows={12}
+              className={cn(DOC_TEXTAREA_CLASS, "min-h-56 resize-y")}
+              onChange={(event) => patch({ content: event.target.value })}
+            />
+          ) : (
+            <div className="min-h-56 rounded-xl border border-border/80 bg-muted/20 p-4">
+              {values.content.trim() ? (
+                <ReleaseMarkdown text={values.content} />
+              ) : (
+                <p className="text-sm text-muted-foreground">暂无更新说明</p>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
@@ -200,6 +269,7 @@ function VersionField({
       <Input
         id={id}
         value={value}
+        maxLength={32}
         disabled={disabled}
         className={cn(DOC_INPUT_CLASS, "tabular-nums")}
         onChange={(event) => onChange(event.target.value)}

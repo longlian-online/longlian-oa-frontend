@@ -24,7 +24,7 @@ export function formatSubmissionMonthGroup(submittedAt?: string | null): string 
 
 export function formatSubmissionCompactTime(submittedAt?: string | null): string {
   if (!submittedAt) return "";
-  const match = /^\d{4}-(\d{2}-\d{2})\s+(\d{2}:\d{2})/.exec(submittedAt);
+  const match = /^\d{4}-(\d{2}-\d{2})[\sT]+(\d{2}:\d{2})/.exec(submittedAt);
   if (match) return `${match[1]} ${match[2]}`;
   return submittedAt;
 }

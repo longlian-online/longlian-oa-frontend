@@ -6,6 +6,7 @@ import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { WORKSHOP_PAGE_SIZE as PAGE_SIZE, workshopListQuery } from "@/queries/workshop";
 import EmptyState from "@/components/EmptyState";
 import FilterSelectContent from "@/components/FilterSelectContent";
+import HorizontalScrollStrip from "@/components/HorizontalScrollStrip";
 import PageLoading from "@/components/PageLoading";
 import PaginationBar from "@/components/PaginationBar";
 import { WorkshopProjectCard } from "@/components/Workshop";
@@ -188,43 +189,46 @@ export default function WorkshopPage() {
       <section className="flex min-w-0 flex-1 flex-col gap-3.5">
         <h2 className="text-base font-semibold text-foreground">企划</h2>
         <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card/80 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.03)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none">
-          <div
-            role="group"
-            aria-label="企划类型筛选"
-            className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          <HorizontalScrollStrip
+            className="min-w-0 flex-1"
+            contentClassName="py-0.5"
+            fadeFromClassName="from-card"
           >
-            <button
-              type="button"
-              className={
-                selectedType === "all"
-                  ? "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-accent-soft-border bg-accent-soft px-3 text-xs font-medium text-accent-soft-foreground transition-colors"
-                  : "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-transparent bg-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
-              }
-              aria-pressed={selectedType === "all"}
-              onClick={() => {
-                updateView({ type: null, page: 1 });
-              }}
-            >
-              所有类型
-            </button>
-            {projectTypes.map((type) => (
+            <div role="group" aria-label="企划类型筛选" className="flex w-max items-center gap-1">
               <button
-                key={type.id}
                 type="button"
                 className={
-                  selectedType === type.name
+                  selectedType === "all"
                     ? "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-accent-soft-border bg-accent-soft px-3 text-xs font-medium text-accent-soft-foreground transition-colors"
                     : "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-transparent bg-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
                 }
-                aria-pressed={selectedType === type.name}
+                aria-pressed={selectedType === "all"}
                 onClick={() => {
-                  updateView({ type: type.name, page: 1 });
+                  updateView({ type: null, page: 1 });
                 }}
               >
-                {type.name}
+                所有类型
               </button>
-            ))}
-          </div>
+              {projectTypes.map((type) => (
+                <button
+                  key={type.id}
+                  type="button"
+                  title={type.name}
+                  className={
+                    selectedType === type.name
+                      ? "h-8 max-w-44 shrink-0 cursor-pointer truncate rounded-full border border-accent-soft-border bg-accent-soft px-3 text-xs font-medium text-accent-soft-foreground transition-colors"
+                      : "h-8 max-w-44 shrink-0 cursor-pointer truncate rounded-full border border-transparent bg-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
+                  }
+                  aria-pressed={selectedType === type.name}
+                  onClick={() => {
+                    updateView({ type: type.name, page: 1 });
+                  }}
+                >
+                  {type.name}
+                </button>
+              ))}
+            </div>
+          </HorizontalScrollStrip>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
             <button

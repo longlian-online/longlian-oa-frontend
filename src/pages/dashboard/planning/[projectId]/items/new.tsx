@@ -122,22 +122,31 @@ function formatSubmitFieldsSummary(fields: TaskFormField[]): string {
 interface TemplateFlowDiagramProps {
   stages: PreviewStage[];
   compact?: boolean;
+  maxStages?: number;
 }
 
-function TemplateFlowDiagram({ stages, compact = false }: TemplateFlowDiagramProps): ReactElement {
+function TemplateFlowDiagram({
+  stages,
+  compact = false,
+  maxStages,
+}: TemplateFlowDiagramProps): ReactElement {
   if (stages.length === 0) {
     return <p className="text-xs text-muted-foreground">该模板暂未配置流程节点</p>;
   }
 
+  const visibleStages =
+    maxStages !== undefined && stages.length > maxStages ? stages.slice(0, maxStages) : stages;
+  const hiddenStageCount = stages.length - visibleStages.length;
+
   return (
-    <ol className="flex flex-wrap items-center gap-y-1.5">
-      {stages.map((stage, stageIndex) => {
+    <ol className="flex min-w-0 max-w-full flex-wrap items-center gap-y-1.5">
+      {visibleStages.map((stage, stageIndex) => {
         const isParallel = stage.slots.length > 1;
         return (
           <Fragment key={stage.sort}>
             <li
               className={cn(
-                "flex items-center gap-1.5",
+                "flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden",
                 isParallel && "flex-wrap rounded-xl border border-border/80 bg-muted/35 px-2 py-1",
               )}
             >
@@ -147,7 +156,7 @@ function TemplateFlowDiagram({ stages, compact = false }: TemplateFlowDiagramPro
                   并行 {stage.slots.length}
                 </span>
               )}
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 overflow-hidden">
                 {stage.slots.map((slot) => {
                   const fieldsSummary = formatSubmitFieldsSummary(slot.submitFields);
                   const tooltip = [
@@ -161,7 +170,7 @@ function TemplateFlowDiagram({ stages, compact = false }: TemplateFlowDiagramPro
                       key={slot.id}
                       title={tooltip}
                       className={cn(
-                        "flex min-w-0 items-center gap-1.5 rounded-lg border bg-card px-2 py-1 text-xs font-medium text-foreground",
+                        "flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden rounded-lg border bg-card px-2 py-1 text-xs font-medium text-foreground",
                         slot.disabled
                           ? "border-status-warning/40 bg-status-warning-soft/50"
                           : "border-border/80",
@@ -173,7 +182,7 @@ function TemplateFlowDiagram({ stages, compact = false }: TemplateFlowDiagramPro
                         className="size-3.5 shrink-0 text-muted-foreground"
                         aria-hidden="true"
                       />
-                      <span className="truncate">{slot.slotLabel}</span>
+                      <span className="min-w-0 max-w-full truncate">{slot.slotLabel}</span>
                       {slot.disabled && (
                         <Badge
                           variant="outline"
@@ -185,9 +194,10 @@ function TemplateFlowDiagram({ stages, compact = false }: TemplateFlowDiagramPro
                       {!compact && slot.assigneeName && (
                         <Badge
                           variant="secondary"
-                          className="h-4 shrink-0 rounded-full px-1.5 text-[10px] font-normal"
+                          title={slot.assigneeName}
+                          className="h-4 max-w-28 min-w-0 shrink-0 rounded-full px-1.5 text-[10px] font-normal"
                         >
-                          {slot.assigneeName}
+                          <span className="min-w-0 truncate">{slot.assigneeName}</span>
                         </Badge>
                       )}
                       {!compact && fieldsSummary && (
@@ -200,7 +210,7 @@ function TemplateFlowDiagram({ stages, compact = false }: TemplateFlowDiagramPro
                 })}
               </div>
             </li>
-            {stageIndex < stages.length - 1 && (
+            {(stageIndex < visibleStages.length - 1 || hiddenStageCount > 0) && (
               <li aria-hidden="true" className="flex items-center px-1 text-muted-foreground/60">
                 <ChevronRight className="size-3.5 shrink-0" />
               </li>
@@ -208,6 +218,17 @@ function TemplateFlowDiagram({ stages, compact = false }: TemplateFlowDiagramPro
           </Fragment>
         );
       })}
+      {hiddenStageCount > 0 && (
+        <li className="flex shrink-0 items-center">
+          <Badge
+            variant="outline"
+            title={`还有 ${hiddenStageCount} 个阶段`}
+            className="h-6 shrink-0 rounded-lg border-border/80 bg-muted/40 px-2 text-[11px] font-normal tabular-nums text-muted-foreground"
+          >
+            +{hiddenStageCount}
+          </Badge>
+        </li>
+      )}
     </ol>
   );
 }
@@ -247,11 +268,15 @@ function TemplatePickerGallery({
               <button
                 key={template.id}
                 type="button"
+                title={template.name}
                 onClick={() => onSelect(template.id)}
-                className="group flex cursor-pointer flex-col gap-3 rounded-2xl border border-border bg-card p-4 text-left shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:shadow-none"
+                className="group flex min-w-0 max-w-full cursor-pointer flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card p-4 text-left shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:shadow-none"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="min-w-0 truncate text-sm font-semibold text-foreground">
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                  <span
+                    title={template.name}
+                    className="min-w-0 truncate text-sm font-semibold text-foreground"
+                  >
                     {template.name}
                   </span>
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -271,7 +296,7 @@ function TemplatePickerGallery({
                     </Badge>
                   </div>
                 </div>
-                <TemplateFlowDiagram stages={stages} compact />
+                <TemplateFlowDiagram stages={stages} compact maxStages={6} />
               </button>
             );
           })}
@@ -329,8 +354,8 @@ function CreateProjectItem({ projectId }: { projectId: string }) {
   const baseTasksQuery = useApiQuery(baseTaskOptionsQuery());
   const presetQuery = useApiQuery(projectWorkflowPresetQuery(projectId, canManage));
   const membersQuery = useApiQuery({
-    key: ["memberOptions"],
-    queryFn: listMemberOptions,
+    key: ["memberOptions", projectId],
+    queryFn: () => listMemberOptions(projectId),
     staleTime: 0,
     enabled: canManage,
   });
@@ -532,6 +557,7 @@ function CreateProjectItemForm({
         <DocTitleField label="项目名" htmlFor="create-item-title" required>
           <Input
             id="create-item-title"
+            maxLength={100}
             value={title}
             placeholder="请输入项目名"
             autoFocus
@@ -545,7 +571,10 @@ function CreateProjectItemForm({
             value={templateId}
             onValueChange={(value: string | null) => void changeTemplate(value || "")}
           >
-            <SelectTrigger className={cn(DOC_SELECT_TRIGGER_CLASS, "w-full")}>
+            <SelectTrigger
+              title={selectedTemplate?.name}
+              className={cn(DOC_SELECT_TRIGGER_CLASS, "w-full")}
+            >
               <SelectValue placeholder="选择流程模板">{selectedTemplate?.name}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -572,7 +601,7 @@ function CreateProjectItemForm({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Workflow aria-hidden="true" className="size-4 text-muted-foreground" />
-                <h2 className="text-sm font-medium text-foreground">
+                <h2 className="min-w-0 wrap-anywhere text-sm font-medium text-foreground">
                   {selectedTemplate?.name ?? "流程结构预览"}
                 </h2>
                 <Badge
@@ -624,6 +653,7 @@ function CreateProjectItemForm({
                     key={node.localId}
                     id={`assignee-${node.localId}`}
                     listId={`assignee-list-${node.localId}`}
+                    projectId={projectId}
                     label="执行人"
                     value={assignees[node.localId] ?? ""}
                     onChange={(userId) =>

@@ -13,7 +13,7 @@ import PaginationBar from "@/components/PaginationBar";
 import StableButtonLabel from "@/components/StableButtonLabel";
 import { $tip } from "@/components/tip";
 import { DOC_INPUT_CLASS } from "@/lib/formStyles";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +36,13 @@ import {
 import { ADMIN_PAGE_SIZE as PAGE_SIZE, adminListQuery } from "@/queries/admin";
 import type { AdminCreateDTO, AdminVO } from "@/types/admin";
 
+function formatAdminRole(role?: string): string {
+  const normalized = role?.trim().toLowerCase() ?? "";
+  if (normalized === "root") return "超级管理员";
+  if (!normalized || normalized === "normal") return "管理员";
+  return role!.trim();
+}
+
 export default function AdminsPage() {
   const createAdminMutation = useApiMutation<
     Awaited<ReturnType<typeof createAdmin>>,
@@ -48,6 +55,9 @@ export default function AdminsPage() {
   const confirm = useConfirm();
   const [page, setPage] = usePageQuery();
   const saving = createAdminMutation.isPending || deleteAdminMutation.isPending;
+  const deletingId = deleteAdminMutation.isPending
+    ? String(deleteAdminMutation.variables?.[0] ?? "")
+    : null;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState<AdminCreateDTO>({ username: "", password: "" });
 
@@ -58,12 +68,22 @@ export default function AdminsPage() {
 
   async function handleCreate(): Promise<void> {
     try {
-      if (!form.username.trim() || form.password.length < 6) {
-        $tip("请输入账号和至少 6 位密码", "error");
+      const trimmedUsername = form.username.trim();
+      const trimmedPassword = form.password.trim();
+      if (!trimmedUsername) {
+        $tip("请输入管理员账号", "error");
+        return;
+      }
+      if (trimmedUsername.length > 32) {
+        $tip("账号最多 32 个字符", "error");
+        return;
+      }
+      if (trimmedPassword.length < 6 || form.password.length > 64) {
+        $tip("密码需为 6 至 64 个非空字符", "error");
         return;
       }
       await createAdminMutation.mutateAsync([
-        { username: form.username.trim(), password: form.password },
+        { username: trimmedUsername, password: form.password },
       ]);
       $tip("管理员已创建", "success");
       setDialogOpen(false);
@@ -85,6 +105,7 @@ export default function AdminsPage() {
       if (!confirmed) return;
       await deleteAdminMutation.mutateAsync([admin.id]);
       $tip("管理员已删除", "success");
+      if (admins.length === 1 && page > 1) setPage(page - 1);
     } catch {
       /* QueryClient 统一显示最终错误，草稿保留。 */
     }
@@ -94,7 +115,9 @@ export default function AdminsPage() {
     <AdminLayout title="管理员管理">
       <ListPageLayout className="gap-5">
         <div className="flex items-center justify-between gap-3">
-          <div className="text-sm text-muted-foreground tabular-nums">共 {total} 位管理员</div>
+          <div className="text-sm text-muted-foreground tabular-nums">
+            共 {formatNumber(total)} 位管理员
+          </div>
           <Button type="button" onClick={() => setDialogOpen(true)}>
             <Plus className="size-4" />
             新增管理员
@@ -140,39 +163,52 @@ export default function AdminsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {admins.map((admin) => (
-                    <TableRow key={admin.id} className="hover:bg-muted/25">
-                      <TableCell className="py-3.5 pl-5 font-medium text-foreground">
-                        {admin.username}
-                      </TableCell>
-                      <TableCell className="py-3.5">
-                        <Badge
-                          variant="outline"
-                          className="border-border bg-muted/60 text-foreground"
+                  {admins.map((admin) => {
+                    const roleLabel = formatAdminRole(admin.role);
+                    const isDeleting = deletingId === admin.id;
+                    return (
+                      <TableRow key={admin.id} className="hover:bg-muted/25">
+                        <TableCell
+                          className="max-w-64 truncate py-3.5 pl-5 font-medium text-foreground"
+                          title={admin.username}
                         >
-                          管理员
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="py-3.5 text-muted-foreground tabular-nums">
-                        {formatDate(admin.createdAt)}
-                      </TableCell>
-                      <TableCell className="py-3.5 text-muted-foreground tabular-nums">
-                        {formatDate(admin.lastLoginAt)}
-                      </TableCell>
-                      <TableCell className="py-3.5 pr-5 text-right">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          onClick={() => void handleDelete(admin)}
-                        >
-                          <Trash2 className="size-4 text-destructive" />
-                          删除
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                          {admin.username}
+                        </TableCell>
+                        <TableCell className="py-3.5">
+                          <Badge
+                            variant="outline"
+                            title={roleLabel}
+                            className="max-w-36 truncate border-border bg-muted/60 text-foreground"
+                          >
+                            {roleLabel}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="py-3.5 text-muted-foreground tabular-nums">
+                          {formatDate(admin.createdAt)}
+                        </TableCell>
+                        <TableCell className="py-3.5 text-muted-foreground tabular-nums">
+                          {formatDate(admin.lastLoginAt)}
+                        </TableCell>
+                        <TableCell className="py-3.5 pr-5 text-right">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={isDeleting}
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            onClick={() => void handleDelete(admin)}
+                          >
+                            {isDeleting ? (
+                              <Loader2 className="size-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="size-4 text-destructive" />
+                            )}
+                            删除
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>

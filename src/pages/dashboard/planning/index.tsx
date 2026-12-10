@@ -22,6 +22,7 @@ import {
 import { prefetchApiQuery } from "@/lib/routeQuery";
 import EmptyState from "@/components/EmptyState";
 import FilterSelectContent from "@/components/FilterSelectContent";
+import HorizontalScrollStrip from "@/components/HorizontalScrollStrip";
 import ListPageLayout from "@/components/ListPageLayout";
 import PageLoading from "@/components/PageLoading";
 import PaginationBar from "@/components/PaginationBar";
@@ -34,7 +35,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useProjectTypes } from "@/hooks/useProjectTypes";
 import { useSlidingPill } from "@/hooks/useSlidingPill";
-import { formatDate } from "@/lib/format";
+import { firstGraphemes, formatDate } from "@/lib/format";
 import { parseProjectMetadataTags } from "@/lib/projectMetadata";
 import { readPlanningListView, withPlanningListFilters } from "@/lib/planningListView";
 import { cn } from "@/lib/utils";
@@ -119,43 +120,46 @@ const PlanningFilterBar = memo(function PlanningFilterBar({
 
   return (
     <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card/80 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.03)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none">
-      <div
-        ref={typeGroupRef}
-        role="group"
-        aria-label="企划类型筛选"
-        className="relative isolate flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        <span
-          ref={typeIndicatorRef}
-          aria-hidden="true"
-          className={cn(
-            "motion-sliding-pill pointer-events-none absolute top-0 left-0 z-0 rounded-full border border-accent-soft-border bg-accent-soft",
-            typePillReady ? "opacity-100" : "opacity-0",
-          )}
-        />
-        {typeOptions.map((option) => {
-          const active = selectedType === option.value;
-          return (
-            <button
-              key={option.key}
-              type="button"
-              aria-pressed={active}
-              data-pill-active={active ? "true" : undefined}
-              onClick={() => onTypeChange(option.value)}
-              className={cn(
-                "relative z-10 h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors duration-200 ease-smooth outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                active
-                  ? typePillReady
-                    ? "border-transparent text-accent-soft-foreground"
-                    : "border-accent-soft-border bg-accent-soft text-accent-soft-foreground"
-                  : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
-              )}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
+      <HorizontalScrollStrip ariaLabel="企划类型筛选" className="min-w-0 flex-1">
+        <div
+          ref={typeGroupRef}
+          role="group"
+          aria-label="企划类型筛选"
+          className="relative isolate flex w-max min-w-full items-center gap-1 py-0.5"
+        >
+          <span
+            ref={typeIndicatorRef}
+            aria-hidden="true"
+            className={cn(
+              "motion-sliding-pill pointer-events-none absolute top-0 left-0 z-0 rounded-full border border-accent-soft-border bg-accent-soft",
+              typePillReady ? "opacity-100" : "opacity-0",
+            )}
+          />
+          {typeOptions.map((option) => {
+            const active = selectedType === option.value;
+            return (
+              <button
+                key={option.key}
+                type="button"
+                title={option.label}
+                aria-pressed={active}
+                data-pill-active={active ? "true" : undefined}
+                onClick={() => onTypeChange(option.value)}
+                className={cn(
+                  "relative z-10 h-8 max-w-44 shrink-0 cursor-pointer truncate whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors duration-200 ease-smooth outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active
+                    ? typePillReady
+                      ? "border-transparent text-accent-soft-foreground"
+                      : "border-accent-soft-border bg-accent-soft text-accent-soft-foreground"
+                    : "border-transparent bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
+                )}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      </HorizontalScrollStrip>
 
       <div className="flex shrink-0 items-center gap-2">
         <form
@@ -495,7 +499,10 @@ const ProjectCard = memo(function ProjectCard({
     [locationState, returnTo],
   );
   const ownerNickname = project.creatorNickname?.trim() || "未设置昵称";
-  const ownerInitial = project.creatorNickname?.trim().slice(0, 1);
+  const ownerInitial = project.creatorNickname?.trim()
+    ? firstGraphemes(project.creatorNickname, 1, "?")
+    : "";
+  const coverInitials = firstGraphemes(project.title, 2, "?");
   const prefetchTimerRef = useRef<number | null>(null);
 
   const cancelPrefetchDetail = useCallback((): void => {
@@ -544,13 +551,13 @@ const ProjectCard = memo(function ProjectCard({
             imgClassName="transition-[transform,filter] duration-300 ease-smooth dark:brightness-[0.92] dark:group-hover/card:brightness-100 motion-safe:group-hover/card:scale-[1.045]"
             fallback={
               <div className="flex size-full items-center justify-center bg-gradient-to-br from-muted via-muted/80 to-secondary text-2xl font-semibold tracking-tight text-muted-foreground/75">
-                {project.title.slice(0, 2)}
+                {coverInitials}
               </div>
             }
           />
         ) : (
           <div className="flex size-full items-center justify-center bg-gradient-to-br from-muted via-muted/80 to-secondary text-2xl font-semibold tracking-tight text-muted-foreground/75">
-            {project.title.slice(0, 2)}
+            {coverInitials}
           </div>
         )}
       </Link>
@@ -565,13 +572,17 @@ const ProjectCard = memo(function ProjectCard({
           </h3>
           <Badge
             variant="outline"
-            className="h-5.5 shrink-0 rounded-full border-border/80 bg-secondary/60 px-2 text-[11px] font-normal text-muted-foreground"
+            title={project.projectType}
+            className="h-5.5 max-w-[45%] min-w-0 shrink-0 rounded-full border-border/80 bg-secondary/60 px-2 text-[11px] font-normal text-muted-foreground"
           >
-            {project.projectType}
+            <span className="min-w-0 truncate">{project.projectType}</span>
           </Badge>
         </div>
 
-        <p className="mt-2 line-clamp-2 min-h-10 shrink-0 text-sm leading-5 text-muted-foreground">
+        <p
+          title={project.description || undefined}
+          className="mt-2 line-clamp-2 min-h-10 shrink-0 text-sm leading-5 text-muted-foreground"
+        >
           {project.description || "暂无简介"}
         </p>
 
@@ -640,7 +651,9 @@ const ProjectCard = memo(function ProjectCard({
               </Popover.Positioner>
             </Popover.Portal>
           </Popover.Root>
-          <span className="min-w-0 truncate text-xs text-muted-foreground">{ownerNickname}</span>
+          <span title={ownerNickname} className="min-w-0 truncate text-xs text-muted-foreground">
+            {ownerNickname}
+          </span>
           <Link
             to={detailTo}
             state={detailState}

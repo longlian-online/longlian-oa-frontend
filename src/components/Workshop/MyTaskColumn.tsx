@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { MY_TASK_PAGE_SIZE as PAGE_SIZE, myTasksQuery } from "@/queries/workshop";
 import { Button } from "@/components/ui/button";
+import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { formatSlotLabel, formatTaskTitle } from "@/lib/slotLabel";
 import type { MyTaskBucket, MyTaskSortDirection } from "@/types/myTask";
@@ -39,8 +40,9 @@ export function MyTaskColumn({
   const loading = tasksQuery.isLoading;
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const start = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const end = Math.min(page * PAGE_SIZE, total);
+  const currentPage = Math.min(Math.max(page, 1), totalPages);
+  const start = total === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const end = Math.min(currentPage * PAGE_SIZE, total);
   const submittable = bucket === "SUBMITTABLE";
 
   return (
@@ -52,7 +54,7 @@ export function MyTaskColumn({
         </h3>
         {!loading && (
           <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-            {total}
+            {formatNumber(total)}
           </span>
         )}
       </div>
@@ -81,12 +83,15 @@ export function MyTaskColumn({
         ) : (
           tasks.map((task) => {
             const action = submittable ? "去提交" : "看进度";
-            const titleText = formatTaskTitle(task.itemTitle, {
+            const slotPosition = {
               name: task.nodeName,
               slotIndex: task.slotIndex,
               slotTotal: task.slotTotal,
               serialStep: task.serialStep,
-            });
+            };
+            const itemTitle = task.itemTitle.trim();
+            const slotLabel = formatSlotLabel(slotPosition);
+            const titleText = formatTaskTitle(task.itemTitle, slotPosition);
             const waitingText = task.waitingStageName
               ? `等${formatSlotLabel({
                   name: task.waitingStageName,
@@ -98,6 +103,8 @@ export function MyTaskColumn({
             const claimedAt = formatClaimedAt(task.claimedAt);
             const projectName = task.projectName?.trim() ?? "";
             const isRejected = submittable && Boolean(task.rejected);
+            const hasMeta =
+              isRejected || !submittable || Boolean(projectName) || Boolean(claimedAt);
             const accessibleLabel = [
               titleText,
               isRejected ? "已打回" : "",
@@ -125,8 +132,27 @@ export function MyTaskColumn({
                   );
                 }}
               >
-                <span className="min-w-0 truncate text-sm font-medium text-foreground">
-                  {titleText}
+                <span
+                  title={titleText}
+                  className="flex min-w-0 items-center text-sm font-medium text-foreground"
+                >
+                  {itemTitle ? (
+                    <>
+                      <span title={itemTitle} className="min-w-0 truncate">
+                        {itemTitle}
+                      </span>
+                      <span aria-hidden className="shrink-0 whitespace-pre text-muted-foreground">
+                        {" · "}
+                      </span>
+                      <span title={slotLabel} className="max-w-[45%] shrink-0 truncate">
+                        {slotLabel}
+                      </span>
+                    </>
+                  ) : (
+                    <span title={slotLabel} className="min-w-0 truncate">
+                      {slotLabel}
+                    </span>
+                  )}
                 </span>
                 <span
                   className={cn(
@@ -139,25 +165,43 @@ export function MyTaskColumn({
                   {action}
                   <ChevronRight className="size-3.5 shrink-0 transition-transform duration-150 motion-safe:group-hover:translate-x-0.5" />
                 </span>
-                <span className="col-span-2 flex min-h-5 min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                  {isRejected && (
-                    <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-status-danger-soft px-2 text-[11px] font-medium leading-none text-status-danger">
-                      已打回
-                    </span>
-                  )}
-                  {!submittable && (
-                    <span className="inline-flex h-5 max-w-[55%] shrink-0 items-center truncate rounded-full bg-status-warning-soft px-2 text-[11px] font-medium leading-none text-status-warning">
-                      {waitingText}
-                    </span>
-                  )}
-                  {(projectName || claimedAt) && (
-                    <span className="min-w-0 truncate">
-                      {projectName}
-                      {projectName && claimedAt ? <span aria-hidden> · </span> : null}
-                      {claimedAt ? <span className="tabular-nums">{claimedAt}</span> : null}
-                    </span>
-                  )}
-                </span>
+                {hasMeta && (
+                  <span className="col-span-2 flex min-h-5 min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                    {isRejected && (
+                      <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-status-danger-soft px-2 text-[11px] font-medium leading-none text-status-danger">
+                        已打回
+                      </span>
+                    )}
+                    {!submittable && (
+                      <span
+                        title={waitingText}
+                        className={cn(
+                          "inline-flex h-5 min-w-0 items-center rounded-full bg-status-warning-soft px-2 text-[11px] font-medium leading-none text-status-warning",
+                          projectName || claimedAt ? "max-w-[55%]" : "max-w-full",
+                        )}
+                      >
+                        <span className="truncate">{waitingText}</span>
+                      </span>
+                    )}
+                    {(projectName || claimedAt) && (
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        {projectName ? (
+                          <span title={projectName} className="min-w-0 truncate">
+                            {projectName}
+                          </span>
+                        ) : null}
+                        {projectName && claimedAt ? (
+                          <span aria-hidden className="shrink-0">
+                            ·
+                          </span>
+                        ) : null}
+                        {claimedAt ? (
+                          <span className="shrink-0 tabular-nums">{claimedAt}</span>
+                        ) : null}
+                      </span>
+                    )}
+                  </span>
+                )}
               </button>
             );
           })
@@ -167,14 +211,14 @@ export function MyTaskColumn({
       {total > PAGE_SIZE && (
         <div className="mt-2 flex items-center justify-end gap-1 border-t border-border/70 pt-2.5 text-xs text-muted-foreground">
           <span className="mr-auto tabular-nums">
-            {start}–{end} / {total}
+            {formatNumber(start)}–{formatNumber(end)} / {formatNumber(total)}
           </span>
           <Button
             variant="ghost"
             size="sm"
             className="h-7 rounded-full px-2.5 text-xs"
-            disabled={loading || page <= 1}
-            onClick={() => onPageChange(page - 1)}
+            disabled={loading || currentPage <= 1}
+            onClick={() => onPageChange(currentPage - 1)}
           >
             上一页
           </Button>
@@ -182,8 +226,8 @@ export function MyTaskColumn({
             variant="ghost"
             size="sm"
             className="h-7 rounded-full px-2.5 text-xs"
-            disabled={loading || page >= totalPages}
-            onClick={() => onPageChange(page + 1)}
+            disabled={loading || currentPage >= totalPages}
+            onClick={() => onPageChange(currentPage + 1)}
           >
             下一页
           </Button>

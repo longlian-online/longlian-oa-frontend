@@ -29,10 +29,10 @@ export default function ConfirmDialogModal({
     <Dialog open={!!request} onOpenChange={(open) => !open && onResolve(false)}>
       <DialogContent showCloseButton={false} className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-base font-semibold tracking-tight">
+          <DialogTitle className="pr-0 text-base font-semibold tracking-tight wrap-anywhere">
             {request?.title}
           </DialogTitle>
-          <DialogDescription className="text-[13px] leading-5">
+          <DialogDescription className="text-[13px] leading-5 wrap-anywhere">
             {request?.description}
           </DialogDescription>
         </DialogHeader>

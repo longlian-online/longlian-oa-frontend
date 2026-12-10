@@ -108,7 +108,7 @@ function StageTimeline({ groups, currentStageSort }: StageTimelineProps) {
               </span>
               <span
                 className={cn(
-                  "mt-2 line-clamp-2 max-w-28 px-2 text-xs font-medium",
+                  "mt-2 line-clamp-2 max-w-28 wrap-anywhere px-2 text-xs font-medium",
                   isCurrent || isCompleted ? "text-foreground" : "text-muted-foreground",
                 )}
                 title={stageName}

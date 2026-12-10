@@ -20,7 +20,13 @@ import { useUploadFile } from "@/hooks/useUploadFile";
 import { $tip } from "@/components/tip";
 import StableButtonLabel from "@/components/StableButtonLabel";
 import { Button } from "@/components/ui/button";
-import { formatBytes, formatDate } from "@/lib/format";
+import {
+  clampPercent,
+  formatBytes,
+  formatDate,
+  formatNumber,
+  middleTruncateFileName,
+} from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { UploadProgress } from "@/types/file";
 import type { ProjectAttachmentVO } from "@/types/projectAttachment";
@@ -51,6 +57,10 @@ export default function ProjectAttachments({
   const attachments = attachmentsQuery.data ?? [];
   const { uploading, progress = null, uploadFile, retryUpload, cancelUpload } = useUploadFile();
   const [openingId, setOpeningId] = useState<string | null>(null);
+  const [expandedProjectId, setExpandedProjectId] = useState<string | null>(null);
+  const showAll = expandedProjectId === projectId;
+  const visibleAttachments = showAll ? attachments : attachments.slice(0, 20);
+  const uploadPercent = progress ? clampPercent(progress.percent) : 0;
   const isInterrupted = progress?.phase === "interrupted";
   const isUploadBusy = uploading || isInterrupted;
   const confirm = useConfirm();
@@ -192,7 +202,7 @@ export default function ProjectAttachments({
             <span className="text-xs text-muted-foreground">暂无附件</span>
           ) : attachments.length > 0 ? (
             <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-              {attachments.length}
+              {formatNumber(attachments.length)}
             </span>
           ) : null}
         </div>
@@ -246,15 +256,15 @@ export default function ProjectAttachments({
                     className="truncate text-sm font-medium text-foreground"
                     title={progress.fileName}
                   >
-                    {progress.fileName}
+                    {middleTruncateFileName(progress.fileName, 40)}
                   </p>
                   <span className="shrink-0 text-xs font-medium tabular-nums text-foreground">
-                    {progress.percent}%
+                    {uploadPercent}%
                   </span>
                 </div>
                 <div
                   role="progressbar"
-                  aria-valuenow={progress.percent}
+                  aria-valuenow={uploadPercent}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   className="h-1.5 w-full overflow-hidden rounded-full bg-secondary"
@@ -264,7 +274,7 @@ export default function ProjectAttachments({
                       "h-full rounded-full transition-[width] duration-150",
                       isInterrupted ? "bg-destructive" : "bg-primary",
                     )}
-                    style={{ width: `${progress.percent}%` }}
+                    style={{ width: `${uploadPercent}%` }}
                   />
                 </div>
                 <p
@@ -308,80 +318,99 @@ export default function ProjectAttachments({
               </div>
             </li>
           )}
-          {attachments.map((attachment) => (
-            <li
-              key={attachment.id}
-              className="-mx-2 flex min-w-0 items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-muted/35"
-            >
-              <button
-                type="button"
-                onClick={() => handlePreview(attachment)}
-                className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          {visibleAttachments.map((attachment) => {
+            const metaText = [
+              formatBytes(attachment.fileSize),
+              attachment.uploaderName?.trim(),
+              attachment.createdAt ? formatDate(attachment.createdAt) : "",
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            return (
+              <li
+                key={attachment.id}
+                className="-mx-2 flex min-w-0 items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-muted/35"
               >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary/80 text-muted-foreground">
-                  <FileTypeIcon fileName={attachment.fileName} className="size-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p
-                    className="truncate text-sm font-medium text-foreground"
-                    title={attachment.fileName}
-                  >
-                    {attachment.fileName}
-                  </p>
-                  <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-                    {[
-                      formatBytes(attachment.fileSize),
-                      attachment.uploaderName?.trim(),
-                      attachment.createdAt ? formatDate(attachment.createdAt) : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </div>
-              </button>
-              <div className="flex shrink-0 items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="rounded-full"
-                  aria-label={`预览 ${attachment.fileName}`}
-                  title="预览"
+                <button
+                  type="button"
                   onClick={() => handlePreview(attachment)}
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <Eye />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="rounded-full"
-                  aria-label={`下载 ${attachment.fileName}`}
-                  title="下载"
-                  disabled={openingId === attachment.id}
-                  onClick={() => void handleDownload(attachment)}
-                >
-                  {openingId === attachment.id ? (
-                    <Loader2 className="animate-spin" />
-                  ) : (
-                    <Download />
-                  )}
-                </Button>
-                {isCreator && (
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary/80 text-muted-foreground">
+                    <FileTypeIcon fileName={attachment.fileName} className="size-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className="truncate text-sm font-medium text-foreground"
+                      title={attachment.fileName}
+                    >
+                      {middleTruncateFileName(attachment.fileName, 40)}
+                    </p>
+                    <p
+                      title={metaText}
+                      className="mt-0.5 truncate text-xs tabular-nums text-muted-foreground"
+                    >
+                      {metaText}
+                    </p>
+                  </div>
+                </button>
+                <div className="flex shrink-0 items-center gap-1">
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={`删除 ${attachment.fileName}`}
-                    title="删除"
-                    className="rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                    disabled={deleteMutation.isPending}
-                    onClick={() => void handleDelete(attachment)}
+                    className="rounded-full"
+                    aria-label={`预览 ${attachment.fileName}`}
+                    title="预览"
+                    onClick={() => handlePreview(attachment)}
                   >
-                    <Trash2 />
+                    <Eye />
                   </Button>
-                )}
-              </div>
-            </li>
-          ))}
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="rounded-full"
+                    aria-label={`下载 ${attachment.fileName}`}
+                    title="下载"
+                    disabled={openingId === attachment.id}
+                    onClick={() => void handleDownload(attachment)}
+                  >
+                    {openingId === attachment.id ? (
+                      <Loader2 className="animate-spin" />
+                    ) : (
+                      <Download />
+                    )}
+                  </Button>
+                  {isCreator && (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`删除 ${attachment.fileName}`}
+                      title="删除"
+                      className="rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => void handleDelete(attachment)}
+                    >
+                      <Trash2 />
+                    </Button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
+      )}
+      {!attachmentsQuery.isLoading && attachments.length > 20 && (
+        <div className="mt-2 flex justify-center border-t border-border/70 pt-2.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 rounded-full text-xs text-muted-foreground hover:text-foreground"
+            onClick={() => setExpandedProjectId(showAll ? null : projectId)}
+          >
+            {showAll ? "收起附件" : `展开全部 (${formatNumber(attachments.length)})`}
+          </Button>
+        </div>
       )}
     </section>
   );

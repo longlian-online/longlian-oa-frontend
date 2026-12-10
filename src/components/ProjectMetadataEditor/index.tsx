@@ -298,6 +298,7 @@ export default function ProjectMetadataEditor({
                 <Input
                   id={`${inputId}-key`}
                   placeholder="标签名"
+                  maxLength={50}
                   value={draft.key}
                   disabled={disabled}
                   aria-invalid={missingKey}
@@ -345,7 +346,8 @@ export default function ProjectMetadataEditor({
                           key={preset.id}
                           type="button"
                           role="option"
-                          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                          title={preset.name}
+                          className="flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
                           onMouseDown={(event) => event.preventDefault()}
                           onClick={() => handlePickPreset(preset.id)}
                         >
@@ -353,7 +355,7 @@ export default function ProjectMetadataEditor({
                             aria-hidden="true"
                             className={`size-2 shrink-0 rounded-full ${preset.color ? TAG_DOT_CLASSES[preset.color] : "bg-muted-foreground/45"}`}
                           />
-                          {preset.name}
+                          <span className="min-w-0 truncate">{preset.name}</span>
                         </button>
                       ))
                     )}
@@ -371,6 +373,7 @@ export default function ProjectMetadataEditor({
               <Input
                 id={`${inputId}-value`}
                 placeholder="值（选填）"
+                maxLength={50}
                 value={draft.value}
                 disabled={disabled}
                 className={DOC_INPUT_CLASS}

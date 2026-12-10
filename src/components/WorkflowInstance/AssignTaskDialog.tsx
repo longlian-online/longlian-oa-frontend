@@ -14,12 +14,18 @@ import {
 import MemberOptionField from "./MemberOptionField";
 
 interface AssignTaskDialogProps {
+  projectId?: string;
   taskTitle: string;
   onClose: () => void;
   onConfirm: (assigneeId: string) => Promise<boolean>;
 }
 
-export default function AssignTaskDialog({ taskTitle, onClose, onConfirm }: AssignTaskDialogProps) {
+export default function AssignTaskDialog({
+  projectId,
+  taskTitle,
+  onClose,
+  onConfirm,
+}: AssignTaskDialogProps) {
   const [selectedId, setSelectedId] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -48,11 +54,14 @@ export default function AssignTaskDialog({ taskTitle, onClose, onConfirm }: Assi
       <DialogContent>
         <DialogHeader>
           <DialogTitle>分配任务</DialogTitle>
-          <DialogDescription>将「{taskTitle}」分配给组员，无需再领取。</DialogDescription>
+          <DialogDescription className="wrap-anywhere">
+            将「{taskTitle}」分配给组员，无需再领取。
+          </DialogDescription>
         </DialogHeader>
         <MemberOptionField
           id="assign-member"
           listId="assign-member-list"
+          projectId={projectId}
           value={selectedId}
           onChange={setSelectedId}
         />

@@ -144,11 +144,11 @@ function CreateWorkflowPageContent() {
           role="alert"
           className="flex items-center gap-3 border-b bg-card px-4 py-2.5 text-sm text-destructive md:px-6 lg:px-8"
         >
-          <span>{baseTasksQuery.error.message}</span>
+          <span className="min-w-0 flex-1 wrap-anywhere">{baseTasksQuery.error.message}</span>
           <Button
             variant="outline"
             size="sm"
-            className="rounded-full"
+            className="shrink-0 rounded-full"
             onClick={() => void baseTasksQuery.refetch()}
           >
             重试
@@ -170,10 +170,11 @@ function CreateWorkflowPageContent() {
         </Button>
       </div>
 
-      <div className="grid gap-4 border-b border-border bg-card px-4 py-3.5 @min-[40rem]:grid-cols-[17.5rem_minmax(0,1fr)] @min-[40rem]:items-end md:px-6 lg:px-8">
+      <div className="grid gap-4 border-b border-border bg-card px-4 py-3.5 @min-[40rem]:grid-cols-[17.5rem_minmax(0,1fr)] @min-[40rem]:items-start md:px-6 lg:px-8">
         <DocTitleField label="流程名" htmlFor="workshop-workflow-name" required>
           <Input
             id="workshop-workflow-name"
+            maxLength={100}
             value={formData.name}
             onChange={(event) => setFormData({ ...formData, name: event.target.value })}
             placeholder="请输入流程名"
@@ -184,10 +185,11 @@ function CreateWorkflowPageContent() {
           <span className={DOC_FIELD_LABEL_CLASS}>简介</span>
           <Textarea
             rows={1}
+            maxLength={500}
             value={formData.description}
             onChange={(event) => setFormData({ ...formData, description: event.target.value })}
             placeholder="描述流程适用场景"
-            className={cn(DOC_TEXTAREA_CLASS, "h-10 min-h-10 py-2 leading-5")}
+            className={cn(DOC_TEXTAREA_CLASS, "min-h-10 max-h-28 resize-y py-2 leading-5")}
           />
         </label>
       </div>

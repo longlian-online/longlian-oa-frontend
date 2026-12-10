@@ -64,7 +64,7 @@ import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/
 import { useApiMutation, useApiQuery, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
 import { useConfirm } from "@/hooks/useConfirm";
 import { usePageQuery } from "@/hooks/usePageQuery";
-import { formatBytes, formatDate } from "@/lib/format";
+import { formatBytes, formatDate, formatNumber, middleTruncateFileName } from "@/lib/format";
 import { DOC_SELECT_TRIGGER_CLASS } from "@/lib/formStyles";
 import { cn } from "@/lib/utils";
 import { ORGANIZATION_FILE_PAGE_SIZE, organizationFilesQuery } from "@/queries/organizationAdmin";
@@ -95,6 +95,7 @@ import { downloadTarget, fileKey } from "./fileDownload";
 
 type ExplorerView = "icons" | "details";
 const LEAF_LABEL: Record<OrgFileLeafView, string> = { task: "任务", item: "项目" };
+const INITIAL_VISIBLE_LIMIT = 100;
 
 interface RemoteFile {
   taskInstanceId: string;
@@ -268,6 +269,7 @@ function OrganizationFilesContent(): ReactElement {
   } | null>(null);
   const [downloadView, setDownloadView] = useState<OrgFileLeafView>("item");
   const [multiSelect, setMultiSelect] = useState(false);
+  const [visibleLimit, setVisibleLimit] = useState(INITIAL_VISIBLE_LIMIT);
   const [menu, setMenu] = useState<{ x: number; y: number; entryId: string } | null>(null);
   const multiSelectId = useId();
   const orgId = useSessionSnapshot().orgId;
@@ -303,10 +305,14 @@ function OrganizationFilesContent(): ReactElement {
   });
   const selectedEntries = entries.filter((entry) => selectedIds.includes(entry.id));
   const selected = selectedEntries.length === 1 ? (selectedEntries[0] ?? null) : null;
+  const renderedEntries =
+    !folderPaging && entries.length > visibleLimit ? entries.slice(0, visibleLimit) : entries;
+  const remainingEntriesCount = entries.length - renderedEntries.length;
   const parent = parentOrgFileLocation(location);
 
   useEffect(() => {
     setSelectedIds([]);
+    setVisibleLimit(INITIAL_VISIBLE_LIMIT);
     anchorRef.current = null;
     setMenu(null);
   }, [location.view, location.typeId, location.projectId, location.itemId, location.taskId, page]);
@@ -592,10 +598,13 @@ function OrganizationFilesContent(): ReactElement {
   }
 
   function moveSelection(offset: number): void {
-    if (entries.length === 0) return;
+    if (renderedEntries.length === 0) return;
     const current = selectedIds.length === 1 ? selectedIds[0] : selectedIds[selectedIds.length - 1];
-    const index = entries.findIndex((entry) => entry.id === current);
-    const next = entries[(Math.max(index, 0) + offset + entries.length) % entries.length];
+    const index = renderedEntries.findIndex((entry) => entry.id === current);
+    const next =
+      renderedEntries[
+        (Math.max(index, 0) + offset + renderedEntries.length) % renderedEntries.length
+      ];
     if (!next) return;
     setSelectedIds([next.id]);
     anchorRef.current = next.id;
@@ -645,7 +654,10 @@ function OrganizationFilesContent(): ReactElement {
     const first = files[0];
     if (!first) return;
     const confirmed = await confirm({
-      title: files.length === 1 ? "删除这个远程文件？" : `删除这 ${files.length} 个远程文件？`,
+      title:
+        files.length === 1
+          ? "删除这个远程文件？"
+          : `删除这 ${formatNumber(files.length)} 个远程文件？`,
       description:
         files.length === 1
           ? `「${first.name}」会从文件页消失，并标记为弃置。任务详情、历史版本和暂存里如果还引用它，会变成不可用。`
@@ -666,9 +678,23 @@ function OrganizationFilesContent(): ReactElement {
     }
   }
 
+  const typeTitle = listQuery.data?.typeName || "类型";
   const projectTitle = listQuery.data?.projectTitle || "企划";
   const itemTitle = listQuery.data?.itemTitle || "项目";
   const taskTitle = listQuery.data?.taskName || "任务";
+  const leafTitle = location.taskId ? taskTitle : itemTitle;
+  const statusSummary =
+    selectedEntries.length > 1
+      ? `已选 ${formatNumber(selectedEntries.length)} 项`
+      : selected?.kind === "FILE"
+        ? [
+            selected.taskName ?? "任务",
+            selected.fieldLabel ?? "文件",
+            versionText(selected.versionNo),
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : (selected?.name ?? "");
   const emptyText = location.itemId
     ? "这个项目还没有提交文件"
     : location.taskId
@@ -684,7 +710,7 @@ function OrganizationFilesContent(): ReactElement {
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <h1 className="text-xl font-semibold tracking-tight text-foreground">文件</h1>
-      <section className="flex h-[calc(100svh-13.5rem)] min-h-96 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+      <section className="flex max-h-[calc(100svh-13.5rem)] min-h-96 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
         <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/25 px-3 py-2.5">
           <Button
             type="button"
@@ -709,21 +735,23 @@ function OrganizationFilesContent(): ReactElement {
             </button>
             {location.typeId && (
               <>
-                <span className="text-muted-foreground/60">/</span>
+                <span className="shrink-0 text-muted-foreground/60">/</span>
                 <button
                   type="button"
+                  title={typeTitle}
                   className="max-w-48 truncate rounded-md px-1.5 py-0.5 text-foreground transition-colors hover:bg-secondary motion-reduce:transition-none"
                   onClick={() => go({ view: "item", typeId: location.typeId })}
                 >
-                  {listQuery.data?.typeName || "类型"}
+                  {typeTitle}
                 </button>
               </>
             )}
             {location.projectId && (
               <>
-                <span className="text-muted-foreground/60">/</span>
+                <span className="shrink-0 text-muted-foreground/60">/</span>
                 <button
                   type="button"
+                  title={projectTitle}
                   className="max-w-48 truncate rounded-md px-1.5 py-0.5 text-foreground transition-colors hover:bg-secondary motion-reduce:transition-none"
                   onClick={() =>
                     go({
@@ -739,9 +767,12 @@ function OrganizationFilesContent(): ReactElement {
             )}
             {(location.itemId || location.taskId) && (
               <>
-                <span className="text-muted-foreground/60">/</span>
-                <span className="max-w-48 truncate px-1.5 py-0.5 font-medium text-foreground">
-                  {location.taskId ? taskTitle : itemTitle}
+                <span className="shrink-0 text-muted-foreground/60">/</span>
+                <span
+                  title={leafTitle}
+                  className="max-w-48 truncate px-1.5 py-0.5 font-medium text-foreground"
+                >
+                  {leafTitle}
                 </span>
               </>
             )}
@@ -771,7 +802,7 @@ function OrganizationFilesContent(): ReactElement {
               </Select>
             </div>
           )}
-          <span className="inline-flex items-center gap-1.5 px-1 text-sm text-foreground">
+          <span className="inline-flex shrink-0 items-center gap-1.5 px-1 text-sm text-foreground">
             <span id={multiSelectId}>多选</span>
             <Switch
               size="sm"
@@ -780,7 +811,7 @@ function OrganizationFilesContent(): ReactElement {
               aria-labelledby={multiSelectId}
             />
           </span>
-          <div className="flex items-center gap-0.5 rounded-full border border-border/80 bg-background/70 p-0.5">
+          <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-border/80 bg-background/70 p-0.5">
             <Button
               type="button"
               variant={view === "icons" ? "secondary" : "ghost"}
@@ -839,7 +870,15 @@ function OrganizationFilesContent(): ReactElement {
           {listQuery.isLoading ? (
             <CenteredLoading message="正在读取文件夹" />
           ) : listQuery.isError ? (
-            <EmptyState title="文件列表加载失败" description="请稍后重试。" />
+            <EmptyState
+              title="文件列表加载失败"
+              description="请稍后重试。"
+              action={
+                <Button type="button" variant="outline" onClick={() => void listQuery.refetch()}>
+                  重试
+                </Button>
+              }
+            />
           ) : entries.length === 0 && total === 0 ? (
             <EmptyState
               title={emptyText}
@@ -856,26 +895,56 @@ function OrganizationFilesContent(): ReactElement {
               }
             />
           ) : view === "icons" ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5 p-4">
-              {entries.map((entry) => (
-                <IconEntry
-                  key={entry.id}
-                  entry={entry}
-                  selected={selectedIds.includes(entry.id)}
-                  onSelect={(event) => selectEntry(entry.id, event)}
-                  onOpen={() => openEntry(entry)}
-                  onContextMenu={(event) => openContextMenu(entry, event)}
-                />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5 p-4">
+                {renderedEntries.map((entry) => (
+                  <IconEntry
+                    key={entry.id}
+                    entry={entry}
+                    selected={selectedIds.includes(entry.id)}
+                    onSelect={(event) => selectEntry(entry.id, event)}
+                    onOpen={() => openEntry(entry)}
+                    onContextMenu={(event) => openContextMenu(entry, event)}
+                  />
+                ))}
+              </div>
+              {remainingEntriesCount > 0 && (
+                <div className="flex justify-center pb-4 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full"
+                    onClick={() => setVisibleLimit((current) => current + INITIAL_VISIBLE_LIMIT)}
+                  >
+                    加载更多（剩余 {formatNumber(remainingEntriesCount)} 项）
+                  </Button>
+                </div>
+              )}
+            </>
           ) : (
-            <DetailsTable
-              entries={entries}
-              selectedIds={selectedIds}
-              onSelect={selectEntry}
-              onOpen={openEntry}
-              onContextMenu={openContextMenu}
-            />
+            <>
+              <DetailsTable
+                entries={renderedEntries}
+                selectedIds={selectedIds}
+                onSelect={selectEntry}
+                onOpen={openEntry}
+                onContextMenu={openContextMenu}
+              />
+              {remainingEntriesCount > 0 && (
+                <div className="flex justify-center py-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full"
+                    onClick={() => setVisibleLimit((current) => current + INITIAL_VISIBLE_LIMIT)}
+                  >
+                    加载更多（剩余 {formatNumber(remainingEntriesCount)} 项）
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </div>
         {folderPaging && total > ORGANIZATION_FILE_PAGE_SIZE && (
@@ -889,13 +958,13 @@ function OrganizationFilesContent(): ReactElement {
           </div>
         )}
         <div className="flex items-center justify-between gap-4 border-t border-border bg-muted/20 px-4 py-2 text-xs text-muted-foreground">
-          <div className="flex items-center gap-3 tabular-nums">
+          <div className="flex shrink-0 items-center gap-3 tabular-nums">
             <span>
               {downloading && downloadProgress
-                ? `正在下载 ${downloadProgress.done}/${downloadProgress.total}`
+                ? `正在下载 ${formatNumber(downloadProgress.done)}/${formatNumber(downloadProgress.total)}`
                 : discardMutation.isPending
                   ? "正在删除远程文件"
-                  : `共 ${total} 项`}
+                  : `共 ${formatNumber(total)} 项`}
             </span>
             {downloading && downloadProgress && downloadProgress.total > 0 ? (
               <Progress
@@ -905,18 +974,8 @@ function OrganizationFilesContent(): ReactElement {
               />
             ) : null}
           </div>
-          <span className="truncate tabular-nums">
-            {selectedEntries.length > 1
-              ? `已选 ${selectedEntries.length} 项`
-              : selected?.kind === "FILE"
-                ? [
-                    selected.taskName ?? "任务",
-                    selected.fieldLabel ?? "文件",
-                    versionText(selected.versionNo),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")
-                : (selected?.name ?? "")}
+          <span className="min-w-0 truncate tabular-nums" title={statusSummary || undefined}>
+            {statusSummary}
           </span>
         </div>
       </section>
@@ -1015,6 +1074,9 @@ function IconEntry({
   onContextMenu: (event: MouseEvent) => void;
 }): ReactElement {
   const Icon = fileIcon(entry);
+  const versionLabel = versionText(entry.versionNo);
+  const hasFileMeta = entry.kind === "FILE" && Boolean(entry.taskName || versionLabel);
+  const fileMetaTitle = [entry.taskName, versionLabel].filter(Boolean).join(" · ");
   return (
     <button
       type="button"
@@ -1053,17 +1115,28 @@ function IconEntry({
           )}
         />
       </span>
-      <span className="line-clamp-2 w-full text-xs leading-4 font-medium break-all">
-        {entry.name}
+      <span
+        className="line-clamp-2 w-full text-xs leading-4 font-medium wrap-anywhere"
+        title={entry.name}
+      >
+        {middleTruncateFileName(entry.name, 38)}
       </span>
       {entry.subtitle && (
-        <span className="line-clamp-1 w-full text-[11px] text-muted-foreground">
+        <span
+          className="line-clamp-1 w-full text-[11px] text-muted-foreground"
+          title={entry.subtitle}
+        >
           {entry.subtitle}
         </span>
       )}
-      {entry.kind === "FILE" && (
-        <span className="line-clamp-1 w-full text-[11px] text-muted-foreground tabular-nums">
-          {[entry.taskName, versionText(entry.versionNo)].filter(Boolean).join(" · ")}
+      {hasFileMeta && (
+        <span
+          title={fileMetaTitle}
+          className="flex w-full min-w-0 items-center justify-center gap-1 text-[11px] text-muted-foreground tabular-nums"
+        >
+          {entry.taskName && <span className="min-w-0 truncate">{entry.taskName}</span>}
+          {entry.taskName && versionLabel && <span className="shrink-0">·</span>}
+          {versionLabel && <span className="shrink-0">{versionLabel}</span>}
         </span>
       )}
     </button>
@@ -1101,6 +1174,12 @@ function DetailsTable({
         {entries.map((entry) => {
           const Icon = fileIcon(entry);
           const selected = selectedIds.includes(entry.id);
+          const taskCellText =
+            entry.kind === "FILE"
+              ? [entry.subtitle, entry.taskName].filter(Boolean).join(" · ") || "—"
+              : (entry.subtitle ?? "文件夹");
+          const submitterCellText =
+            entry.kind === "FILE" ? submitterLabel(entry.submitterName) : "—";
           return (
             <tr
               key={entry.id}
@@ -1129,15 +1208,16 @@ function DetailsTable({
                           : "text-muted-foreground",
                     )}
                   />
-                  <span className="truncate font-medium" title={entry.name}>
-                    {entry.name}
+                  <span className="min-w-0 truncate font-medium" title={entry.name}>
+                    {middleTruncateFileName(entry.name, 38)}
                   </span>
                 </span>
               </td>
-              <td className="max-w-40 truncate border-b border-border/60 px-3 py-2.5 text-muted-foreground group-last:border-b-0">
-                {entry.kind === "FILE"
-                  ? [entry.subtitle, entry.taskName].filter(Boolean).join(" · ")
-                  : (entry.subtitle ?? "文件夹")}
+              <td
+                title={taskCellText}
+                className="max-w-36 truncate border-b border-border/60 px-3 py-2.5 text-muted-foreground group-last:border-b-0"
+              >
+                {taskCellText}
               </td>
               <td className="border-b border-border/60 px-3 py-2.5 whitespace-nowrap text-muted-foreground tabular-nums group-last:border-b-0">
                 {entry.kind === "FILE" && entry.versionNo != null ? (
@@ -1148,8 +1228,11 @@ function DetailsTable({
                   "—"
                 )}
               </td>
-              <td className="border-b border-border/60 px-3 py-2.5 text-muted-foreground group-last:border-b-0">
-                {entry.kind === "FILE" ? submitterLabel(entry.submitterName) : "—"}
+              <td
+                title={submitterCellText}
+                className="max-w-36 truncate border-b border-border/60 px-3 py-2.5 text-muted-foreground group-last:border-b-0"
+              >
+                {submitterCellText}
               </td>
               <td className="border-b border-border/60 px-3 py-2.5 whitespace-nowrap text-muted-foreground tabular-nums group-last:border-b-0">
                 {entry.kind === "FILE" ? formatDate(entry.submittedAt) : "—"}

@@ -160,7 +160,11 @@ function OrganizationPresetFieldsContent() {
       </div>
 
       {listQuery.isError && !listQuery.data ? (
-        <Button variant="outline" onClick={() => void listQuery.refetch()}>
+        <Button
+          variant="outline"
+          className="w-fit self-start"
+          onClick={() => void listQuery.refetch()}
+        >
           加载失败，重试
         </Button>
       ) : loading ? (
@@ -201,16 +205,23 @@ function OrganizationPresetFieldsContent() {
               <TableBody>
                 {fields.map((field) => {
                   const isMutating = mutatingId === field.id;
+                  const creatorNickname = field.creatorNickname?.trim() || "未设置昵称";
                   return (
                     <TableRow key={field.id} className="hover:bg-muted/25">
-                      <TableCell className="py-3.5 pl-5 font-medium text-foreground">
+                      <TableCell
+                        className="max-w-72 truncate py-3.5 pl-5 font-medium text-foreground"
+                        title={field.name}
+                      >
                         {field.name}
                       </TableCell>
                       <TableCell className="py-3.5 text-muted-foreground tabular-nums">
                         {formatDate(field.createdAt)}
                       </TableCell>
-                      <TableCell className="py-3.5 text-muted-foreground">
-                        {field.creatorNickname?.trim() || "未设置昵称"}
+                      <TableCell
+                        className="max-w-40 truncate py-3.5 text-muted-foreground"
+                        title={creatorNickname}
+                      >
+                        {creatorNickname}
                       </TableCell>
                       <TableCell className="py-3.5 pr-5">
                         <div className="flex justify-end gap-1">

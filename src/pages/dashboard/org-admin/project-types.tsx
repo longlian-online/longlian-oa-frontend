@@ -42,7 +42,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useConfirm } from "@/hooks/useConfirm";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 
 import { presetFieldsQuery } from "@/queries/planning";
 import {
@@ -290,16 +290,26 @@ function OrganizationProjectTypesContent() {
                   const disabled = type.status === "DISABLED";
                   const isMutating = mutatingId === type.id;
                   const referenced = type.refCount > 0;
+                  const creatorNickname = type.creatorNickname?.trim() || "—";
+                  const deleteTitle = referenced
+                    ? `有 ${formatNumber(type.refCount)} 个企划在用，不能删除，请改为禁用`
+                    : "删除企划类型";
                   return (
                     <TableRow key={type.id} className="hover:bg-muted/25">
-                      <TableCell className="py-3.5 pl-5 font-medium text-foreground">
+                      <TableCell
+                        className="max-w-56 truncate py-3.5 pl-5 font-medium text-foreground"
+                        title={type.name}
+                      >
                         {type.name}
                       </TableCell>
                       <TableCell className="py-3.5 tabular-nums text-muted-foreground">
-                        {type.priority}
+                        {formatNumber(type.priority)}
                       </TableCell>
-                      <TableCell className="py-3.5 text-muted-foreground">
-                        {type.creatorNickname || "—"}
+                      <TableCell
+                        className="max-w-36 truncate py-3.5 text-muted-foreground"
+                        title={creatorNickname}
+                      >
+                        {creatorNickname}
                       </TableCell>
                       <TableCell className="py-3.5 text-muted-foreground tabular-nums">
                         {formatDate(type.createdAt, false)}
@@ -351,27 +361,25 @@ function OrganizationProjectTypesContent() {
                             )}
                             <span>{disabled ? "启用" : "禁用"}</span>
                           </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            aria-label="删除企划类型"
-                            title={
-                              referenced
-                                ? `有 ${type.refCount} 个企划在用，不能删除，请改为禁用`
-                                : "删除企划类型"
-                            }
-                            disabled={isMutating || referenced}
-                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            onClick={() => void handleDelete(type)}
-                          >
-                            {isMutating ? (
-                              <Loader2 className="size-4 animate-spin" />
-                            ) : (
-                              <Trash2 className="size-4" />
-                            )}
-                            <span>删除</span>
-                          </Button>
+                          <span className="inline-flex" title={deleteTitle}>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              aria-label="删除企划类型"
+                              title={deleteTitle}
+                              disabled={isMutating || referenced}
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              onClick={() => void handleDelete(type)}
+                            >
+                              {isMutating ? (
+                                <Loader2 className="size-4 animate-spin" />
+                              ) : (
+                                <Trash2 className="size-4" />
+                              )}
+                              <span>删除</span>
+                            </Button>
+                          </span>
                         </div>
                       </TableCell>
                     </TableRow>

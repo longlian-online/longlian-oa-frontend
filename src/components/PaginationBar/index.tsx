@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface PaginationBarProps {
@@ -13,6 +14,8 @@ interface PaginationBarProps {
   variant?: "inline" | "page";
   /** 汇总单位文案，默认 "条"。 */
   unit?: string;
+  /** 窄容器紧凑模式（仅显示 上一页 当前/总页 下一页）。 */
+  compact?: boolean;
   disabled?: boolean;
   className?: string;
   onPageChange: (page: number) => void;
@@ -57,6 +60,7 @@ export default function PaginationBar({
   totalPages: totalPagesProp,
   variant = "inline",
   unit = "条",
+  compact = false,
   disabled = false,
   className,
   onPageChange,
@@ -83,7 +87,10 @@ export default function PaginationBar({
 
   const nav =
     totalPages > 1 ? (
-      <nav aria-label="分页" className="flex h-9 items-center gap-1.5 tabular-nums">
+      <nav
+        aria-label="分页"
+        className="flex h-9 max-w-full flex-wrap items-center gap-1.5 tabular-nums"
+      >
         <Button
           type="button"
           variant="ghost"
@@ -97,42 +104,49 @@ export default function PaginationBar({
           上一页
         </Button>
 
-        {!isPageFooter && (
-          <span className="px-2 text-xs tabular-nums text-muted-foreground sm:hidden">
-            {normalizedPage} / {totalPages}
+        {(!isPageFooter || compact) && (
+          <span
+            className={cn(
+              "px-2 text-xs tabular-nums text-muted-foreground",
+              compact ? "inline-flex" : "@min-[26rem]:hidden",
+            )}
+          >
+            {formatNumber(normalizedPage)} / {formatNumber(totalPages)}
           </span>
         )}
 
-        <div className="hidden h-9 items-center gap-1 sm:flex">
-          {getPaginationItems(normalizedPage, totalPages).map((item, index) =>
-            item === "gap" ? (
-              <span
-                key={`gap-${index}`}
-                className="flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-sm text-muted-foreground"
-              >
-                ...
-              </span>
-            ) : (
-              <Button
-                key={item}
-                type="button"
-                variant="ghost"
-                aria-current={item === normalizedPage ? "page" : undefined}
-                disabled={disabled}
-                onClick={() => onPageChange(item)}
-                onMouseEnter={() => prefetch(item)}
-                onFocus={() => prefetch(item)}
-                className={
-                  item === normalizedPage
-                    ? "h-9 min-w-9 rounded-full bg-primary px-3 text-sm font-medium tabular-nums text-primary-foreground hover:bg-primary hover:text-primary-foreground"
-                    : "h-9 min-w-9 rounded-full px-3 text-sm font-normal tabular-nums text-muted-foreground hover:bg-accent-soft hover:text-accent-soft-foreground"
-                }
-              >
-                {item}
-              </Button>
-            ),
-          )}
-        </div>
+        {!compact && (
+          <div className="hidden h-9 items-center gap-1 @min-[26rem]:flex">
+            {getPaginationItems(normalizedPage, totalPages).map((item, index) =>
+              item === "gap" ? (
+                <span
+                  key={`gap-${index}`}
+                  className="flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-sm text-muted-foreground"
+                >
+                  ...
+                </span>
+              ) : (
+                <Button
+                  key={item}
+                  type="button"
+                  variant="ghost"
+                  aria-current={item === normalizedPage ? "page" : undefined}
+                  disabled={disabled}
+                  onClick={() => onPageChange(item)}
+                  onMouseEnter={() => prefetch(item)}
+                  onFocus={() => prefetch(item)}
+                  className={
+                    item === normalizedPage
+                      ? "h-9 min-w-9 rounded-full bg-primary px-3 text-sm font-medium tabular-nums text-primary-foreground hover:bg-primary hover:text-primary-foreground"
+                      : "h-9 min-w-9 rounded-full px-3 text-sm font-normal tabular-nums text-muted-foreground hover:bg-accent-soft hover:text-accent-soft-foreground"
+                  }
+                >
+                  {formatNumber(item)}
+                </Button>
+              ),
+            )}
+          </div>
+        )}
 
         <Button
           type="button"
@@ -153,13 +167,13 @@ export default function PaginationBar({
     return (
       <div
         className={cn(
-          "mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4",
+          "@container mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4",
           className,
         )}
       >
         <div className="flex items-center gap-2.5 text-[13px] tabular-nums text-muted-foreground">
           <span>
-            共 <span className="font-medium text-foreground">{total}</span> {unit}
+            共 <span className="font-medium text-foreground">{formatNumber(total)}</span> {unit}
           </span>
           <span aria-hidden="true" className="h-3 w-px bg-border" />
           {totalPages <= 1 ? (
@@ -169,9 +183,9 @@ export default function PaginationBar({
           ) : (
             <span className="inline-flex items-center gap-1 rounded-full bg-secondary/70 px-2.5 py-0.5 text-xs text-muted-foreground ring-1 ring-border/70">
               <span>第</span>
-              <span className="font-medium text-foreground">{normalizedPage}</span>
+              <span className="font-medium text-foreground">{formatNumber(normalizedPage)}</span>
               <span>/</span>
-              <span>{totalPages} 页</span>
+              <span>{formatNumber(totalPages)} 页</span>
             </span>
           )}
         </div>
@@ -180,5 +194,5 @@ export default function PaginationBar({
     );
   }
 
-  return <div className={cn("flex justify-center pt-2", className)}>{nav}</div>;
+  return <div className={cn("@container flex justify-center pt-2", className)}>{nav}</div>;
 }

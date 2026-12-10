@@ -250,6 +250,7 @@ export default function ProjectWorkflowPresetDialog({
                 onValueChange={handleChangeTemplate}
               >
                 <SelectTrigger
+                  title={selectedTemplateName}
                   className={cn(DOC_SELECT_TRIGGER_CLASS, "w-full")}
                   aria-labelledby="preset-default-template-label"
                   aria-label="默认流程模板"
@@ -312,6 +313,7 @@ export default function ProjectWorkflowPresetDialog({
                           }}
                         >
                           <SelectTrigger
+                            title={selectedTask?.name}
                             className={cn(DOC_SELECT_TRIGGER_CLASS, "w-full")}
                             aria-label={`第 ${index + 1} 项原子任务`}
                           >
@@ -333,6 +335,7 @@ export default function ProjectWorkflowPresetDialog({
                         <MemberOptionField
                           id={`preset-member-${row.rowId}`}
                           listId={`preset-member-list-${row.rowId}`}
+                          projectId={projectId}
                           label={`第 ${index + 1} 项固定组员`}
                           hideLabel
                           value={row.userId}
