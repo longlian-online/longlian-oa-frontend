@@ -271,10 +271,10 @@ export default function ProjectAttachments({
                 >
                   <div
                     className={cn(
-                      "h-full rounded-full transition-[width] duration-150",
+                      "h-full w-full rounded-full transition-transform duration-150 ease-linear",
                       isInterrupted ? "bg-destructive" : "bg-primary",
                     )}
-                    style={{ width: `${uploadPercent}%` }}
+                    style={{ transform: `translateX(${uploadPercent - 100}%)` }}
                   />
                 </div>
                 <p

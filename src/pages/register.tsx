@@ -132,8 +132,6 @@ export default function RegisterPage() {
     form.clearErrors(["inviteCode", "orgName"]);
   };
 
-  const modePanelClassName = "motion-page-enter";
-
   const onSubmit = async (data: RegisterFormData) => {
     try {
       if (mode === "create") {
@@ -231,11 +229,7 @@ export default function RegisterPage() {
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
-              <form
-                key={mode}
-                onSubmit={form.handleSubmit(onSubmit)}
-                className={cn("space-y-1.5", modePanelClassName)}
-              >
+              <form key={mode} onSubmit={form.handleSubmit(onSubmit)} className="space-y-1.5">
                 <div className="space-y-1">
                   <Label htmlFor="inviteCode" className={DOC_FIELD_LABEL_CLASS}>
                     {INVITE_CODE_LABELS[mode]}

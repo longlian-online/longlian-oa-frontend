@@ -106,13 +106,10 @@ export default function WorkshopPage() {
               })
             }
           >
-            <AlertCircle
-              className="size-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover:scale-110"
-              aria-hidden="true"
-            />
+            <AlertCircle className="size-3.5" aria-hidden="true" />
             阻塞追踪
             <ChevronRight
-              className="size-3.5 opacity-60 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover:translate-x-0.5"
+              className="size-3.5 opacity-60 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-smooth motion-safe:group-hover:translate-x-0.5"
               aria-hidden="true"
             />
           </Button>
@@ -127,13 +124,10 @@ export default function WorkshopPage() {
               })
             }
           >
-            <History
-              className="size-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover:-rotate-12"
-              aria-hidden="true"
-            />
+            <History className="size-3.5" aria-hidden="true" />
             历史任务
             <ChevronRight
-              className="size-3.5 opacity-60 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover:translate-x-0.5"
+              className="size-3.5 opacity-60 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-smooth motion-safe:group-hover:translate-x-0.5"
               aria-hidden="true"
             />
           </Button>
@@ -347,7 +341,7 @@ export default function WorkshopPage() {
           />
         ) : (
           <>
-            <div className="motion-stagger-grid grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
+            <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
               {projects.map((project) => (
                 <WorkshopProjectCard
                   key={project.id}

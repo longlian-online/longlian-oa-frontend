@@ -493,12 +493,7 @@ export default function OrganizationSitesPage(): ReactElement | null {
                   </span>
                 </div>
 
-                <div
-                  className={cn(
-                    filteredSites.length <= 40 && "motion-stagger-grid",
-                    "grid grid-cols-[repeat(auto-fill,minmax(min(100%,15.5rem),1fr))] gap-3.5",
-                  )}
-                >
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15.5rem),1fr))] gap-3.5">
                   {group.items.map((site) => {
                     const host = formatSiteHost(site.url);
                     const isCopied = copiedId === site.id;
@@ -506,7 +501,7 @@ export default function OrganizationSitesPage(): ReactElement | null {
                     return (
                       <article
                         key={site.id}
-                        className="motion-card-lift group/site relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-colors hover:border-foreground/20 dark:shadow-none dark:hover:border-foreground/24"
+                        className="motion-card-lift group/site relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] hover:border-foreground/20 dark:shadow-none dark:hover:border-foreground/24"
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
@@ -515,7 +510,6 @@ export default function OrganizationSitesPage(): ReactElement | null {
                               iconUrl={site.iconUrl}
                               alt={site.name}
                               variant="card"
-                              className="motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover/site:scale-105"
                             />
 
                             <div className="flex items-center gap-1">

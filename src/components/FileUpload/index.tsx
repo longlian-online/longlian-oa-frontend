@@ -284,10 +284,10 @@ export default function FileUpload({
             >
               <div
                 className={cn(
-                  "h-full rounded-full transition-[width] duration-150",
+                  "h-full w-full rounded-full transition-transform duration-150 ease-linear",
                   isInterrupted ? "bg-destructive" : "bg-primary",
                 )}
-                style={{ width: `${clampPercent(progress.percent)}%` }}
+                style={{ transform: `translateX(${clampPercent(progress.percent) - 100}%)` }}
               />
             </div>
             <div className="flex items-center justify-between gap-2 text-xs tabular-nums">

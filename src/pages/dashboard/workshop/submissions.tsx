@@ -405,7 +405,7 @@ export default function WorkshopSubmissionsPage() {
             className="group/back shrink-0 rounded-full border-border/80"
             onClick={() => void navigate(backTarget)}
           >
-            <ArrowLeft className="size-4 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover/back:-translate-x-0.5" />
+            <ArrowLeft className="size-4 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-smooth motion-safe:group-hover/back:-translate-x-0.5" />
           </Button>
           <h1 className="truncate text-xl font-semibold tracking-tight text-foreground">
             历史任务
@@ -428,7 +428,7 @@ export default function WorkshopSubmissionsPage() {
               type="button"
               aria-label="搜索"
               onClick={handleSearch}
-              className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-[color,background-color,transform] duration-200 ease-spring-pop hover:bg-secondary/80 hover:text-foreground motion-safe:active:scale-90"
+              className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-foreground"
             >
               <Search className="size-3.5" aria-hidden="true" />
             </button>
@@ -461,7 +461,7 @@ export default function WorkshopSubmissionsPage() {
       {listQuery.isError && !listQuery.data ? (
         <div
           role="alert"
-          className="motion-page-enter flex flex-col items-center justify-center gap-3 rounded-2xl border border-border/80 bg-card px-6 py-12 text-center"
+          className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border/80 bg-card px-6 py-12 text-center"
         >
           <p className="text-sm text-destructive">历史任务加载失败，请重试。</p>
           <Button variant="outline" size="sm" onClick={() => void listQuery.refetch()}>
@@ -471,7 +471,7 @@ export default function WorkshopSubmissionsPage() {
       ) : loading ? (
         <PageLoading message="正在加载历史任务..." />
       ) : tasks.length === 0 ? (
-        <div className="motion-page-enter">
+        <div>
           <EmptyState
             icon={<History className="h-5 w-5 text-muted-foreground" />}
             title={hasFilters ? "没有符合条件的历史任务" : "还没有历史任务"}
@@ -491,13 +491,13 @@ export default function WorkshopSubmissionsPage() {
         </div>
       ) : (
         <>
-          <div className="motion-stagger-grid flex flex-col gap-5">
+          <div className="flex flex-col gap-5">
             {groupedTasks.map((group) => (
               <section key={group.month} className="flex min-w-0 flex-col gap-2.5">
                 <h2 className="px-1 text-xs font-medium tabular-nums text-muted-foreground">
                   {group.month}
                 </h2>
-                <div className="motion-stagger-grid overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
+                <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
                   {group.items.map((item) => {
                     const expanded = expandedInstanceId === item.instanceId;
                     const showAllSubmissions = expandedHistoryIds.has(item.instanceId);
@@ -515,7 +515,7 @@ export default function WorkshopSubmissionsPage() {
                         <button
                           type="button"
                           aria-expanded={expanded}
-                          className="group flex w-full flex-col gap-2 px-4 py-3.5 text-left transition-[color,background-color,transform] duration-200 ease-smooth hover:bg-muted/50 motion-safe:active:scale-[0.992]"
+                          className="group flex w-full flex-col gap-2 px-4 py-3.5 text-left transition-colors duration-150 hover:bg-muted/50"
                           onClick={() => setExpandedInstanceId(expanded ? null : item.instanceId)}
                         >
                           <div className="flex min-w-0 items-center justify-between gap-4">
@@ -537,7 +537,7 @@ export default function WorkshopSubmissionsPage() {
                               </span>
                               <ChevronDown
                                 className={cn(
-                                  "size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop",
+                                  "size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-smooth",
                                   expanded && "rotate-180 text-foreground",
                                 )}
                               />
@@ -576,7 +576,7 @@ export default function WorkshopSubmissionsPage() {
                         </button>
 
                         {expanded && (
-                          <div className="motion-page-enter border-t border-border/60 bg-muted/20 px-4 py-4">
+                          <div className="motion-fade-in border-t border-border/60 bg-muted/20 px-4 py-4">
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                               <span className="text-xs font-medium tabular-nums text-muted-foreground">
                                 提交记录（共 {formatNumber(item.submissionCount)} 次）
@@ -590,17 +590,17 @@ export default function WorkshopSubmissionsPage() {
                               >
                                 打开所在任务
                                 <ArrowRight
-                                  className="size-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover/open:translate-x-0.5"
+                                  className="size-3.5 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-smooth motion-safe:group-hover/open:translate-x-0.5"
                                   aria-hidden="true"
                                 />
                               </Button>
                             </div>
 
-                            <ol className="motion-stagger-grid flex flex-col gap-3">
+                            <ol className="flex flex-col gap-3">
                               {visibleSubmissions.map((entry) => (
                                 <li
                                   key={entry.submissionId}
-                                  className="motion-card-lift rounded-xl border border-border/75 bg-card p-3.5 hover:border-foreground/18"
+                                  className="rounded-xl border border-border/75 bg-card p-3.5"
                                 >
                                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2.5">
                                     <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.5 font-mono text-xs font-medium text-foreground">

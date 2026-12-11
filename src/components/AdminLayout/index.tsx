@@ -108,7 +108,7 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
                 <Icon
                   aria-hidden="true"
                   className={cn(
-                    "size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-lively motion-safe:group-hover:scale-105",
+                    "size-4 shrink-0",
                     isActive ? "text-accent-soft-foreground" : "text-muted-foreground/80",
                   )}
                 />

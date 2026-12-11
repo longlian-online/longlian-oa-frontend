@@ -365,7 +365,7 @@ function BaseTaskManagementContent() {
         />
       ) : (
         <>
-          <div className="motion-stagger-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-4">
             {tasks.map((task) => {
               const taskName = task.name ?? "未命名任务";
               const Icon = getWorkflowTaskIcon(taskName, task.icon);
@@ -381,7 +381,7 @@ function BaseTaskManagementContent() {
               return (
                 <article
                   key={task.id}
-                  className="motion-card-lift flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] hover:border-foreground/15 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/20"
+                  className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow] duration-200 ease-smooth hover:border-foreground/15 hover:shadow-[0_6px_20px_rgb(0_0_0/0.06)] dark:shadow-none dark:hover:border-foreground/20"
                 >
                   <div className="mb-3.5 flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-3">
@@ -552,7 +552,7 @@ function BaseTaskManagementContent() {
                   </span>
                   <ChevronDown
                     className={cn(
-                      "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop",
+                      "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-smooth",
                       iconPickerOpen && "rotate-180",
                     )}
                   />

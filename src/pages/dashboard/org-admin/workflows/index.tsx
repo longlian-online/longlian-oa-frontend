@@ -134,7 +134,7 @@ function OrganizationAdminWorkflowsContent() {
         />
       ) : (
         <>
-          <div className="motion-stagger-grid grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-4">
+          <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-4">
             {templates.map((template) => (
               <WorkflowTemplateCard
                 key={template.id}

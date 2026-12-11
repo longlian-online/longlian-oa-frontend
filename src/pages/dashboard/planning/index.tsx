@@ -403,7 +403,7 @@ export default function Planning() {
               key={settledGridKey}
               className={cn(
                 PROJECT_CARD_GRID_CLASS,
-                "motion-stagger-grid transition-opacity duration-150",
+                "transition-opacity duration-150",
                 listQuery.isPlaceholderData && "opacity-70",
               )}
             >
@@ -462,7 +462,7 @@ const CreateProjectCard = memo(function CreateProjectCard({
       state={createState}
       className="motion-card-lift group flex aspect-[5/3] min-h-52 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-card/60 p-4 hover:border-foreground/25 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <div className="flex size-11 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground transition-[color,background-color,transform] duration-300 ease-spring-pop group-hover:bg-accent-soft group-hover:text-accent-soft-foreground motion-safe:group-hover:scale-110">
+      <div className="flex size-11 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground transition-colors duration-150 group-hover:bg-accent-soft group-hover:text-accent-soft-foreground">
         <Plus className="size-5" />
       </div>
       <div className="text-center">
@@ -530,7 +530,7 @@ const ProjectCard = memo(function ProjectCard({
   return (
     <article
       aria-label={project.title}
-      className="motion-card-lift group/card contain-[layout_style] flex aspect-[5/3] min-h-52 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] hover:border-foreground/22 hover:bg-surface-elevated/45 hover:shadow-[0_8px_24px_-8px_rgb(0_0_0/0.08)] dark:shadow-none dark:hover:border-foreground/24 dark:hover:bg-surface-elevated/60"
+      className="group/card contain-[layout_style] flex aspect-[5/3] min-h-52 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] transition-[border-color,background-color,box-shadow] duration-200 ease-smooth hover:border-foreground/22 hover:bg-surface-elevated/45 hover:shadow-[0_8px_24px_-8px_rgb(0_0_0/0.08)] dark:shadow-none dark:hover:border-foreground/24 dark:hover:bg-surface-elevated/60"
     >
       <Link
         to={detailTo}
@@ -548,7 +548,7 @@ const ProjectCard = memo(function ProjectCard({
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : "low"}
             className="size-full"
-            imgClassName="transition-[transform,filter] duration-300 ease-smooth dark:brightness-[0.92] dark:group-hover/card:brightness-100 motion-safe:group-hover/card:scale-[1.045]"
+            imgClassName="transition-[opacity,transform,filter] duration-200 ease-smooth dark:brightness-[0.92] dark:group-hover/card:brightness-100 motion-safe:group-hover/card:scale-[1.03]"
             fallback={
               <div className="flex size-full items-center justify-center bg-gradient-to-br from-muted via-muted/80 to-secondary text-2xl font-semibold tracking-tight text-muted-foreground/75">
                 {coverInitials}
@@ -605,7 +605,7 @@ const ProjectCard = memo(function ProjectCard({
               aria-label={`负责人信息：${ownerNickname}`}
               className="group/owner relative size-7 shrink-0 cursor-default rounded-full outline-none data-popup-open:z-60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              <Avatar className="size-7 ring-1 ring-border/70 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-data-popup-open/owner:ring-3 group-data-popup-open/owner:ring-popover motion-safe:group-hover/owner:scale-125 motion-safe:group-focus-visible/owner:scale-125 motion-safe:group-data-popup-open/owner:scale-125 motion-reduce:transition-none">
+              <Avatar className="size-7 ring-1 ring-border/70 transition-transform duration-200 ease-smooth group-data-popup-open/owner:ring-3 group-data-popup-open/owner:ring-popover motion-safe:group-hover/owner:scale-110 motion-safe:group-focus-visible/owner:scale-110 motion-safe:group-data-popup-open/owner:scale-110 motion-reduce:transition-none">
                 <AvatarImage
                   src={project.creatorAvatarUrl}
                   alt=""
@@ -629,9 +629,9 @@ const ProjectCard = memo(function ProjectCard({
               >
                 <Popover.Popup
                   initialFocus={false}
-                  className="group/owner-panel w-60 max-w-[calc(100vw-2rem)] origin-top-left rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-lg outline-none transition-[opacity,scale] duration-280 ease-lively data-[align=end]:origin-top-right data-[side=top]:origin-bottom-left data-[side=top]:data-[align=end]:origin-bottom-right data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-140 data-ending-style:ease-exit motion-safe:data-starting-style:scale-90 motion-safe:data-ending-style:scale-90 motion-reduce:transition-none"
+                  className="group/owner-panel w-60 max-w-[calc(100vw-2rem)] origin-top-left rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-lg outline-none transition-[opacity,scale] duration-180 ease-smooth data-[align=end]:origin-top-right data-[side=top]:origin-bottom-left data-[side=top]:data-[align=end]:origin-bottom-right data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-140 motion-safe:data-starting-style:scale-95 motion-safe:data-ending-style:scale-95 motion-reduce:transition-none"
                 >
-                  <div className="space-y-2.5 transition-opacity delay-50 duration-150 group-data-starting-style/owner-panel:opacity-0 group-data-ending-style/owner-panel:opacity-0 group-data-ending-style/owner-panel:delay-0 group-data-ending-style/owner-panel:duration-100 motion-reduce:transition-none">
+                  <div className="space-y-2.5">
                     <div>
                       <p className="text-xs text-muted-foreground">昵称</p>
                       <Popover.Title className="mt-0.5 break-all text-sm font-medium">

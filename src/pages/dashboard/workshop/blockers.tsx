@@ -267,7 +267,7 @@ export default function WorkshopBlockersPage() {
             className="group/back shrink-0 rounded-full border-border/80"
             onClick={() => void navigate(backTarget)}
           >
-            <ArrowLeft className="size-4 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover/back:-translate-x-0.5" />
+            <ArrowLeft className="size-4 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-smooth motion-safe:group-hover/back:-translate-x-0.5" />
           </Button>
           <h1 className="truncate text-xl font-semibold tracking-tight text-foreground">
             阻塞追踪
@@ -505,7 +505,7 @@ export default function WorkshopBlockersPage() {
       {listQuery.isError && !listQuery.data ? (
         <div
           role="alert"
-          className="motion-page-enter flex flex-col items-center justify-center gap-3 rounded-2xl bg-card px-6 py-12 text-center ring-1 ring-foreground/10"
+          className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-card px-6 py-12 text-center ring-1 ring-foreground/10"
         >
           <p className="text-sm text-destructive">阻塞追踪加载失败，请重试。</p>
           <Button variant="outline" size="sm" onClick={() => void listQuery.refetch()}>
@@ -515,7 +515,7 @@ export default function WorkshopBlockersPage() {
       ) : loading ? (
         <PageLoading message="正在加载阻塞项目..." />
       ) : projects.length === 0 ? (
-        <div className="motion-page-enter">
+        <div>
           <EmptyState
             icon={
               hasFilters ? (
@@ -551,7 +551,7 @@ export default function WorkshopBlockersPage() {
         </div>
       ) : (
         <>
-          <div className="motion-stagger-grid flex flex-col gap-3.5">
+          <div className="flex flex-col gap-3.5">
             {projects.map((project) => {
               const collapsed = collapsedProjectIds.has(project.projectId);
               const leaderLabel = project.leaderNickname || "未设置昵称";
@@ -578,7 +578,7 @@ export default function WorkshopBlockersPage() {
                       >
                         <ChevronDown
                           className={cn(
-                            "size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-spring-pop",
+                            "size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-smooth",
                             collapsed && "-rotate-90",
                           )}
                         />
