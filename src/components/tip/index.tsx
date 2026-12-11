@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertCircle, CheckCircle2, Info, LoaderCircle, X, XCircle } from "lucide-react";
 
@@ -67,23 +67,36 @@ if (typeof window !== "undefined") {
   });
 }
 
+const TIP_EXIT_MS = 200;
+
+interface RenderedTip extends TipItem {
+  leaving?: boolean;
+}
+
 export default function TipProvider() {
-  const [tips, setTips] = useState<TipItem[]>([]);
+  const [tips, setTips] = useState<RenderedTip[]>([]);
   useNotifications();
+
+  const dismissTip = useCallback((id: TipItem["id"]): void => {
+    setTips((currentTips) =>
+      currentTips.map((item) => (item.id === id ? { ...item, leaving: true } : item)),
+    );
+    window.setTimeout(() => {
+      setTips((currentTips) => currentTips.filter((item) => item.id !== id));
+    }, TIP_EXIT_MS);
+  }, []);
 
   useEffect(() => {
     const addTip: TipListener = (tip) => {
       setTips((currentTips) => [...currentTips, tip]);
 
       if (tip.time > 0) {
-        window.setTimeout(() => {
-          setTips((currentTips) => currentTips.filter((item) => item.id !== tip.id));
-        }, tip.time);
+        window.setTimeout(() => dismissTip(tip.id), tip.time);
       }
     };
 
     return subscribeTip(addTip);
-  }, []);
+  }, [dismissTip]);
 
   if (typeof document === "undefined") {
     return null;
@@ -98,8 +111,9 @@ export default function TipProvider() {
           <div
             key={tip.id}
             role="status"
+            data-leaving={tip.leaving || undefined}
             className={cn(
-              "motion-panel-enter pointer-events-auto flex min-h-10 max-w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium shadow-lg backdrop-blur",
+              "motion-toast pointer-events-auto flex min-h-10 max-w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium shadow-lg backdrop-blur",
               typeClassName[tip.type],
             )}
           >
@@ -109,9 +123,7 @@ export default function TipProvider() {
               type="button"
               aria-label="关闭提示"
               className="ml-1 shrink-0 rounded-md p-0.5 opacity-60 transition-opacity hover:opacity-100"
-              onClick={() =>
-                setTips((currentTips) => currentTips.filter((item) => item.id !== tip.id))
-              }
+              onClick={() => dismissTip(tip.id)}
             >
               <X className="size-3.5" />
             </button>

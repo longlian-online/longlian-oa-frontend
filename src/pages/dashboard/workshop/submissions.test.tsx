@@ -177,7 +177,6 @@ test("renders task rows with latest submission time and expands nested submissio
 
   const subEntries = container.querySelectorAll("ol > li");
   expect(subEntries).toHaveLength(2);
-  expect(container.querySelector("ol")?.className).toContain("motion-stagger-grid");
   expect(container.textContent).toContain("v2");
   expect(container.textContent).toContain("二版终稿");
   expect(container.textContent).toContain("v1");

@@ -79,17 +79,15 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
-  /* impeccable-disable-next-line bounce-easing -- 用户选定轻跃灵动弹性曲线 */
-  --ease-lively: cubic-bezier(0.22, 1.68, 0.36, 1);
-  /* impeccable-disable-next-line bounce-easing -- 小尺寸控件按压松手与箭头翻转弹性曲线 */
-  --ease-spring-pop: cubic-bezier(0.25, 1.9, 0.4, 1);
-  --ease-exit: cubic-bezier(0.4, 0, 0.9, 1);
-  --duration-micro: 320ms;
-  --duration-panel: 280ms;
+  --ease-smooth: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-micro: 160ms;
+  --duration-tooltip: 125ms;
+  --duration-panel: 180ms;
   --duration-panel-exit: 140ms;
-  --duration-page: 260ms;
-  --duration-indicator: 340ms;
+  --duration-dialog: 220ms;
+  --duration-indicator: 200ms;
 }
 
 @layer base {
@@ -154,7 +152,7 @@
   }
 }
 
-/* 占位文字使用独立的中性灰，避免与已填写内容或辅助描述混淆。 */
+/* 鍗犱綅鏂囧瓧浣跨敤鐙珛鐨勪腑鎬х伆锛岄伩鍏嶄笌宸插～鍐欏唴瀹规垨杈呭姪鎻忚堪娣锋穯銆?*/
 @layer utilities {
   input[placeholder]::placeholder,
   textarea[placeholder]::placeholder {
@@ -168,7 +166,7 @@
   }
 }
 
-/* 1B 大浮层表面统一：圆角 2xl + 发丝边框 + 浅色柔阴影（深色零投影） */
+/* 1B 澶ф诞灞傝〃闈㈢粺涓€锛氬渾瑙?2xl + 鍙戜笣杈规 + 娴呰壊鏌旈槾褰憋紙娣辫壊闆舵姇褰憋級 */
 [data-slot="dialog-content"],
 [data-slot="popover-content"] {
   border-radius: var(--radius-2xl);
@@ -181,7 +179,7 @@
   box-shadow: none;
 }
 
-/* 紧凑下拉列表：12px 容器 + 8px 选项同心嵌套（8px + 4px p-1 = 12px） */
+/* 绱у噾涓嬫媺鍒楄〃锛?2px 瀹瑰櫒 + 8px 閫夐」鍚屽績宓屽锛?px + 4px p-1 = 12px锛?*/
 [data-slot="select-content"] {
   border-radius: 0.75rem;
   border: 1px solid var(--border);
@@ -206,7 +204,7 @@
   display: none;
 }
 
-/* 3B 独立操作按钮全局胶囊基线（排除日历格、全宽菜单行、显式矩形圆角及链接按钮） */
+/* 3B 鐙珛鎿嶄綔鎸夐挳鍏ㄥ眬鑳跺泭鍩虹嚎锛堟帓闄ゆ棩鍘嗘牸銆佸叏瀹借彍鍗曡銆佹樉寮忕煩褰㈠渾瑙掑強閾炬帴鎸夐挳锛?*/
 [data-slot="button"]:not(.w-full.justify-start):not(.w-full.justify-between):not(
     [class*="rounded-xl"]
   ):not([class*="rounded-2xl"]):not([class*="rounded-none"]):not(.underline-offset-4):not(
@@ -228,34 +226,10 @@
   border-radius: var(--cell-radius, var(--radius-md));
 }
 
-@keyframes motion-page-enter {
-  from {
-    opacity: 0;
-    translate: 0 6px;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-
-@keyframes motion-panel-enter {
-  from {
-    opacity: 0;
-    scale: 0.9;
-    translate: 0 -6px;
-  }
-  to {
-    opacity: 1;
-    scale: 1;
-    translate: 0 0;
-  }
-}
-
 @keyframes motion-badge-pop {
   from {
     opacity: 0;
-    scale: 0.68;
+    scale: 0.5;
   }
   to {
     opacity: 1;
@@ -263,53 +237,146 @@
   }
 }
 
+/* 只涉及颜色与透明度的过渡在减少动态效果时同样保留。 */
 @layer utilities {
+  [data-slot="button"] {
+    transition-property: background-color, border-color, color, opacity, box-shadow;
+    transition-duration: 150ms;
+    transition-timing-function: ease;
+  }
+
+  .motion-fade-in {
+    transition: opacity var(--duration-panel) var(--ease-smooth);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  .motion-panel-enter {
+    transition-property: opacity, scale;
+    transition-duration: var(--duration-panel);
+    transition-timing-function: var(--ease-smooth);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  .motion-floating-popup {
+    transform-origin: var(--transform-origin, top);
+    transition-property: opacity, scale;
+    transition-duration: var(--duration-panel);
+    transition-timing-function: var(--ease-smooth);
+  }
+
+  .motion-floating-popup[data-starting-style],
+  .motion-floating-popup[data-ending-style] {
+    opacity: 0;
+  }
+
+  .motion-floating-popup[data-ending-style] {
+    transition-duration: var(--duration-panel-exit);
+  }
+
+  .motion-toast {
+    transition-property: opacity, translate;
+    transition-duration: 400ms;
+    transition-timing-function: ease;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  .motion-toast[data-leaving] {
+    opacity: 0;
+    pointer-events: none;
+    transition-duration: 200ms;
+  }
+
+  .motion-card-lift {
+    transition-property: translate, border-color, background-color, box-shadow;
+    transition-duration: 200ms;
+    transition-timing-function: var(--ease-smooth);
+  }
+
+  .motion-sliding-pill {
+    transition-property: transform, width, height;
+    transition-duration: var(--duration-indicator);
+    transition-timing-function: var(--ease-move);
+    will-change: transform;
+  }
+
+  .motion-sliding-pill[data-pill-instant="true"] {
+    transition: none !important;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     [data-slot="button"] {
-      transition-property:
-        transform, scale, translate, background-color, border-color, color, opacity, box-shadow;
-      transition-duration: var(--duration-micro);
-      transition-timing-function: var(--ease-spring-pop);
+      transition-property: scale, background-color, border-color, color, opacity, box-shadow;
+      transition-duration: var(--duration-micro), 150ms, 150ms, 150ms, 150ms, 150ms;
+      transition-timing-function: var(--ease-smooth), ease, ease, ease, ease, ease;
     }
 
     [data-slot="button"]:active:not(:disabled):not([aria-disabled="true"]) {
-      scale: 0.92;
-      transition-duration: 35ms;
-      transition-timing-function: ease-out;
+      scale: 0.97;
     }
 
     [data-slot="dialog-overlay"][data-open] {
-      --tw-animation-duration: var(--duration-panel);
+      --tw-animation-duration: var(--duration-dialog);
       --tw-ease: var(--ease-smooth);
     }
 
     [data-slot="dialog-overlay"][data-closed] {
       --tw-animation-duration: var(--duration-panel-exit);
-      --tw-ease: var(--ease-exit);
+      --tw-ease: var(--ease-smooth);
     }
 
     [data-slot="dialog-content"][data-open] {
-      --tw-animation-duration: var(--duration-panel);
-      --tw-ease: var(--ease-lively);
-      --tw-enter-scale: 0.9;
-      --tw-enter-translate-y: 12px;
+      --tw-animation-duration: var(--duration-dialog);
+      --tw-ease: var(--ease-smooth);
+      --tw-enter-scale: 0.96;
     }
 
     [data-slot="dialog-content"][data-closed] {
       --tw-animation-duration: var(--duration-panel-exit);
-      --tw-ease: var(--ease-exit);
-      --tw-exit-scale: 0.95;
-      --tw-exit-translate-y: 4px;
+      --tw-ease: var(--ease-smooth);
+      --tw-exit-scale: 0.97;
+    }
+
+    /* 附件预览：大尺寸弹窗收小缩放幅度，侧边停靠从右侧滑入。 */
+    [data-slot="dialog-content"][data-layout-mode][data-open] {
+      --tw-enter-scale: 0.98;
+    }
+
+    [data-slot="dialog-content"][data-layout-mode][data-closed] {
+      --tw-exit-scale: 0.98;
+    }
+
+    [data-slot="dialog-content"][data-layout-mode="docked"][data-open] {
+      --tw-enter-scale: 1;
+      --tw-enter-translate-x: 1rem;
+      --tw-ease: var(--ease-drawer);
+    }
+
+    [data-slot="dialog-content"][data-layout-mode="docked"][data-closed] {
+      --tw-exit-scale: 1;
+      --tw-exit-translate-x: 1rem;
     }
 
     [data-slot="popover-content"][data-open],
-    [data-slot="select-content"][data-open],
+    [data-slot="select-content"][data-open] {
+      animation: var(--animate-in);
+      --tw-animation-duration: var(--duration-panel);
+      --tw-ease: var(--ease-smooth);
+    }
+
     [data-slot="tooltip-content"][data-open],
     [data-slot="tooltip-content"][data-state="delayed-open"] {
       animation: var(--animate-in);
-      --tw-animation-duration: var(--duration-panel);
-      --tw-ease: var(--ease-lively);
-      --tw-enter-scale: 0.92;
+      --tw-animation-duration: var(--duration-tooltip);
+      --tw-ease: var(--ease-smooth);
     }
 
     [data-slot="popover-content"][data-closed],
@@ -317,11 +384,16 @@
     [data-slot="tooltip-content"][data-closed] {
       animation: var(--animate-out);
       --tw-animation-duration: var(--duration-panel-exit);
-      --tw-ease: var(--ease-exit);
+      --tw-ease: var(--ease-smooth);
+    }
+
+    /* 同一组内连续切换的提示气泡直接出现。 */
+    html [data-slot="tooltip-content"][data-instant] {
+      animation: none;
     }
 
     [data-slot="select-trigger"] svg.lucide-chevron-down {
-      transition: transform var(--duration-micro) var(--ease-spring-pop);
+      transition: transform 200ms var(--ease-smooth);
     }
 
     [data-slot="select-trigger"][data-popup-open] svg.lucide-chevron-down {
@@ -330,106 +402,61 @@
 
     [data-slot="switch-thumb"] {
       transition-duration: var(--duration-micro);
-      transition-timing-function: var(--ease-spring-pop);
+      transition-timing-function: var(--ease-smooth);
     }
 
     [data-slot="tabs-trigger"] {
       transition-duration: var(--duration-micro);
-      transition-timing-function: var(--ease-spring-pop);
+      transition-timing-function: var(--ease-smooth);
     }
 
     [data-slot="tabs-trigger"]:active:not(:disabled):not([aria-disabled="true"]) {
-      scale: 0.95;
-      transition-duration: 35ms;
-      transition-timing-function: ease-out;
-    }
-
-    [data-slot="tabs-content"] {
-      animation: motion-page-enter var(--duration-panel) var(--ease-smooth) both;
-    }
-
-    .motion-page-enter {
-      animation: motion-page-enter var(--duration-page) var(--ease-smooth) both;
+      scale: 0.97;
     }
 
     .motion-panel-enter {
-      animation: motion-panel-enter var(--duration-panel) var(--ease-lively) both;
-    }
-
-    .motion-badge-pop {
-      animation: motion-badge-pop var(--duration-indicator) var(--ease-spring-pop) both;
-    }
-
-    .motion-floating-popup {
-      transform-origin: var(--transform-origin, top);
-      transition-property: opacity, scale, translate;
-      transition-duration: var(--duration-panel);
-      transition-timing-function: var(--ease-lively);
+      @starting-style {
+        scale: 0.96;
+      }
     }
 
     .motion-floating-popup[data-starting-style],
     .motion-floating-popup[data-ending-style] {
-      opacity: 0;
-      scale: 0.9;
-      translate: 0 -6px;
+      scale: 0.96;
     }
 
-    .motion-floating-popup[data-ending-style] {
-      transition-duration: var(--duration-panel-exit);
-      transition-timing-function: var(--ease-exit);
+    .motion-toast {
+      @starting-style {
+        translate: 0 -100%;
+      }
     }
 
-    .motion-card-lift {
-      transition-property: translate, border-color, background-color, box-shadow;
-      transition-duration: var(--duration-panel);
-      transition-timing-function: var(--ease-lively);
+    .motion-toast[data-leaving] {
+      translate: 0 -100%;
     }
 
-    .motion-card-lift:hover {
-      translate: 0 -3px;
+    .motion-badge-pop {
+      animation: motion-badge-pop 200ms var(--ease-smooth) both;
     }
 
-    .motion-sliding-pill {
-      transition-property: transform, width, height;
-      transition-duration: var(--duration-indicator);
-      transition-timing-function: var(--ease-lively);
-      will-change: transform, width, height;
+    @media (hover: hover) and (pointer: fine) {
+      .motion-card-lift:hover {
+        translate: 0 -2px;
+      }
     }
+  }
 
-    .motion-sliding-pill[data-pill-instant="true"] {
-      transition: none !important;
-    }
-
-    .motion-stagger-grid > * {
-      animation: motion-page-enter var(--duration-page) var(--ease-smooth) both;
-    }
-
-    .motion-stagger-grid > *:nth-child(1) {
-      animation-delay: 0ms;
-    }
-    .motion-stagger-grid > *:nth-child(2) {
-      animation-delay: 24ms;
-    }
-    .motion-stagger-grid > *:nth-child(3) {
-      animation-delay: 48ms;
-    }
-    .motion-stagger-grid > *:nth-child(4) {
-      animation-delay: 72ms;
-    }
-    .motion-stagger-grid > *:nth-child(5) {
-      animation-delay: 96ms;
-    }
-    .motion-stagger-grid > *:nth-child(6) {
-      animation-delay: 120ms;
-    }
-    .motion-stagger-grid > *:nth-child(7) {
-      animation-delay: 144ms;
-    }
-    .motion-stagger-grid > *:nth-child(8) {
-      animation-delay: 168ms;
-    }
-    .motion-stagger-grid > *:nth-child(n + 9) {
-      animation-delay: 192ms;
+  /* 减少动态效果：弹层只保留淡入淡出，去掉缩放与位移。 */
+  @media (prefers-reduced-motion: reduce) {
+    html [data-slot="popover-content"]:is([data-open], [data-closed]),
+    html [data-slot="select-content"]:is([data-open], [data-closed]),
+    html [data-slot="tooltip-content"]:is([data-open], [data-closed]) {
+      --tw-enter-scale: 1;
+      --tw-enter-translate-x: 0;
+      --tw-enter-translate-y: 0;
+      --tw-exit-scale: 1;
+      --tw-exit-translate-x: 0;
+      --tw-exit-translate-y: 0;
     }
   }
 }

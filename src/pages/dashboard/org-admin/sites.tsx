@@ -1116,7 +1116,7 @@ function OrganizationSitesAdminContent(): ReactElement | null {
                       </span>
                       <ChevronDown
                         className={cn(
-                          "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop",
+                          "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-smooth",
                           iconPickerOpen && "rotate-180",
                         )}
                       />

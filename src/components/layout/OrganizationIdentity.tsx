@@ -63,7 +63,7 @@ export default function OrganizationIdentity({
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            "text-muted-foreground size-3.5 shrink-0 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop",
+            "text-muted-foreground size-3.5 shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-smooth",
             isOpen && "rotate-180",
           )}
         />

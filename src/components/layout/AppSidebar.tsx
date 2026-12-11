@@ -366,7 +366,7 @@ export default function AppSidebar() {
                     <Icon
                       aria-hidden="true"
                       className={cn(
-                        "size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop motion-safe:group-hover:scale-110",
+                        "size-4 shrink-0",
                         isActive ? "text-accent-soft-foreground" : "text-muted-foreground/80",
                       )}
                     />

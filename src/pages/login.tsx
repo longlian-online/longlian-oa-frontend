@@ -64,8 +64,6 @@ export default function LoginPage() {
     setActiveTab(value as "password" | "code");
   };
 
-  const tabPanelClassName = "motion-page-enter";
-
   const onPasswordSubmit = async (data: PasswordFormData) => {
     try {
       const result = await passwordLogin.mutateAsync(data);
@@ -147,10 +145,7 @@ export default function LoginPage() {
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent
-              value="password"
-              className={activeTab === "password" ? tabPanelClassName : undefined}
-            >
+            <TabsContent value="password">
               <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-2">
                 <div className="space-y-1">
                   <Label htmlFor="username" className={DOC_FIELD_LABEL_CLASS}>
@@ -216,10 +211,7 @@ export default function LoginPage() {
               </form>
             </TabsContent>
 
-            <TabsContent
-              value="code"
-              className={activeTab === "code" ? tabPanelClassName : undefined}
-            >
+            <TabsContent value="code">
               <form onSubmit={codeForm.handleSubmit(onCodeSubmit)} className="space-y-2">
                 <div className="space-y-1">
                   <Label htmlFor="email" className={DOC_FIELD_LABEL_CLASS}>

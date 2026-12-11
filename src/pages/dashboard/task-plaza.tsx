@@ -546,7 +546,7 @@ function ProjectGroupSection({
           <ChevronRight
             aria-hidden="true"
             className={cn(
-              "size-4 text-muted-foreground motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-spring-pop",
+              "size-4 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-smooth",
               expanded && "rotate-90",
             )}
           />
@@ -598,7 +598,7 @@ function ProjectGroupSection({
         <>
           <div
             id={panelId}
-            className="motion-page-enter motion-stagger-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-3 border-t border-border/70 bg-muted/20 p-3 sm:p-4"
+            className="motion-fade-in grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-3 border-t border-border/70 bg-muted/20 p-3 sm:p-4"
           >
             {visibleTasks.map((task) => (
               <PlazaTaskCard
@@ -691,7 +691,7 @@ function PlazaTaskCard({ group, task, claiming, onClaim }: PlazaTaskCardProps) {
   });
 
   return (
-    <div className="motion-card-lift flex flex-col rounded-xl border border-border/80 bg-card p-3.5 hover:border-foreground/20 hover:shadow-[0_4px_14px_-4px_rgb(0_0_0/0.06)] dark:shadow-none">
+    <div className="flex flex-col rounded-xl border border-border/80 bg-card p-3.5 transition-[border-color,box-shadow] duration-200 ease-smooth hover:border-foreground/20 hover:shadow-[0_4px_14px_-4px_rgb(0_0_0/0.06)] dark:shadow-none">
       <div className="flex items-start justify-between gap-2">
         <span
           className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground"

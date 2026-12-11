@@ -92,32 +92,47 @@
 
 ---
 
-## 7. 动效交互规范（轻跃灵动 Lively）
+## 7. 动效交互规范（克制利落）
 
-全站统一使用在 [src/index.css](../src/index.css) 定义的动效 Token 与底层原语，业务页面不再零散手写互相冲突的 `duration-100` / `transition-all`：
+全站统一使用在 [src/index.css](../src/index.css) 定义的动效 Token 与底层原语，业务页面不零散手写 `duration-100`、`transition-all` 或回弹曲线。
 
-### 7.1 分层曲线与时长 Token
+### 7.1 何时动
 
-| Token                                        | 默认值                              | 用途边界                                                              |
-| :------------------------------------------- | :---------------------------------- | :-------------------------------------------------------------------- |
-| `--ease-smooth`                              | `cubic-bezier(0.22, 1, 0.36, 1)`    | 整页路由切换、遮罩渐变与大网格错峰入场（丝滑稳重，无晃动）            |
-| `--ease-lively`                              | `cubic-bezier(0.22, 1.68, 0.36, 1)` | 滑动胶囊、`Tabs` 指示器、Dialog/Popover/Select/Tooltip 弹出与卡片悬停 |
-| `--ease-spring-pop`                          | `cubic-bezier(0.25, 1.9, 0.4, 1)`   | 按钮松手回弹、开关拨动、下拉/折叠箭头翻转、图标悬停与状态徽章点亮     |
-| `--ease-exit`                                | `cubic-bezier(0.4, 0, 0.9, 1)`      | 弹窗、浮层、提示退场（进场轻弹，退场利落）                            |
-| `--duration-micro`                           | `320ms`                             | 按钮松手回弹（按下 `35ms` 压至 `0.92`）、开关滑块、箭头翻转           |
-| `--duration-panel` / `--duration-panel-exit` | `280ms` / `140ms`                   | Dialog、Popover、Select、Tooltip、通知面板、图标选择器与卡片悬停      |
-| `--duration-page`                            | `260ms`                             | 路由页面切换（淡入 + `6px` 微上浮）与卡片网格错峰入场                 |
-| `--duration-indicator`                       | `340ms`                             | 顶栏导航、筛选胶囊、`Tabs` 滑动底块指示器与徽章点亮                   |
+- **高频操作不做入场动画**：路由切换、翻页、筛选、切换 Tab 内容、列表刷新直接呈现结果。[PageTransition](../src/components/layout/PageTransition.tsx) 只按路径重挂载以重置页面草稿，不带动画。
+- **装饰性悬停不动**：导航图标、按钮图标、“新建”卡片图标不做缩放或旋转；箭头类图标允许 `150ms` 内 `0.5` 单位的方向位移提示。
+- **上浮只给整卡可点击的卡片**：`.motion-card-lift` 仅用于整张卡就是链接或按钮的场景（站点卡片、“创建新企划 / 新流程”卡片）。卡片内只有局部按钮时只做描边与阴影变化。
+- **一张卡片只保留一层悬停反馈**：例如企划卡只缩放封面（`1.03`），不叠加卡片上浮、头像大幅放大等效果。
 
-### 7.2 原语覆盖与共享模式
+### 7.2 曲线与时长 Token
 
-- **底层原语统一生效**：在 [src/index.css](../src/index.css) 通过 `[data-slot=...]` 统一赋予 `Button`（`35ms` 极速下压至 `0.92` + `320ms` `--ease-spring-pop` 回弹）、`Dialog`（遮罩平滑渐变 + 内容 `scale(0.9) + 12px` 弹性弹出 / `140ms` 退场）、`Popover` / `Select` / `Tooltip`（含默认对齐触发器的 `Select`，统一 `280ms` 弹性入 / `140ms` 退与下拉箭头翻转）、`Switch` 滑块过渡；[Tabs](../src/components/ui/tabs.tsx) 内置 Base UI 原生 `TabsPrimitive.Indicator` 弹性滑动底块。
+| Token                                        | 默认值                             | 用途边界                                                     |
+| :------------------------------------------- | :--------------------------------- | :----------------------------------------------------------- |
+| `--ease-smooth`                              | `cubic-bezier(0.23, 1, 0.32, 1)`   | 进场、退场、按压、箭头翻转等全部 UI 默认曲线，不过冲         |
+| `--ease-move`                                | `cubic-bezier(0.77, 0, 0.175, 1)`  | 元素在屏内移动：滑动胶囊、`Tabs` 指示器                      |
+| `--ease-drawer`                              | `cubic-bezier(0.32, 0.72, 0, 1)`   | 侧边停靠面板滑入（附件预览停靠模式）                         |
+| `--duration-micro`                           | `160ms`                            | 按钮按压（`scale(0.97)`）、`Tabs` 按压、开关滑块             |
+| `--duration-tooltip`                         | `125ms`                            | Tooltip 进场；同组连续切换（`data-instant`）时不做动画       |
+| `--duration-panel` / `--duration-panel-exit` | `180ms` / `140ms`                  | Popover、Select、菜单、通知面板、图标选择器、展开内容淡入    |
+| `--duration-dialog`                          | `220ms`                            | Dialog 与遮罩进场                                            |
+| `--duration-indicator`                       | `200ms`                            | 顶栏、侧栏、筛选胶囊与 `Tabs` 的滑动指示器                   |
+
+颜色、描边、背景的悬停变化统一用 `150ms` `ease`。UI 动画不超过 `300ms`，Toast 例外（见下）。禁止使用 ease-in 类曲线和带过冲的回弹曲线。
+
+### 7.3 原语覆盖与共享模式
+
+- **底层原语统一生效**：在 [src/index.css](../src/index.css) 通过 `[data-slot=...]` 统一赋予：
+  - `Button`：颜色类属性 `150ms` `ease`；按压 `scale(0.97)`，按下与松开均为 `160ms` `--ease-smooth`。
+  - `Dialog`：遮罩与内容 `220ms` 进场，内容 `scale(0.96)` 起，`140ms` 退场；附件预览居中 / 最大化时从 `scale(0.98)` 起，停靠模式从右侧 `1rem` 沿 `--ease-drawer` 滑入。
+  - `Popover` / `Select`：`180ms` 进场、`140ms` 退场，从触发点 `var(--transform-origin)` 以 `scale(0.95)` 展开；下拉箭头 `200ms` 翻转。
+  - `Tooltip`：`125ms` 进场，同组连续悬停直接出现。
+  - `Switch` 滑块与 `Tabs` 触发器：`160ms` `--ease-smooth`。
 - **共享语义工具类**：
-  - `.motion-page-enter`：页面级与面板内容入场（`260ms` 淡入 + `6px` 上浮，稳重无晃）。
-  - `.motion-floating-popup`：手写 `@base-ui/react` `Popover.Popup` / `PreviewCard.Popup` 统一的 `data-starting-style` / `data-ending-style` 弹性进场（`scale(0.9)` `280ms`）与利落退场（`140ms`）。
-  - `.motion-panel-enter`：条件挂载浮层（通知面板、图标选择器、全局 `$tip` 提示）的锚点弹性展开。
-  - `.motion-card-lift`：展柜与列表卡片统一 `-3px` 弹性轻跃托举，与描边、阴影过渡同步。
-  - `.motion-stagger-grid`：网格前 8 项卡片自动 `24ms` 递增错峰入场，第 9 项起延迟封顶 `192ms`，不使用内联 `style`。
-  - `.motion-badge-pop`：新状态徽章或未读角标弹性点亮（`scale(0.68)` 起跳）。
-- **滑动胶囊指示器**：顶栏主导航、企划类型筛选胶囊、任务大厅阶段范围切换统一使用 [useSlidingPill](../src/hooks/useSlidingPill.ts)，`Tabs` 使用原生 `TabsPrimitive.Indicator`，首帧精准定位、后续切换沿 `--ease-lively` 弹性滑动；在未测得有效尺寸或 `prefers-reduced-motion: reduce` 时自动回退为静态激活底色。
-- **无障碍兜底**：所有位移、缩放、错峰与弹性回弹均包裹在 `@media (prefers-reduced-motion: no-preference)` 内，尊重用户系统偏好，并禁止对静态状态点使用脉冲动画。
+  - `.motion-fade-in`：条件挂载的展开内容（任务大厅企划分组、历史任务提交记录）只做 `180ms` 透明度淡入，基于 `@starting-style`。
+  - `.motion-panel-enter`：条件挂载的浮层（通知面板、图标选择器、发版提示）以 `scale(0.96)` + 淡入进场，原点由组件的 `origin-*` 指定。
+  - `.motion-floating-popup`：手写 `@base-ui/react` `Popover.Popup` / `Menu.Popup` / `PreviewCard.Popup` 的 `data-starting-style` / `data-ending-style` 进退场（`scale(0.96)`，`180ms` / `140ms`）。
+  - `.motion-toast`：全局 `$tip` 提示自上方 `translateY(-100%)` 以 `400ms` `ease` 进场，关闭或超时后 `200ms` 淡出再移除。
+  - `.motion-card-lift`：整卡可点击的卡片悬停上浮 `2px`（`200ms` `--ease-smooth`），仅在 `(hover: hover) and (pointer: fine)` 下生效。
+  - `.motion-badge-pop`：未读角标从 `scale(0.5)` `200ms` 点亮。
+- **滑动胶囊指示器**：顶栏主导航、侧栏、企划类型筛选胶囊、任务大厅阶段范围切换统一使用 [useSlidingPill](../src/hooks/useSlidingPill.ts)，`Tabs` 使用原生 `TabsPrimitive.Indicator`；首帧直接定位，后续切换沿 `--ease-move` `200ms` 滑动。在未测得有效尺寸或 `prefers-reduced-motion: reduce` 时回退为静态激活底色。
+- **进度条**：上传进度用全宽条 `translateX` 推进（`150ms` `linear`），不过渡 `width`。
+- **无障碍兜底**：位移、缩放与按压动画包裹在 `@media (prefers-reduced-motion: no-preference)` 内；减少动态效果时弹层只保留淡入淡出，颜色过渡照常。禁止对静态状态点使用脉冲动画。
