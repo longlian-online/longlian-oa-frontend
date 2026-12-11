@@ -14,7 +14,6 @@ import CenteredLoading from "@/components/CenteredLoading";
 import { DocFieldRow, DocTitleField } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
 import StableButtonLabel from "@/components/StableButtonLabel";
@@ -473,9 +472,5 @@ function OrganizationProjectTypesContent() {
 }
 
 export default function OrganizationProjectTypesPage() {
-  return (
-    <OrganizationAdminGuard>
-      <OrganizationProjectTypesContent />
-    </OrganizationAdminGuard>
-  );
+  return <OrganizationProjectTypesContent />;
 }

@@ -27,6 +27,7 @@ import { getSessionSnapshot, saveCurrentOrganization } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
 import { usePageQuery } from "@/hooks/usePageQuery";
+import { usePermission } from "@/hooks/usePermission";
 import {
   assignOrganizationMemberRoles,
   changeMemberStatus,
@@ -38,7 +39,6 @@ import KeywordSearch from "@/components/KeywordSearch";
 import EmptyState from "@/components/EmptyState";
 import FilterSelectContent from "@/components/FilterSelectContent";
 import ListPageLayout from "@/components/ListPageLayout";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import PaginationBar from "@/components/PaginationBar";
 import RemoteImage from "@/components/RemoteImage";
 import StableButtonLabel from "@/components/StableButtonLabel";
@@ -103,6 +103,8 @@ function submitTaskDisplayName(baseTaskName: string | undefined, baseTaskId: str
 }
 
 function OrganizationMembersContent() {
+  const { role: actorRole } = usePermission();
+  const currentUserId = getSessionSnapshot().userId;
   const confirm = useConfirm();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -467,10 +469,7 @@ function OrganizationMembersContent() {
                       </TableCell>
                       <TableCell className="py-3.5 pr-5 text-right">
                         <div className="flex justify-end gap-1">
-                          {canEditOrganizationMemberRole(
-                            getSessionSnapshot().role,
-                            member.orgRole,
-                          ) ? (
+                          {canEditOrganizationMemberRole(actorRole, member.orgRole) ? (
                             <Button
                               type="button"
                               variant="ghost"
@@ -490,29 +489,32 @@ function OrganizationMembersContent() {
                             <ClipboardList className="size-4" />
                             统计
                           </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            aria-label={disabled ? "启用成员" : "禁用成员"}
-                            title={disabled ? "启用成员" : "禁用成员"}
-                            disabled={mutatingId === member.id}
-                            className={
-                              disabled
-                                ? "text-muted-foreground"
-                                : "text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            }
-                            onClick={() => void handleStatusChange(member)}
-                          >
-                            {mutatingId === member.id ? (
-                              <Loader2 className="size-4 animate-spin" />
-                            ) : disabled ? (
-                              <CheckCircle2 className="size-4" />
-                            ) : (
-                              <Ban className="size-4" />
-                            )}
-                            {disabled ? "启用" : "禁用"}
-                          </Button>
+                          {!isOrganizationOwnerRole(member.orgRole) &&
+                          member.userId !== currentUserId ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              aria-label={disabled ? "启用成员" : "禁用成员"}
+                              title={disabled ? "启用成员" : "禁用成员"}
+                              disabled={mutatingId === member.id}
+                              className={
+                                disabled
+                                  ? "text-muted-foreground"
+                                  : "text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              }
+                              onClick={() => void handleStatusChange(member)}
+                            >
+                              {mutatingId === member.id ? (
+                                <Loader2 className="size-4 animate-spin" />
+                              ) : disabled ? (
+                                <CheckCircle2 className="size-4" />
+                              ) : (
+                                <Ban className="size-4" />
+                              )}
+                              {disabled ? "启用" : "禁用"}
+                            </Button>
+                          ) : null}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -857,9 +859,5 @@ function OrganizationMembersContent() {
 }
 
 export default function OrganizationMembersPage() {
-  return (
-    <OrganizationAdminGuard>
-      <OrganizationMembersContent />
-    </OrganizationAdminGuard>
-  );
+  return <OrganizationMembersContent />;
 }

@@ -22,7 +22,12 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 
-import { hasOrgPermission, isOrganizationOwnerRole } from "@/lib/organizationRole";
+import {
+  ORG_PERMISSIONS,
+  evaluateOrgPermission,
+  type PermissionRequirement,
+} from "@/lib/permissions";
+import { firstAccessibleOrgAdminPath as resolveFirstAccessibleOrgAdminPath } from "@/lib/routeAccess";
 import { prefetchApiQuery } from "@/lib/routeQuery";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { usePendingPathname } from "@/hooks/usePendingPathname";
@@ -41,8 +46,7 @@ interface SidebarItem {
   label: string;
   icon?: LucideIcon;
   activePrefixes: readonly string[];
-  permission?: string;
-  ownerOnly?: boolean;
+  requirement?: PermissionRequirement;
 }
 
 interface SidebarSection {
@@ -80,35 +84,35 @@ const orgAdminSections: readonly SidebarSection[] = [
         label: "企划",
         icon: FolderKanban,
         activePrefixes: ["/dashboard/org-admin/projects"],
-        permission: "org:projects",
+        requirement: { permission: ORG_PERMISSIONS.PROJECTS },
       },
       {
         to: "/dashboard/org-admin/files",
         label: "文件",
         icon: FolderOpen,
         activePrefixes: ["/dashboard/org-admin/files"],
-        permission: "org:files",
+        requirement: { permission: ORG_PERMISSIONS.FILES },
       },
       {
         to: "/dashboard/org-admin/project-types",
         label: "企划类型",
         icon: Tags,
         activePrefixes: ["/dashboard/org-admin/project-types"],
-        permission: "org:project-types",
+        requirement: { permission: ORG_PERMISSIONS.PROJECT_TYPES },
       },
       {
         to: "/dashboard/org-admin/preset-tags",
         label: "标签",
         icon: Tag,
         activePrefixes: ["/dashboard/org-admin/preset-tags"],
-        permission: "org:preset-tags",
+        requirement: { permission: ORG_PERMISSIONS.PRESET_TAGS },
       },
       {
         to: "/dashboard/org-admin/preset-fields",
         label: "表单字段",
         icon: SlidersHorizontal,
         activePrefixes: ["/dashboard/org-admin/preset-fields"],
-        permission: "org:preset-fields",
+        requirement: { permission: ORG_PERMISSIONS.PRESET_FIELDS },
       },
     ],
   },
@@ -120,42 +124,42 @@ const orgAdminSections: readonly SidebarSection[] = [
         label: "成员",
         icon: Users,
         activePrefixes: ["/dashboard/org-admin/members"],
-        permission: "org:members",
+        requirement: { permission: ORG_PERMISSIONS.MEMBERS },
       },
       {
         to: "/dashboard/org-admin/overview",
         label: "协作概况",
         icon: BarChart3,
         activePrefixes: ["/dashboard/org-admin/overview"],
-        permission: "org:overview",
+        requirement: { permission: ORG_PERMISSIONS.OVERVIEW },
       },
       {
         to: "/dashboard/org-admin/roles",
         label: "角色",
         icon: ShieldCheck,
         activePrefixes: ["/dashboard/org-admin/roles"],
-        ownerOnly: true,
+        requirement: { ownerOnly: true },
       },
       {
         to: "/dashboard/org-admin/invites",
         label: "邀请码",
         icon: Ticket,
         activePrefixes: ["/dashboard/org-admin/invites"],
-        permission: "org:invites",
+        requirement: { permission: ORG_PERMISSIONS.INVITES },
       },
       {
         to: "/dashboard/org-admin/applications",
         label: "入组申请",
         icon: UserPlus,
         activePrefixes: ["/dashboard/org-admin/applications"],
-        permission: "org:applications",
+        requirement: { permission: ORG_PERMISSIONS.APPLICATIONS },
       },
       {
         to: "/dashboard/org-admin/deletion-requests",
         label: "删除请求",
         icon: Trash2,
         activePrefixes: ["/dashboard/org-admin/deletion-requests"],
-        permission: "org:deletion-requests",
+        requirement: { permission: ORG_PERMISSIONS.DELETION_REQUESTS },
       },
     ],
   },
@@ -167,28 +171,28 @@ const orgAdminSections: readonly SidebarSection[] = [
         label: "任务",
         icon: ListChecks,
         activePrefixes: ["/dashboard/org-admin/tasks"],
-        permission: "org:tasks",
+        requirement: { permission: ORG_PERMISSIONS.TASKS },
       },
       {
         to: "/dashboard/org-admin/workflows",
         label: "工作流",
         icon: GitBranch,
         activePrefixes: ["/dashboard/org-admin/workflows", "/dashboard/org-admin/create"],
-        permission: "org:workflows",
+        requirement: { permission: ORG_PERMISSIONS.WORKFLOWS },
       },
       {
         to: "/dashboard/org-admin/webhooks",
         label: "Webhook",
         icon: Webhook,
         activePrefixes: ["/dashboard/org-admin/webhooks"],
-        permission: "org:webhooks",
+        requirement: { permission: ORG_PERMISSIONS.WEBHOOKS },
       },
       {
         to: "/dashboard/org-admin/settings",
         label: "组织设置",
         icon: Settings,
         activePrefixes: ["/dashboard/org-admin/settings"],
-        permission: "org:settings",
+        requirement: { permission: ORG_PERMISSIONS.SETTINGS },
       },
     ],
   },
@@ -200,7 +204,7 @@ const orgAdminSections: readonly SidebarSection[] = [
         label: "站点导航",
         icon: Globe,
         activePrefixes: ["/dashboard/org-admin/sites"],
-        permission: "org:sites",
+        requirement: { permission: ORG_PERMISSIONS.SITES },
       },
     ],
   },
@@ -211,13 +215,8 @@ function isOrgAdminItemAccessible(
   role: string | null | undefined,
   permissions: readonly string[] | undefined,
 ): boolean {
-  if (item.ownerOnly) {
-    return isOrganizationOwnerRole(role);
-  }
-  if (item.permission) {
-    return hasOrgPermission(permissions, item.permission, role);
-  }
-  return true;
+  if (!item.requirement) return true;
+  return evaluateOrgPermission({ role, permissions }, item.requirement);
 }
 
 function visibleOrgAdminSections(
@@ -236,8 +235,7 @@ export function firstAccessibleOrgAdminPath(
   role: string | null | undefined,
   permissions: readonly string[] | undefined,
 ): string | null {
-  const sections = visibleOrgAdminSections(role, permissions);
-  return sections[0]?.items[0]?.to ?? null;
+  return resolveFirstAccessibleOrgAdminPath({ role, permissions });
 }
 
 function isSidebarItemActive(

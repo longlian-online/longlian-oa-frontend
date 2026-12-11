@@ -50,7 +50,6 @@ import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
 import { firstAccessibleOrgAdminPath } from "@/components/layout/AppSidebar";
 import ListPageLayout from "@/components/ListPageLayout";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import PaginationBar from "@/components/PaginationBar";
 import RemoteImage from "@/components/RemoteImage";
 import SiteIcon from "@/components/SiteIcon";
@@ -1295,9 +1294,5 @@ function OrganizationSitesAdminContent(): ReactElement | null {
 }
 
 export default function OrganizationSitesAdminPage(): ReactElement {
-  return (
-    <OrganizationAdminGuard>
-      <OrganizationSitesAdminContent />
-    </OrganizationAdminGuard>
-  );
+  return <OrganizationSitesAdminContent />;
 }

@@ -10,7 +10,6 @@ import {
   updateOrgRole,
 } from "@/api/organizationAdmin";
 import { DocTitleField } from "@/components/DocForm";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import { $tip } from "@/components/tip";
 import StableButtonLabel from "@/components/StableButtonLabel";
 import { Badge } from "@/components/ui/badge";
@@ -435,9 +434,5 @@ function OrganizationRolesContent(): ReactElement {
 }
 
 export default function OrganizationRolesPage(): ReactElement {
-  return (
-    <OrganizationAdminGuard>
-      <OrganizationRolesContent />
-    </OrganizationAdminGuard>
-  );
+  return <OrganizationRolesContent />;
 }

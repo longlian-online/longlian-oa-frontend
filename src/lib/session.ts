@@ -1,7 +1,5 @@
 import type { AdminLoginVO, LoginVO } from "@/types/auth";
 
-import { isOrganizationManagerRole } from "@/lib/organizationRole";
-
 const TOKEN_KEY = "token";
 const USER_ID_KEY = "userId";
 const REFRESH_TOKEN_KEY = "refreshToken";
@@ -119,10 +117,6 @@ export function getSessionRole(): string | null {
 
 function usableOrgId(orgId: string | null | undefined): string | null {
   return typeof orgId === "string" && /^[1-9]\d*$/.test(orgId) ? orgId : null;
-}
-
-export function isOrganizationAdmin(): boolean {
-  return isOrganizationManagerRole(getSessionRole());
 }
 
 export interface SessionSnapshot {

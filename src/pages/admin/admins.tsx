@@ -4,6 +4,7 @@ import { Loader2, Lock, Plus, Trash2, UserRound } from "lucide-react";
 import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
 import { useConfirm } from "@/hooks/useConfirm";
 import { usePageQuery } from "@/hooks/usePageQuery";
+import { useAdminPermission } from "@/hooks/usePermission";
 import { createAdmin, deleteAdmin } from "@/api/admin";
 import AdminLayout from "@/components/AdminLayout";
 import { DocFieldRow } from "@/components/DocForm";
@@ -44,6 +45,7 @@ function formatAdminRole(role?: string): string {
 }
 
 export default function AdminsPage() {
+  const { isRootAdmin } = useAdminPermission();
   const createAdminMutation = useApiMutation<
     Awaited<ReturnType<typeof createAdmin>>,
     Parameters<typeof createAdmin>
@@ -118,10 +120,12 @@ export default function AdminsPage() {
           <div className="text-sm text-muted-foreground tabular-nums">
             共 {formatNumber(total)} 位管理员
           </div>
-          <Button type="button" onClick={() => setDialogOpen(true)}>
-            <Plus className="size-4" />
-            新增管理员
-          </Button>
+          {isRootAdmin && (
+            <Button type="button" onClick={() => setDialogOpen(true)}>
+              <Plus className="size-4" />
+              新增管理员
+            </Button>
+          )}
         </div>
         {listQuery.isError && !listQuery.data ? (
           <Button variant="outline" className="self-start" onClick={() => void listQuery.refetch()}>
@@ -190,21 +194,23 @@ export default function AdminsPage() {
                           {formatDate(admin.lastLoginAt)}
                         </TableCell>
                         <TableCell className="py-3.5 pr-5 text-right">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled={isDeleting}
-                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            onClick={() => void handleDelete(admin)}
-                          >
-                            {isDeleting ? (
-                              <Loader2 className="size-4 animate-spin" />
-                            ) : (
-                              <Trash2 className="size-4 text-destructive" />
-                            )}
-                            删除
-                          </Button>
+                          {isRootAdmin && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={isDeleting}
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              onClick={() => void handleDelete(admin)}
+                            >
+                              {isDeleting ? (
+                                <Loader2 className="size-4 animate-spin" />
+                              ) : (
+                                <Trash2 className="size-4 text-destructive" />
+                              )}
+                              删除
+                            </Button>
+                          )}
                         </TableCell>
                       </TableRow>
                     );
