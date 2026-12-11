@@ -200,7 +200,7 @@ export default function WorkshopPage() {
                 className={
                   selectedType === "all"
                     ? "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-accent-soft-border bg-accent-soft px-3 text-xs font-medium text-accent-soft-foreground transition-colors"
-                    : "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-transparent bg-transparent px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
+                    : "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-transparent bg-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
                 }
                 aria-pressed={selectedType === "all"}
                 onClick={() => {
@@ -217,7 +217,7 @@ export default function WorkshopPage() {
                   className={
                     selectedType === type.name
                       ? "h-8 max-w-44 shrink-0 cursor-pointer truncate rounded-full border border-accent-soft-border bg-accent-soft px-3 text-xs font-medium text-accent-soft-foreground transition-colors"
-                      : "h-8 max-w-44 shrink-0 cursor-pointer truncate rounded-full border border-transparent bg-transparent px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
+                      : "h-8 max-w-44 shrink-0 cursor-pointer truncate rounded-full border border-transparent bg-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
                   }
                   aria-pressed={selectedType === type.name}
                   onClick={() => {
@@ -236,7 +236,7 @@ export default function WorkshopPage() {
               className={
                 isMyCreated
                   ? "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-accent-soft-border bg-accent-soft px-3 text-xs font-medium text-accent-soft-foreground transition-colors"
-                  : "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-transparent bg-transparent px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
+                  : "h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-transparent bg-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
               }
               aria-pressed={isMyCreated}
               onClick={() => {

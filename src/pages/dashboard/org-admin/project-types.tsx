@@ -17,6 +17,7 @@ import KeywordSearch from "@/components/KeywordSearch";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import ProjectTypeCustomFormEditor from "@/components/ProjectTypeCustomFormEditor";
 import { $tip } from "@/components/tip";
 import { DOC_COMPACT_TITLE_INPUT_CLASS, DOC_INPUT_CLASS } from "@/lib/formStyles";
@@ -261,23 +262,25 @@ function OrganizationProjectTypesContent() {
       ) : (
         <>
           <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="bg-muted/35 hover:bg-muted/35">
-                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[26%] pl-5 text-xs font-medium text-muted-foreground">
                     类型名称
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[10%] text-xs font-medium text-muted-foreground">
                     优先级
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[14%] text-xs font-medium text-muted-foreground">
                     创建人
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[20%] text-xs font-medium text-muted-foreground">
                     创建时间
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
-                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[10%] text-xs font-medium text-muted-foreground">
+                    状态
+                  </TableHead>
+                  <TableHead className="w-[20%] pr-5 text-right text-xs font-medium text-muted-foreground">
                     操作
                   </TableHead>
                 </TableRow>
@@ -457,10 +460,10 @@ function OrganizationProjectTypesContent() {
               disabled={mutatingId === (editingType?.id ?? "new")}
               onClick={() => void handleSaveType()}
             >
-              {mutatingId === (editingType?.id ?? "new") ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : null}
-              保存
+              <StableButtonLabel
+                active="保存"
+                loading={mutatingId === (editingType?.id ?? "new")}
+              />
             </Button>
           </DialogFooter>
         </DialogContent>

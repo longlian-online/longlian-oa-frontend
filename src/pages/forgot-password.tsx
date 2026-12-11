@@ -12,6 +12,8 @@ import { newPasswordSchema } from "@/lib/password";
 import { cn } from "@/lib/utils";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import { $tip } from "@/components/tip";
+import FieldError from "@/components/FieldError";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -98,7 +100,7 @@ export default function ForgotPasswordPage() {
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-2">
             <div className="space-y-1">
               <Label htmlFor="email" className={DOC_FIELD_LABEL_CLASS}>
                 邮箱
@@ -112,9 +114,7 @@ export default function ForgotPasswordPage() {
                 className={DOC_SOFT_INPUT_CLASS}
                 {...form.register("email")}
               />
-              {form.formState.errors.email && (
-                <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>
-              )}
+              <FieldError message={form.formState.errors.email?.message} />
             </div>
 
             <div className="space-y-1">
@@ -144,12 +144,13 @@ export default function ForgotPasswordPage() {
                   disabled={isSending}
                   onClick={() => void handleSendCode()}
                 >
-                  {isSending ? "发送中..." : hasSent ? "重新发送" : "发送验证码"}
+                  <StableButtonLabel
+                    active={isSending ? "发送中..." : hasSent ? "重新发送" : "发送验证码"}
+                    labels={["发送验证码", "发送中...", "重新发送"]}
+                  />
                 </Button>
               </div>
-              {form.formState.errors.code && (
-                <p className="text-xs text-destructive">{form.formState.errors.code.message}</p>
-              )}
+              <FieldError message={form.formState.errors.code?.message} />
             </div>
 
             <div className="space-y-1">
@@ -179,9 +180,7 @@ export default function ForgotPasswordPage() {
                   )}
                 </button>
               </div>
-              {form.formState.errors.password && (
-                <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>
-              )}
+              <FieldError message={form.formState.errors.password?.message} />
             </div>
 
             <div className="space-y-1">
@@ -211,14 +210,10 @@ export default function ForgotPasswordPage() {
                   )}
                 </button>
               </div>
-              {form.formState.errors.confirmPassword && (
-                <p className="text-xs text-destructive">
-                  {form.formState.errors.confirmPassword.message}
-                </p>
-              )}
+              <FieldError message={form.formState.errors.confirmPassword?.message} />
             </div>
 
-            <Button type="submit" className="mt-2 h-10 w-full rounded-full" disabled={isResetting}>
+            <Button type="submit" className="mt-1 h-10 w-full rounded-full" disabled={isResetting}>
               {isResetting ? "重置中..." : "确认重置密码"}
             </Button>
           </form>

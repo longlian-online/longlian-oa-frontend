@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import { Monitor, Server, Tag } from "lucide-react";
 
 import { DocFieldRow, DocTitleField } from "@/components/DocForm";
+import FieldError from "@/components/FieldError";
 import ReleaseMarkdown from "@/components/ReleaseMarkdown";
 import { formatNumber } from "@/lib/format";
 import { getListReturnTo } from "@/lib/listReturnTo";
@@ -211,8 +212,8 @@ export default function ProductReleaseEditor({
         </div>
       </section>
 
-      {error ? <p className="pt-4 text-sm text-destructive">{error}</p> : null}
-      <div className="flex flex-wrap justify-end gap-2 pt-4">
+      <FieldError message={error} className="mt-3 min-h-5 text-sm leading-5" />
+      <div className="flex flex-wrap justify-end gap-2 pt-2">
         <Button
           type="button"
           variant="ghost"

@@ -211,7 +211,7 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
             </div>
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-6 lg:px-8 lg:py-7">
+        <main className="flex-1 overflow-y-auto px-4 py-4 [scrollbar-gutter:stable] md:px-6 md:py-6 lg:px-8 lg:py-7">
           <PageTransition className="@container min-h-full">
             <div className="mb-5 shrink-0">
               <h1 className="text-xl font-semibold tracking-tight">{title}</h1>

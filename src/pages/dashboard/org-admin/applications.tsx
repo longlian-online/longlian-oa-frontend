@@ -1,5 +1,5 @@
 import { useState, type ComponentProps, type ComponentType } from "react";
-import { Check, Clock3, Loader2, UserRound, X } from "lucide-react";
+import { Check, Clock3, UserRound, X } from "lucide-react";
 
 import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
 import { usePageQuery } from "@/hooks/usePageQuery";
@@ -12,6 +12,7 @@ import ListPageLayout from "@/components/ListPageLayout";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import PaginationBar from "@/components/PaginationBar";
 import RemoteImage from "@/components/RemoteImage";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { $tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -135,17 +136,19 @@ function OrganizationApplicationsContent() {
       ) : (
         <>
           <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="bg-muted/35 hover:bg-muted/35">
-                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[40%] pl-5 text-xs font-medium text-muted-foreground">
                     申请人
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[24%] text-xs font-medium text-muted-foreground">
                     申请时间
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
-                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[14%] text-xs font-medium text-muted-foreground">
+                    状态
+                  </TableHead>
+                  <TableHead className="w-[22%] pr-5 text-right text-xs font-medium text-muted-foreground">
                     操作
                   </TableHead>
                 </TableRow>
@@ -282,8 +285,10 @@ function OrganizationApplicationsContent() {
               disabled={reviewLoading}
               onClick={() => void handleReview()}
             >
-              {reviewLoading && <Loader2 className="size-4 animate-spin" />}
-              确认{reviewAction === "APPROVED" ? "通过" : "拒绝"}
+              <StableButtonLabel
+                active={`确认${reviewAction === "APPROVED" ? "通过" : "拒绝"}`}
+                loading={reviewLoading}
+              />
             </Button>
           </DialogFooter>
         </DialogContent>

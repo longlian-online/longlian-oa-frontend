@@ -111,7 +111,7 @@ export default function AppLayout(): ReactElement {
           </div>
           <main
             ref={mainRef}
-            className="min-w-0 flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-6 lg:px-8 lg:py-7"
+            className="min-w-0 flex-1 overflow-y-auto px-4 py-4 [scrollbar-gutter:stable] md:px-6 md:py-6 lg:px-8 lg:py-7"
           >
             {showPageLoading ? (
               <PageLoading message="页面加载中..." className="h-full" />

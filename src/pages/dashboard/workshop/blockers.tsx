@@ -388,9 +388,9 @@ export default function WorkshopBlockersPage() {
               aria-pressed={onlyRejected}
               onClick={() => updateView({ rejected: onlyRejected ? null : "1", page: 1 })}
               className={cn(
-                "h-8 cursor-pointer rounded-full border px-3 text-xs transition-colors",
+                "h-8 cursor-pointer rounded-full border px-3 text-xs font-medium transition-colors",
                 onlyRejected
-                  ? "border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground"
+                  ? "border-accent-soft-border bg-accent-soft text-accent-soft-foreground"
                   : "border-border/80 bg-background text-muted-foreground hover:text-foreground",
               )}
             >

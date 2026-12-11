@@ -107,21 +107,25 @@ function DeletionRequestsContent() {
       ) : (
         <>
           <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="bg-muted/35 hover:bg-muted/35">
-                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[10%] pl-5 text-xs font-medium text-muted-foreground">
                     类型
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">名称</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">原因</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[20%] text-xs font-medium text-muted-foreground">
+                    名称
+                  </TableHead>
+                  <TableHead className="w-[28%] text-xs font-medium text-muted-foreground">
+                    原因
+                  </TableHead>
+                  <TableHead className="w-[12%] text-xs font-medium text-muted-foreground">
                     申请人
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[16%] text-xs font-medium text-muted-foreground">
                     申请时间
                   </TableHead>
-                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[14%] pr-5 text-right text-xs font-medium text-muted-foreground">
                     操作
                   </TableHead>
                 </TableRow>

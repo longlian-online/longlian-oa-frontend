@@ -31,6 +31,7 @@ import PageLoading from "@/components/PageLoading";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
 import { $tip } from "@/components/tip";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -652,8 +653,7 @@ function BaseTaskManagementContent() {
               disabled={saving || !form.name.trim()}
               onClick={() => void handleSave()}
             >
-              {saving && <Loader2 data-icon="inline-start" className="animate-spin" />}
-              {editingTask ? "保存修改" : "创建"}
+              <StableButtonLabel active={editingTask ? "保存修改" : "创建"} loading={saving} />
             </Button>
           </DialogFooter>
         </DialogContent>

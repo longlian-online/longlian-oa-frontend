@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 
+import FieldError from "@/components/FieldError";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -58,11 +60,12 @@ export default function OwnerTaskActionDialog({
             当前执行人：{instance.assigneeNickname || instance.assigneeId || "未知成员"}。
           </DialogDescription>
         </DialogHeader>
-        {failed && (
-          <p role="alert" className="text-sm text-destructive">
-            操作未完成，请查看错误提示；若任务已变更，请取消并刷新后重新操作。
-          </p>
-        )}
+        <FieldError
+          message={
+            failed ? "操作未完成，请查看错误提示；若任务已变更，请取消并刷新后重新操作。" : null
+          }
+          className="min-h-5 text-sm leading-5"
+        />
         <DialogFooter>
           <Button variant="ghost" className="rounded-full" disabled={submitting} onClick={close}>
             取消
@@ -73,7 +76,10 @@ export default function OwnerTaskActionDialog({
             disabled={submitting}
             onClick={() => void confirm()}
           >
-            {submitting ? "处理中…" : "确认取消接取"}
+            <StableButtonLabel
+              active={submitting ? "处理中…" : "确认取消接取"}
+              labels={["确认取消接取", "处理中…"]}
+            />
           </Button>
         </DialogFooter>
       </DialogContent>

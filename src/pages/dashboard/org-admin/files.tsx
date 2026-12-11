@@ -1157,15 +1157,17 @@ function DetailsTable({
   onContextMenu: (entry: OrgFileEntryVO, event: MouseEvent) => void;
 }): ReactElement {
   return (
-    <table className="w-full min-w-[40rem] border-separate border-spacing-0 text-sm">
+    <table className="w-full min-w-[40rem] table-fixed border-separate border-spacing-0 text-sm">
       <thead className="sticky top-0 z-10 bg-muted text-left text-xs text-muted-foreground">
         <tr>
-          <th className="border-b border-border px-4 py-2.5 font-medium">名称</th>
-          <th className="border-b border-border px-3 py-2.5 font-medium">任务</th>
-          <th className="border-b border-border px-3 py-2.5 font-medium">版本</th>
-          <th className="border-b border-border px-3 py-2.5 font-medium">提交人</th>
-          <th className="border-b border-border px-3 py-2.5 font-medium">提交时间</th>
-          <th className="border-b border-border px-4 py-2.5 text-right font-medium">大小</th>
+          <th className="w-[34%] border-b border-border px-4 py-2.5 font-medium">名称</th>
+          <th className="w-[16%] border-b border-border px-3 py-2.5 font-medium">任务</th>
+          <th className="w-[10%] border-b border-border px-3 py-2.5 font-medium">版本</th>
+          <th className="w-[12%] border-b border-border px-3 py-2.5 font-medium">提交人</th>
+          <th className="w-[18%] border-b border-border px-3 py-2.5 font-medium">提交时间</th>
+          <th className="w-[10%] border-b border-border px-4 py-2.5 text-right font-medium">
+            大小
+          </th>
         </tr>
       </thead>
       <tbody>

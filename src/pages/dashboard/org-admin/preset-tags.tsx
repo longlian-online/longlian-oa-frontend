@@ -13,6 +13,7 @@ import KeywordSearch from "@/components/KeywordSearch";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import ProjectMetadataTag, {
   PROJECT_METADATA_TAG_COLOR_LABELS,
 } from "@/components/ProjectMetadataTag";
@@ -218,16 +219,16 @@ function OrganizationPresetTagsContent() {
       ) : (
         <>
           <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="bg-muted/35 hover:bg-muted/35">
-                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[50%] pl-5 text-xs font-medium text-muted-foreground">
                     标签名
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[24%] text-xs font-medium text-muted-foreground">
                     优先级
                   </TableHead>
-                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[26%] pr-5 text-right text-xs font-medium text-muted-foreground">
                     操作
                   </TableHead>
                 </TableRow>
@@ -385,10 +386,7 @@ function OrganizationPresetTagsContent() {
               disabled={mutatingId === (editingTag?.id ?? "new")}
               onClick={() => void handleSave()}
             >
-              {mutatingId === (editingTag?.id ?? "new") ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : null}
-              保存
+              <StableButtonLabel active="保存" loading={mutatingId === (editingTag?.id ?? "new")} />
             </Button>
           </DialogFooter>
         </DialogContent>

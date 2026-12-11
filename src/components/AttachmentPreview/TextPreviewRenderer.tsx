@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactElement } from "react";
 import { Check, Copy, Search, WrapText, X } from "lucide-react";
 
+import StableButtonLabel from "@/components/StableButtonLabel";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -162,7 +164,7 @@ export default function TextPreviewRenderer({ bytes }: TextPreviewRendererProps)
             onClick={() => void handleCopy()}
           >
             {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-            {copied ? "已复制" : "复制"}
+            <StableButtonLabel active={copied ? "已复制" : "复制"} labels={["复制", "已复制"]} />
           </Button>
         </div>
       </div>

@@ -10,6 +10,7 @@ import { DocFieldRow } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { $tip } from "@/components/tip";
 import { DOC_INPUT_CLASS } from "@/lib/formStyles";
 import { formatDate, formatNumber } from "@/lib/format";
@@ -141,22 +142,22 @@ export default function AdminsPage() {
         ) : (
           <>
             <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-              <Table>
+              <Table className="table-fixed">
                 <TableHeader>
                   <TableRow className="bg-muted/35 hover:bg-muted/35">
-                    <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                    <TableHead className="w-[26%] pl-5 text-xs font-medium text-muted-foreground">
                       账号
                     </TableHead>
-                    <TableHead className="text-xs font-medium text-muted-foreground">
+                    <TableHead className="w-[16%] text-xs font-medium text-muted-foreground">
                       角色
                     </TableHead>
-                    <TableHead className="text-xs font-medium text-muted-foreground">
+                    <TableHead className="w-[22%] text-xs font-medium text-muted-foreground">
                       创建时间
                     </TableHead>
-                    <TableHead className="text-xs font-medium text-muted-foreground">
+                    <TableHead className="w-[22%] text-xs font-medium text-muted-foreground">
                       最后登录
                     </TableHead>
-                    <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                    <TableHead className="w-[14%] pr-5 text-right text-xs font-medium text-muted-foreground">
                       操作
                     </TableHead>
                   </TableRow>
@@ -280,7 +281,7 @@ export default function AdminsPage() {
               disabled={saving}
               onClick={() => void handleCreate()}
             >
-              {saving && <Loader2 className="size-4 animate-spin" />}创建管理员
+              <StableButtonLabel active="创建管理员" loading={saving} />
             </Button>
           </DialogFooter>
         </DialogContent>

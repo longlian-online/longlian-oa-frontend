@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactElement } from "react";
-import { Loader2, Plus, Trash2, Workflow } from "lucide-react";
+import { Plus, Trash2, Workflow } from "lucide-react";
 
 import { updateProjectWorkflowPreset } from "@/api/planning";
 import { DocFieldRow } from "@/components/DocForm";
@@ -7,6 +7,7 @@ import MemberOptionField from "@/components/WorkflowInstance/MemberOptionField";
 import { DOC_SELECT_TRIGGER_CLASS } from "@/lib/formStyles";
 import { cn } from "@/lib/utils";
 import { $tip } from "@/components/tip";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -376,8 +377,7 @@ export default function ProjectWorkflowPresetDialog({
             disabled={optionsLoading || saveMutation.isPending}
             onClick={() => void handleSave()}
           >
-            {saveMutation.isPending && <Loader2 className="animate-spin" />}
-            保存
+            <StableButtonLabel active="保存" loading={saveMutation.isPending} />
           </Button>
         </DialogFooter>
       </DialogContent>

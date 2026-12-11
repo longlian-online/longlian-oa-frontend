@@ -44,6 +44,7 @@ import PageLoading from "@/components/PageLoading";
 import PaginationBar from "@/components/PaginationBar";
 import RemoteImage from "@/components/RemoteImage";
 import { $tip } from "@/components/tip";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -64,8 +65,9 @@ const typeFilterTriggerBaseClassName =
 function typeFilterTriggerClassName(active: boolean): string {
   return cn(
     typeFilterTriggerBaseClassName,
+    "font-medium",
     active
-      ? "border border-accent-soft-border bg-accent-soft font-medium text-accent-soft-foreground dark:bg-accent-soft dark:hover:bg-accent-soft"
+      ? "border border-accent-soft-border bg-accent-soft text-accent-soft-foreground dark:bg-accent-soft dark:hover:bg-accent-soft"
       : "border border-transparent bg-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground dark:bg-transparent dark:hover:bg-secondary/70",
   );
 }
@@ -739,7 +741,10 @@ function PlazaTaskCard({ group, task, claiming, onClaim }: PlazaTaskCardProps) {
           disabled={claiming}
           onClick={() => onClaim(task.instanceId, task.isCurrentStage)}
         >
-          {claiming ? "接取中..." : "接取"}
+          <StableButtonLabel
+            active={claiming ? "接取中..." : "接取"}
+            labels={["接取", "接取中..."]}
+          />
         </Button>
       </div>
     </div>

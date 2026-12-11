@@ -18,6 +18,7 @@ import { projectAttachmentsQuery } from "@/queries/planning";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useUploadFile } from "@/hooks/useUploadFile";
 import { $tip } from "@/components/tip";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { Button } from "@/components/ui/button";
 import {
   clampPercent,
@@ -173,13 +174,14 @@ export default function ProjectAttachments({
   }
 
   const isEmpty = !attachmentsQuery.isLoading && attachments.length === 0 && !progress;
+  const isCompact = attachmentsQuery.isLoading || isEmpty;
 
   return (
     <section
       id="project-attachments"
       aria-labelledby="project-attachments-title"
       className={
-        isEmpty
+        isCompact
           ? "scroll-mt-6 rounded-2xl border border-border bg-card px-5 py-3.5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
           : "scroll-mt-6 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
       }
@@ -194,7 +196,9 @@ export default function ProjectAttachments({
             <Paperclip className="size-4 text-muted-foreground" />
             附件
           </h2>
-          {isEmpty ? (
+          {attachmentsQuery.isLoading ? (
+            <span className="text-xs text-muted-foreground">加载中...</span>
+          ) : isEmpty ? (
             <span className="text-xs text-muted-foreground">暂无附件</span>
           ) : attachments.length > 0 ? (
             <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
@@ -217,17 +221,16 @@ export default function ProjectAttachments({
               ) : (
                 <Paperclip data-icon="inline-start" />
               )}
-              {uploading ? "上传中..." : "添加附件"}
+              <StableButtonLabel
+                active={uploading ? "上传中..." : "添加附件"}
+                labels={["添加附件", "上传中..."]}
+              />
             </Button>
           </>
         )}
       </div>
 
-      {attachmentsQuery.isLoading ? (
-        <p className="mt-3 border-t border-border/70 pt-3 text-xs text-muted-foreground">
-          加载中...
-        </p>
-      ) : isEmpty ? null : (
+      {attachmentsQuery.isLoading || isEmpty ? null : (
         <ul className="mt-3 divide-y divide-border/70 border-t border-border/70">
           {progress && (
             <li className="-mx-2 flex min-w-0 items-center gap-3 rounded-xl px-2 py-2.5">

@@ -210,18 +210,28 @@ export default function WebhookDeliveriesDialog({
           <p className="py-8 text-center text-sm text-muted-foreground">暂无投递记录</p>
         ) : (
           <div className="max-h-[60vh] overflow-auto rounded-2xl border border-border bg-card">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="bg-muted/35 hover:bg-muted/35">
-                  <TableHead className="pl-4 text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[18%] pl-4 text-xs font-medium text-muted-foreground">
                     时间
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">事件</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">HTTP</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">耗时</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">次数</TableHead>
-                  <TableHead className="pr-4 text-right text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[26%] text-xs font-medium text-muted-foreground">
+                    事件
+                  </TableHead>
+                  <TableHead className="w-[12%] text-xs font-medium text-muted-foreground">
+                    状态
+                  </TableHead>
+                  <TableHead className="w-[10%] text-xs font-medium text-muted-foreground">
+                    HTTP
+                  </TableHead>
+                  <TableHead className="w-[10%] text-xs font-medium text-muted-foreground">
+                    耗时
+                  </TableHead>
+                  <TableHead className="w-[8%] text-xs font-medium text-muted-foreground">
+                    次数
+                  </TableHead>
+                  <TableHead className="w-[16%] pr-4 text-right text-xs font-medium text-muted-foreground">
                     操作
                   </TableHead>
                 </TableRow>

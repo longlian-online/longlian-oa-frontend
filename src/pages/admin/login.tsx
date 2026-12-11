@@ -9,6 +9,7 @@ import { useApiMutation } from "@/hooks/queries/useApiQuery";
 import { adminLogin } from "@/api/auth";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import { $tip } from "@/components/tip";
+import FieldError from "@/components/FieldError";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -66,7 +67,7 @@ export default function AdminLoginPage() {
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-2">
             <div className="space-y-1">
               <Label htmlFor="admin-username" className={DOC_FIELD_LABEL_CLASS}>
                 管理员账号
@@ -79,9 +80,7 @@ export default function AdminLoginPage() {
                 className={DOC_SOFT_INPUT_CLASS}
                 {...form.register("username")}
               />
-              {form.formState.errors.username && (
-                <p className="text-xs text-destructive">{form.formState.errors.username.message}</p>
-              )}
+              <FieldError message={form.formState.errors.username?.message} />
             </div>
 
             <div className="space-y-1">
@@ -110,12 +109,10 @@ export default function AdminLoginPage() {
                   )}
                 </button>
               </div>
-              {form.formState.errors.password && (
-                <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>
-              )}
+              <FieldError message={form.formState.errors.password?.message} />
             </div>
 
-            <Button type="submit" className="mt-2 h-10 w-full rounded-full" disabled={isLoading}>
+            <Button type="submit" className="mt-1 h-10 w-full rounded-full" disabled={isLoading}>
               {isLoading ? "登录中..." : "登录管理端"}
             </Button>
           </form>

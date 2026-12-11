@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, ChevronDown, Copy, Pin } from "lucide-react";
 
 import { $tip } from "@/components/tip";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { cn } from "@/lib/utils";
 import type { TaskHandoverNoteVO } from "@/types/workflowInstance";
 
@@ -101,16 +102,15 @@ export default function PreviousStageHandoverNotes({ notes }: PreviousStageHando
                     onClick={() => handleCopy(note)}
                   >
                     {copied ? (
-                      <>
-                        <Check className="size-3 text-status-success" aria-hidden="true" />
-                        <span className="text-status-success">已复制</span>
-                      </>
+                      <Check className="size-3 text-status-success" aria-hidden="true" />
                     ) : (
-                      <>
-                        <Copy className="size-3" aria-hidden="true" />
-                        <span>复制</span>
-                      </>
+                      <Copy className="size-3" aria-hidden="true" />
                     )}
+                    <StableButtonLabel
+                      active={copied ? "已复制" : "复制"}
+                      labels={["复制", "已复制"]}
+                      className={copied ? "text-status-success" : undefined}
+                    />
                   </button>
                 </div>
                 <p

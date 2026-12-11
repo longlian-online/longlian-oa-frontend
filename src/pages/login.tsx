@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { loginByPassword, loginByCode, sendVerificationCode } from "@/api/auth";
 import { $tip } from "@/components/tip";
+import FieldError from "@/components/FieldError";
 import { DOC_FIELD_LABEL_CLASS, DOC_SOFT_INPUT_CLASS } from "@/lib/formStyles";
 import { saveSession } from "@/lib/session";
 import { loginResumePath } from "@/lib/externalEntry";
@@ -150,7 +151,7 @@ export default function LoginPage() {
               value="password"
               className={activeTab === "password" ? tabPanelClassName : undefined}
             >
-              <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-4">
+              <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-2">
                 <div className="space-y-1">
                   <Label htmlFor="username" className={DOC_FIELD_LABEL_CLASS}>
                     用户名
@@ -163,11 +164,7 @@ export default function LoginPage() {
                     className={DOC_SOFT_INPUT_CLASS}
                     {...passwordForm.register("username")}
                   />
-                  {passwordForm.formState.errors.username && (
-                    <p className="text-xs text-destructive">
-                      {passwordForm.formState.errors.username.message}
-                    </p>
-                  )}
+                  <FieldError message={passwordForm.formState.errors.username?.message} />
                 </div>
 
                 <div className="space-y-1">
@@ -206,16 +203,12 @@ export default function LoginPage() {
                       )}
                     </button>
                   </div>
-                  {passwordForm.formState.errors.password && (
-                    <p className="text-xs text-destructive">
-                      {passwordForm.formState.errors.password.message}
-                    </p>
-                  )}
+                  <FieldError message={passwordForm.formState.errors.password?.message} />
                 </div>
 
                 <Button
                   type="submit"
-                  className="mt-2 h-10 w-full rounded-full"
+                  className="mt-1 h-10 w-full rounded-full"
                   disabled={isLoading}
                 >
                   {isLoading ? "登录中..." : "登录"}
@@ -227,7 +220,7 @@ export default function LoginPage() {
               value="code"
               className={activeTab === "code" ? tabPanelClassName : undefined}
             >
-              <form onSubmit={codeForm.handleSubmit(onCodeSubmit)} className="space-y-4">
+              <form onSubmit={codeForm.handleSubmit(onCodeSubmit)} className="space-y-2">
                 <div className="space-y-1">
                   <Label htmlFor="email" className={DOC_FIELD_LABEL_CLASS}>
                     邮箱
@@ -241,11 +234,7 @@ export default function LoginPage() {
                     className={DOC_SOFT_INPUT_CLASS}
                     {...codeForm.register("email")}
                   />
-                  {codeForm.formState.errors.email && (
-                    <p className="text-xs text-destructive">
-                      {codeForm.formState.errors.email.message}
-                    </p>
-                  )}
+                  <FieldError message={codeForm.formState.errors.email?.message} />
                 </div>
 
                 <div className="space-y-1">
@@ -278,16 +267,12 @@ export default function LoginPage() {
                       {countdown > 0 ? `${countdown}s` : "发送"}
                     </Button>
                   </div>
-                  {codeForm.formState.errors.code && (
-                    <p className="text-xs text-destructive">
-                      {codeForm.formState.errors.code.message}
-                    </p>
-                  )}
+                  <FieldError message={codeForm.formState.errors.code?.message} />
                 </div>
 
                 <Button
                   type="submit"
-                  className="mt-2 h-10 w-full rounded-full"
+                  className="mt-1 h-10 w-full rounded-full"
                   disabled={isLoading}
                 >
                   {isLoading ? "登录中..." : "登录"}

@@ -11,6 +11,7 @@ import {
 import CenteredLoading from "@/components/CenteredLoading";
 import EmptyState from "@/components/EmptyState";
 import ListPageLayout from "@/components/ListPageLayout";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import WebhookDeliveriesDialog from "@/components/org-webhook/WebhookDeliveriesDialog";
 import WebhookFormDialog from "@/components/org-webhook/WebhookFormDialog";
@@ -199,23 +200,25 @@ function OrgWebhooksContent(): ReactElement {
       ) : (
         <>
           <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="bg-muted/35 hover:bg-muted/35">
-                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[14%] pl-5 text-xs font-medium text-muted-foreground">
                     名称
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[20%] text-xs font-medium text-muted-foreground">
                     投递地址
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[20%] text-xs font-medium text-muted-foreground">
                     订阅事件
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[12%] text-xs font-medium text-muted-foreground">
+                    状态
+                  </TableHead>
+                  <TableHead className="w-[14%] text-xs font-medium text-muted-foreground">
                     最近投递
                   </TableHead>
-                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[20%] pr-5 text-right text-xs font-medium text-muted-foreground">
                     操作
                   </TableHead>
                 </TableRow>
@@ -301,7 +304,10 @@ function OrgWebhooksContent(): ReactElement {
                             disabled={testingId === endpoint.id}
                             onClick={() => void handleTest(endpoint)}
                           >
-                            {testingId === endpoint.id ? "测试中..." : "测试"}
+                            <StableButtonLabel
+                              active={testingId === endpoint.id ? "测试中..." : "测试"}
+                              labels={["测试", "测试中..."]}
+                            />
                           </Button>
                           <Button
                             variant="ghost"

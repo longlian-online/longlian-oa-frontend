@@ -47,7 +47,7 @@ export function MyTaskColumn({
 
   return (
     <section className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-      <div className="mb-2 flex items-center justify-between gap-2 border-b border-border/70 pb-3">
+      <div className="mb-2 flex min-h-8 items-center justify-between gap-2 border-b border-border/70 pb-3">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
           <span className={cn("size-2 shrink-0 rounded-full", dotClassName)} aria-hidden />
           {title}
@@ -73,7 +73,7 @@ export function MyTaskColumn({
             </Button>
           </div>
         ) : loading ? (
-          <p className="py-8 text-center text-xs text-muted-foreground">加载中...</p>
+          <p className="px-2 py-8 text-center text-xs leading-5 text-muted-foreground">加载中...</p>
         ) : tasks.length === 0 ? (
           <p className="px-2 py-8 text-center text-xs leading-5 text-muted-foreground">
             {submittable

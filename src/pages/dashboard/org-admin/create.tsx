@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps, type ComponentType } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { getListReturnTo } from "@/lib/listReturnTo";
-import { Loader2 } from "lucide-react";
 
 import { useApiQuery, useApiMutation, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
 import {
@@ -17,6 +16,7 @@ import WorkflowEditor, {
 } from "@/components/WorkflowEditor";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import { $tip } from "@/components/tip";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -214,8 +214,7 @@ function OrganizationAdminCreateWorkflowContent() {
           className="h-9 rounded-full px-4"
           onClick={handleSave}
         >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {isEditing ? "更新" : "创建"}
+          <StableButtonLabel active={isEditing ? "更新" : "创建"} loading={saving} />
         </Button>
       </div>
 

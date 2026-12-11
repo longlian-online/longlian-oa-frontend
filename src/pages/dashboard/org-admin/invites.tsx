@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy, Hash, Loader2, Repeat, Ticket, TicketX } from "lucide-react";
+import { Copy, Hash, Repeat, Ticket, TicketX } from "lucide-react";
 
 import { createJoinInviteCode, revokeJoinInviteCode } from "@/api/organizationAdmin";
 import CenteredLoading from "@/components/CenteredLoading";
@@ -10,6 +10,7 @@ import InviteExpiryField from "@/components/InviteExpiryField";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
+import StableButtonLabel from "@/components/StableButtonLabel";
 import { $tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -254,8 +255,7 @@ function OrganizationInvitesContent(): React.JSX.Element {
               disabled={createMutation.isPending}
               onClick={() => void handleCreate()}
             >
-              {createMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-              生成邀请码
+              <StableButtonLabel active="生成邀请码" loading={createMutation.isPending} />
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -276,23 +276,25 @@ function OrganizationInvitesContent(): React.JSX.Element {
       ) : (
         <>
           <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="bg-muted/35 hover:bg-muted/35">
-                  <TableHead className="pl-5 text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[20%] pl-5 text-xs font-medium text-muted-foreground">
                     邀请码
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[14%] text-xs font-medium text-muted-foreground">
                     使用情况
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[20%] text-xs font-medium text-muted-foreground">
                     到期时间
                   </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">状态</TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[12%] text-xs font-medium text-muted-foreground">
+                    状态
+                  </TableHead>
+                  <TableHead className="w-[20%] text-xs font-medium text-muted-foreground">
                     创建时间
                   </TableHead>
-                  <TableHead className="pr-5 text-right text-xs font-medium text-muted-foreground">
+                  <TableHead className="w-[14%] pr-5 text-right text-xs font-medium text-muted-foreground">
                     操作
                   </TableHead>
                 </TableRow>

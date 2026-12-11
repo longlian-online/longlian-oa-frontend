@@ -31,7 +31,7 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
       aria-labelledby="project-members-title"
       className="scroll-mt-6 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none"
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex min-h-6 items-center justify-between gap-3">
         <h2
           id="project-members-title"
           tabIndex={-1}
@@ -66,9 +66,25 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
         </div>
       )}
       {membersQuery.isLoading ? (
-        <p role="status" className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
-          加载中...
-        </p>
+        <div
+          role="status"
+          aria-label="加载中..."
+          className="mt-3 divide-y divide-border/70 border-t border-border/70"
+        >
+          <span className="sr-only">加载中...</span>
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="flex items-center justify-between gap-2.5 py-2.5">
+              <span className="flex items-center gap-2.5">
+                <span className="size-8 shrink-0 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
+                <span className="space-y-1.5">
+                  <span className="block h-3.5 w-16 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+                  <span className="block h-3 w-20 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+                </span>
+              </span>
+              <span className="h-3.5 w-10 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+            </div>
+          ))}
+        </div>
       ) : data && data.total === 0 ? (
         <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
           暂无企划成员
