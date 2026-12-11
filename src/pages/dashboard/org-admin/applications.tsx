@@ -9,7 +9,6 @@ import CenteredLoading from "@/components/CenteredLoading";
 import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
 import ListPageLayout from "@/components/ListPageLayout";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import PaginationBar from "@/components/PaginationBar";
 import RemoteImage from "@/components/RemoteImage";
 import StableButtonLabel from "@/components/StableButtonLabel";
@@ -298,9 +297,5 @@ function OrganizationApplicationsContent() {
 }
 
 export default function OrganizationApplicationsPage() {
-  return (
-    <OrganizationAdminGuard>
-      <OrganizationApplicationsContent />
-    </OrganizationAdminGuard>
-  );
+  return <OrganizationApplicationsContent />;
 }

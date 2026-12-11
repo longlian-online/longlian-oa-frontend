@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import { BookOpen, Check, LogOut, ScrollText, Settings, Ticket, UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
-import { hasAnyOrgAdminAccess } from "@/lib/organizationRole";
+import { hasAnyOrgAdminAccess, organizationMemberRoleLabel } from "@/lib/organizationRole";
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
 import { logout } from "@/api/auth";
 import { getInviteInfo, joinOrganizationByInvite } from "@/api/user";
@@ -33,12 +33,6 @@ import { resolveDashboardNavItems, isPrimaryNavActive } from "./navigation";
 import OrganizationIdentity from "./OrganizationIdentity";
 
 import type { UseOrganizationSwitcherResult } from "@/hooks/useOrganizationSwitcher";
-
-const ROLE_LABELS: Record<string, string> = {
-  ORG_OWNER: "组织所有者",
-  ORG_ADMIN: "组织管理",
-  ORG_USER: "平台用户",
-};
 
 const themeOptions = [
   { value: "light", label: "Light" },
@@ -237,11 +231,9 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
                       </div>
                       <div
                         className="mt-0.5 truncate text-xs text-muted-foreground"
-                        title={
-                          (role ? (ROLE_LABELS[role.toUpperCase()] ?? role) : "") || "平台用户"
-                        }
+                        title={organizationMemberRoleLabel(role)}
                       >
-                        {(role ? (ROLE_LABELS[role.toUpperCase()] ?? role) : "") || "平台用户"}
+                        {organizationMemberRoleLabel(role)}
                       </div>
                     </div>
                   </div>

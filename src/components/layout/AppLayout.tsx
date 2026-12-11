@@ -7,6 +7,7 @@ import AppSidebar, { MobileSubNav } from "./AppSidebar";
 import MobileBottomNav from "./MobileBottomNav";
 import PageContainer from "./PageContainer";
 import PageTransition from "./PageTransition";
+import RoutePermissionGuard from "@/components/RoutePermissionGuard";
 import OrganizationSidebar from "@/components/layout/OrganizationSidebar";
 import SettingsSidebar from "@/components/layout/SettingsSidebar";
 import PageLoading from "@/components/PageLoading";
@@ -122,7 +123,9 @@ export default function AppLayout(): ReactElement {
               >
                 <AppBreadcrumb />
                 <PageTransition>
-                  <Outlet />
+                  <RoutePermissionGuard>
+                    <Outlet />
+                  </RoutePermissionGuard>
                 </PageTransition>
               </PageContainer>
             )}

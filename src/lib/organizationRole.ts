@@ -1,72 +1,65 @@
-export function isOrganizationManagerRole(role: string | null | undefined): boolean {
-  const normalized = role?.trim().toUpperCase();
-  return normalized === "ORG_ADMIN" || normalized === "ORG_OWNER";
-}
+import {
+  ORG_PERMISSIONS,
+  evaluateOrgPermission,
+  isOrgOwnerRole,
+  type OrgPermissionCode,
+} from "@/lib/permissions";
 
 export function isOrganizationOwnerRole(role: string | null | undefined): boolean {
-  return role?.trim().toUpperCase() === "ORG_OWNER";
+  return isOrgOwnerRole(role);
 }
 
 export function hasOrgPermission(
   permissions: readonly string[] | null | undefined,
-  code: string,
+  code: OrgPermissionCode,
   role?: string | null,
 ): boolean {
-  if (permissions !== undefined && permissions !== null) {
-    return permissions.includes(code);
-  }
-  return isOrganizationManagerRole(role);
+  return evaluateOrgPermission({ role, permissions }, { permission: code });
 }
 
 export function hasAnyOrgAdminAccess(
   role: string | null | undefined,
   permissions?: readonly string[] | null,
 ): boolean {
-  if (isOrganizationOwnerRole(role)) return true;
-  if (permissions !== undefined && permissions !== null) {
-    return permissions.length > 0;
-  }
-  return isOrganizationManagerRole(role);
+  return evaluateOrgPermission({ role, permissions }, { anyOrgAdmin: true });
 }
 
 export function hasOrgFileManageAccess(
   role: string | null | undefined,
   permissions?: readonly string[] | null,
 ): boolean {
-  return hasOrgPermission(permissions, "org:files", role);
+  return hasOrgPermission(permissions, ORG_PERMISSIONS.FILES, role);
 }
 
 export function hasOrgPlanningOverrideAccess(
   role: string | null | undefined,
   permissions?: readonly string[] | null,
 ): boolean {
-  return hasOrgPermission(permissions, "org:planning-override", role);
+  return hasOrgPermission(permissions, ORG_PERMISSIONS.PLANNING_OVERRIDE, role);
 }
 
 export function hasOrgSiteManageAccess(
   role: string | null | undefined,
   permissions?: readonly string[] | null,
 ): boolean {
-  return hasOrgPermission(permissions, "org:sites", role);
+  return hasOrgPermission(permissions, ORG_PERMISSIONS.SITES, role);
 }
 
 export function hasOrgOverviewAccess(
   role: string | null | undefined,
   permissions?: readonly string[] | null,
 ): boolean {
-  return hasOrgPermission(permissions, "org:overview", role);
+  return hasOrgPermission(permissions, ORG_PERMISSIONS.OVERVIEW, role);
 }
 
 export function organizationMemberRoleLabel(role: string | null | undefined): string {
-  const normalized = role?.trim().toUpperCase();
-  if (normalized === "ORG_OWNER") return "组织所有者";
-  if (normalized === "ORG_ADMIN") return "组织管理员";
-  return "普通用户";
+  if (isOrgOwnerRole(role)) return "组织所有者";
+  return "普通成员";
 }
 
 export function canEditOrganizationMemberRole(
   actorRole: string | null | undefined,
   targetRole: string | null | undefined,
 ): boolean {
-  return isOrganizationOwnerRole(actorRole) && !isOrganizationOwnerRole(targetRole);
+  return isOrgOwnerRole(actorRole) && !isOrgOwnerRole(targetRole);
 }

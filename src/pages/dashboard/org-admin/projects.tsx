@@ -10,7 +10,6 @@ import CenteredLoading from "@/components/CenteredLoading";
 import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
 import ListPageLayout from "@/components/ListPageLayout";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import PaginationBar from "@/components/PaginationBar";
 import { $tip } from "@/components/tip";
 import { formatDate } from "@/lib/format";
@@ -244,9 +243,5 @@ function OrganizationAdminProjectsContent() {
 }
 
 export default function OrganizationAdminProjectsPage() {
-  return (
-    <OrganizationAdminGuard>
-      <OrganizationAdminProjectsContent />
-    </OrganizationAdminGuard>
-  );
+  return <OrganizationAdminProjectsContent />;
 }

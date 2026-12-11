@@ -5,7 +5,6 @@ import { useApiQuery, useApiMutation, useSessionSnapshot } from "@/hooks/queries
 import { updateOrganizationInfo } from "@/api/organizationAdmin";
 import { organizationInfoQuery } from "@/queries/organizationAdmin";
 import CenteredLoading from "@/components/CenteredLoading";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import FileUpload from "@/components/FileUpload";
 import { STATIC_IMAGE_ACCEPT } from "@/lib/imageCrop";
 import { $tip } from "@/components/tip";
@@ -182,9 +181,5 @@ function OrganizationSettingsContent() {
 }
 
 export default function OrganizationSettingsPage() {
-  return (
-    <OrganizationAdminGuard>
-      <OrganizationSettingsContent />
-    </OrganizationAdminGuard>
-  );
+  return <OrganizationSettingsContent />;
 }

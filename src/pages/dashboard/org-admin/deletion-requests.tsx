@@ -6,7 +6,6 @@ import { reviewDeletionRequest } from "@/api/organizationAdmin";
 import CenteredLoading from "@/components/CenteredLoading";
 import EmptyState from "@/components/EmptyState";
 import ListPageLayout from "@/components/ListPageLayout";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import PaginationBar from "@/components/PaginationBar";
 import { $tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
@@ -247,9 +246,5 @@ function DeletionRequestsContent() {
 }
 
 export default function OrganizationDeletionRequestsPage() {
-  return (
-    <OrganizationAdminGuard>
-      <DeletionRequestsContent />
-    </OrganizationAdminGuard>
-  );
+  return <DeletionRequestsContent />;
 }
