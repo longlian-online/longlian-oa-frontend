@@ -6,6 +6,7 @@ test("workshop address retains independent task pages, project filters and both 
     keyword: "第二话",
     type: "漫画",
     mine: "1",
+    taskBucket: "WAITING",
     taskSort: "DESC",
     sort: "CREATED_ASC",
     page: "4",
@@ -16,12 +17,20 @@ test("workshop address retains independent task pages, project filters and both 
     keyword: "第二话",
     selectedType: "漫画",
     isMyCreated: true,
+    taskBucket: "WAITING",
     taskSort: "DESC",
     sortBy: "CREATED_ASC",
     page: 4,
     submitPage: 2,
     waitingPage: 3,
   });
+});
+
+test("invalid taskBucket falls back to SUBMITTABLE", () => {
+  expect(readWorkshopView(new URLSearchParams({ taskBucket: "UNKNOWN" })).taskBucket).toBe(
+    "SUBMITTABLE",
+  );
+  expect(readWorkshopView(new URLSearchParams()).taskBucket).toBe("SUBMITTABLE");
 });
 
 test.each(["0", "-1", "2.5", "9007199254740992", "invalid"])(

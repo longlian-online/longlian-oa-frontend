@@ -21,14 +21,12 @@ export function resolveDashboardNavItems(siteNavigationEnabled = false): readonl
 
 export const DASHBOARD_NAV_ITEMS: readonly PrimaryNavItem[] = resolveDashboardNavItems(false);
 
-const PLAZA_PATHS = new Set([
-  "/dashboard",
-  "/dashboard/sites",
-  "/dashboard/planning",
-  "/dashboard/task-plaza",
-]);
+const PLAZA_PATHS = new Set(["/dashboard/sites", "/dashboard/planning", "/dashboard/task-plaza"]);
 
 export function isPrimaryNavActive(pathname: string, targetPath: string): boolean {
+  if (pathname === "/dashboard") {
+    return targetPath === "/dashboard/workshop";
+  }
   if (
     (targetPath === "/dashboard/sites" || targetPath === "/dashboard/planning") &&
     (PLAZA_PATHS.has(pathname) || pathname.startsWith("/dashboard/planning/"))

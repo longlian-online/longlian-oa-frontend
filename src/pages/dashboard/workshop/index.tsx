@@ -34,8 +34,17 @@ export default function WorkshopPage() {
   const { projectTypes } = useProjectTypes();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { keyword, selectedType, isMyCreated, taskSort, sortBy, page, submitPage, waitingPage } =
-    readWorkshopView(searchParams);
+  const {
+    keyword,
+    selectedType,
+    isMyCreated,
+    taskBucket,
+    taskSort,
+    sortBy,
+    page,
+    submitPage,
+    waitingPage,
+  } = readWorkshopView(searchParams);
   const [searchText, setSearchText] = useState(keyword);
   const rootRef = useWorkshopPosition();
 
@@ -44,6 +53,7 @@ export default function WorkshopPage() {
     const defaults: Record<string, string | number> = {
       type: "all",
       sort: "RECENT_SUBMISSION",
+      taskBucket: "SUBMITTABLE",
       taskSort: "ASC",
       mine: "0",
       page: 1,
@@ -91,7 +101,7 @@ export default function WorkshopPage() {
   }
 
   return (
-    <div ref={rootRef} className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-x-hidden">
+    <div ref={rootRef} className="flex min-h-0 min-w-0 flex-1 flex-col gap-7 overflow-x-hidden">
       <div className="flex min-w-0 items-center justify-between gap-3">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">工坊</h1>
         <div className="flex shrink-0 items-center gap-1">
@@ -134,9 +144,18 @@ export default function WorkshopPage() {
         </div>
       </div>
 
-      <section className="flex min-w-0 flex-col gap-3">
-        <div className="flex min-w-0 items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-foreground">待办</h2>
+      <MyTaskColumn
+        bucket={taskBucket}
+        sortDirection={taskSort}
+        submitPage={submitPage}
+        waitingPage={waitingPage}
+        onBucketChange={(nextBucket) => updateView({ taskBucket: nextBucket })}
+        onPageChange={(bucket, nextPage) =>
+          updateView(
+            bucket === "SUBMITTABLE" ? { submitPage: nextPage } : { waitingPage: nextPage },
+          )
+        }
+        sortControl={
           <Select
             value={taskSort}
             onValueChange={(value: string | null) => {
@@ -146,7 +165,7 @@ export default function WorkshopPage() {
           >
             <SelectTrigger
               aria-label="待办排序"
-              className="h-9 w-36 shrink-0 rounded-full border-0 bg-transparent px-3 text-sm text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 dark:bg-transparent"
+              className="h-8 w-34 shrink-0 rounded-full border-0 bg-transparent px-3 text-xs text-muted-foreground shadow-none transition-colors hover:bg-secondary/70 hover:text-foreground focus:ring-0 focus:ring-offset-0 dark:bg-transparent"
             >
               <ArrowDownUp className="mr-1.5 h-3.5 w-3.5" />
               <SelectValue>{TASK_SORT_LABELS[taskSort]}</SelectValue>
@@ -159,29 +178,11 @@ export default function WorkshopPage() {
               ))}
             </FilterSelectContent>
           </Select>
-        </div>
-        <div className="grid min-w-0 grid-cols-1 items-start gap-4 @min-[44rem]:grid-cols-2">
-          <MyTaskColumn
-            bucket="SUBMITTABLE"
-            title="可提交"
-            dotClassName="bg-status-success"
-            sortDirection={taskSort}
-            page={submitPage}
-            onPageChange={(next) => updateView({ submitPage: next })}
-          />
-          <MyTaskColumn
-            bucket="WAITING"
-            title="等待中"
-            dotClassName="bg-status-warning"
-            sortDirection={taskSort}
-            page={waitingPage}
-            onPageChange={(next) => updateView({ waitingPage: next })}
-          />
-        </div>
-      </section>
+        }
+      />
 
       <section className="flex min-w-0 flex-1 flex-col gap-3.5">
-        <h2 className="text-base font-semibold text-foreground">企划</h2>
+        <h2 className="text-sm font-semibold text-muted-foreground">企划</h2>
         <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card/80 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.03)] sm:flex-row sm:items-center sm:justify-between dark:shadow-none">
           <HorizontalScrollStrip
             className="min-w-0 flex-1"

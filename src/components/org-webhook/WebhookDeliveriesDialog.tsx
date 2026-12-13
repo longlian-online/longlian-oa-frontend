@@ -210,7 +210,7 @@ export default function WebhookDeliveriesDialog({
           <p className="py-8 text-center text-sm text-muted-foreground">暂无投递记录</p>
         ) : (
           <div className="max-h-[60vh] overflow-auto rounded-2xl border border-border bg-card">
-            <Table className="table-fixed">
+            <Table className="min-w-[48rem] table-fixed">
               <TableHeader>
                 <TableRow className="bg-muted/35 hover:bg-muted/35">
                   <TableHead className="w-[18%] pl-4 text-xs font-medium text-muted-foreground">
