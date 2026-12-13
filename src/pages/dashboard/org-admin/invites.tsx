@@ -276,7 +276,7 @@ function OrganizationInvitesContent(): React.JSX.Element {
       ) : (
         <>
           <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgb(0_0_0/0.04)] dark:shadow-none">
-            <Table className="table-fixed">
+            <Table className="min-w-[48rem] table-fixed">
               <TableHeader>
                 <TableRow className="bg-muted/35 hover:bg-muted/35">
                   <TableHead className="w-[20%] pl-5 text-xs font-medium text-muted-foreground">
