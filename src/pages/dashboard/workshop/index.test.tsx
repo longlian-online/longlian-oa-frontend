@@ -23,6 +23,7 @@ function json(data: unknown): Response {
 let failMyTasks = false;
 let omitProjectName = false;
 let markSubmittableRejected = false;
+let emptySubmittable = false;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -32,6 +33,7 @@ beforeEach(() => {
   failMyTasks = false;
   omitProjectName = false;
   markSubmittableRejected = false;
+  emptySubmittable = false;
   vi.stubGlobal("fetch", async (input: string, init?: RequestInit): Promise<Response> => {
     const url = new URL(input, "http://localhost");
     seenRequests.push({ path: url.pathname, search: url.search });
@@ -46,6 +48,9 @@ beforeEach(() => {
       }
       const bucket = url.searchParams.get("bucket");
       if (bucket === "SUBMITTABLE") {
+        if (emptySubmittable) {
+          return json({ list: [], total: 0, pageNum: 1, pageSize: 6, hasNext: false });
+        }
         return json({
           list: [
             {
@@ -147,8 +152,13 @@ async function mount(initialUrl = "/dashboard/workshop") {
     );
   });
   await vi.waitFor(() => {
-    expect(container.textContent).toContain("第一话 · 翻译 · 2/3");
-    expect(container.textContent).toContain("第二话 · 嵌字");
+    if (initialUrl.includes("taskBucket=WAITING")) {
+      expect(container.textContent).toContain("第二话");
+      expect(container.textContent).toContain("嵌字");
+    } else if (!emptySubmittable) {
+      expect(container.textContent).toContain("第一话");
+      expect(container.textContent).toContain("翻译 · 2/3");
+    }
   });
   return router;
 }
@@ -158,13 +168,24 @@ function setInput(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-test("双栏待办以「项目 · 槽位」展示，且仅等待前置文案使用浅暖色圆角色块并同步可访问名称", async () => {
-  await mount();
+test("单焦点待办支持在可提交与等待中之间切换并同步 URL，等待前置文案使用浅暖色圆角色块并同步可访问名称", async () => {
+  const router = await mount();
   const submitItem = container.querySelector<HTMLButtonElement>(
     'button[aria-label*="第一话 · 翻译 · 2/3"]',
   );
   expect(submitItem).not.toBeNull();
   expect(submitItem?.querySelector(".bg-status-warning-soft")).toBeNull();
+
+  const waitingTab = [...container.querySelectorAll<HTMLButtonElement>('button[role="tab"]')].find(
+    (btn) => btn.textContent?.includes("等待中"),
+  );
+  if (!waitingTab) throw new Error("缺少等待中标签");
+  await act(async () => waitingTab.click());
+
+  await vi.waitFor(() => {
+    expect(router.state.location.search).toBe("?taskBucket=WAITING");
+    expect(container.textContent).toContain("第二话");
+  });
 
   const waitingItem = container.querySelector<HTMLButtonElement>(
     'button[aria-label="第二话 · 嵌字，等校对（第 2 步），星海漫游，看进度"]',
@@ -173,6 +194,35 @@ test("双栏待办以「项目 · 槽位」展示，且仅等待前置文案使�
   const pill = waitingItem?.querySelector(".bg-status-warning-soft");
   expect(pill?.textContent?.trim()).toBe("等校对（第 2 步）");
   expect(pill?.className).toContain("rounded-full");
+
+  const submitTab = [...container.querySelectorAll<HTMLButtonElement>('button[role="tab"]')].find(
+    (btn) => btn.textContent?.includes("可提交"),
+  );
+  if (!submitTab) throw new Error("缺少可提交标签");
+  await act(async () => submitTab.click());
+
+  await vi.waitFor(() => {
+    expect(router.state.location.search).toBe("");
+    expect(container.textContent).toContain("第一话");
+  });
+});
+
+test("可提交为空且存在等待中任务时提供快捷切换入口", async () => {
+  emptySubmittable = true;
+  const router = await mount();
+  await vi.waitFor(() => {
+    expect(container.textContent).toContain("看等待中（1）");
+  });
+  const switchBtn = [...container.querySelectorAll("button")].find((btn) =>
+    btn.textContent?.includes("看等待中（1）"),
+  );
+  if (!switchBtn) throw new Error("缺少看等待中快捷按钮");
+  await act(async () => switchBtn.click());
+
+  await vi.waitFor(() => {
+    expect(router.state.location.search).toBe("?taskBucket=WAITING");
+    expect(container.textContent).toContain("第二话");
+  });
 });
 
 test("工坊支持点击搜索与清空搜索", async () => {
@@ -245,20 +295,20 @@ test("待办加载失败时显示失败提示并支持重新加载恢复", async
     retryBtns.forEach((btn) => btn.click());
   });
   await vi.waitFor(() => {
-    expect(container.textContent).toContain("第一话 · 翻译 · 2/3");
-    expect(container.textContent).toContain("第二话 · 嵌字");
+    expect(container.textContent).toContain("第一话");
+    expect(container.textContent).toContain("翻译 · 2/3");
   });
 });
 
-test("待办缺少企划名时不渲染孤立中点且可访问名称不含空段", async () => {
+test("待办缺少企划名时不渲染多余分隔符且可访问名称不含空段", async () => {
   omitProjectName = true;
   await mount();
   const submitItem = container.querySelector<HTMLButtonElement>(
     'button[aria-label="第一话 · 翻译 · 2/3，去提交"]',
   );
   expect(submitItem).not.toBeNull();
-  const metaRow = submitItem?.querySelector("span.col-span-2");
-  expect(metaRow?.textContent?.trim()).toBe("11-05");
+  expect(submitItem?.textContent).toContain("11-05");
+  expect(submitItem?.textContent).not.toContain("· 11-05");
 });
 
 test("可提交处被打回的任务展示已打回标识并同步可访问名称，等待中不展示", async () => {
@@ -274,9 +324,17 @@ test("可提交处被打回的任务展示已打回标识并同步可访问名�
   expect(badge?.className).toContain("rounded-full");
   expect(badge?.className).toContain("text-status-danger");
 
-  const waitingItem = container.querySelector<HTMLButtonElement>(
-    'button[aria-label="第二话 · 嵌字，等校对（第 2 步），星海漫游，看进度"]',
+  const waitingTab = [...container.querySelectorAll<HTMLButtonElement>('button[role="tab"]')].find(
+    (btn) => btn.textContent?.includes("等待中"),
   );
-  expect(waitingItem).not.toBeNull();
-  expect(waitingItem?.querySelector(".bg-status-danger-soft")).toBeNull();
+  if (!waitingTab) throw new Error("缺少等待中标签");
+  await act(async () => waitingTab.click());
+
+  await vi.waitFor(() => {
+    const waitingItem = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="第二话 · 嵌字，等校对（第 2 步），星海漫游，看进度"]',
+    );
+    expect(waitingItem).not.toBeNull();
+    expect(waitingItem?.querySelector(".bg-status-danger-soft")).toBeNull();
+  });
 });

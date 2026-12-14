@@ -71,7 +71,7 @@ export default function LoginPage() {
       const result = await passwordLogin.mutateAsync(data);
       saveSession(result);
       $tip("登录成功", "success");
-      void navigate(loginResumePath(searchParams.get("next")) ?? "/dashboard", {
+      void navigate(loginResumePath(searchParams.get("next")) ?? "/dashboard/workshop", {
         replace: true,
       });
     } catch {
@@ -84,7 +84,7 @@ export default function LoginPage() {
       const result = await codeLogin.mutateAsync(data);
       saveSession(result);
       $tip("登录成功", "success");
-      void navigate(loginResumePath(searchParams.get("next")) ?? "/dashboard", {
+      void navigate(loginResumePath(searchParams.get("next")) ?? "/dashboard/workshop", {
         replace: true,
       });
     } catch {
