@@ -63,6 +63,7 @@ import FilterSelectContent from "@/components/FilterSelectContent";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApiMutation, useApiQuery, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
 import { useConfirm } from "@/hooks/useConfirm";
+import { formatBatchCountBucket, trackEvent } from "@/lib/analytics";
 import { usePageQuery } from "@/hooks/usePageQuery";
 import { formatBytes, formatDate, formatNumber, middleTruncateFileName } from "@/lib/format";
 import { DOC_SELECT_TRIGGER_CLASS } from "@/lib/formStyles";
@@ -544,6 +545,12 @@ function OrganizationFilesContent(): ReactElement {
       .map((entry) => downloadTarget(entry, location))
       .filter((target) => target !== null);
     if (!getDownloadSession().directory) {
+      trackEvent("org_files_batch_download", {
+        status: "fail",
+        view_mode: location.view,
+        count_bucket: "unknown",
+        fail_reason: "no_directory",
+      });
       $tip("请先在个人设置中选择存放位置", "error");
       return;
     }
@@ -557,18 +564,41 @@ function OrganizationFilesContent(): ReactElement {
     const handle = getDownloadSession().directory;
     if (!request || getDownloadSession().running) return;
     if (!handle) {
+      trackEvent("org_files_batch_download", {
+        status: "fail",
+        view_mode: downloadView,
+        count_bucket: "unknown",
+        fail_reason: "no_directory",
+      });
       $tip("请先在个人设置中选择存放位置", "error");
       return;
     }
     setDownloadRequest(null);
     beginDownload();
+    trackEvent("org_files_batch_download", {
+      status: "start",
+      view_mode: downloadView,
+      count_bucket: formatBatchCountBucket(request.targets.length),
+    });
     try {
       if (!(await ensureWritePermission(handle))) {
+        trackEvent("org_files_batch_download", {
+          status: "fail",
+          view_mode: downloadView,
+          count_bucket: "unknown",
+          fail_reason: "permission_denied",
+        });
         $tip("需要允许写入所选文件夹", "error");
         return;
       }
       const batch = await expandOrganizationFiles(request.targets);
       if (batch.files.length === 0) {
+        trackEvent("org_files_batch_download", {
+          status: "fail",
+          view_mode: downloadView,
+          count_bucket: "unknown",
+          fail_reason: "empty",
+        });
         $tip("没有可下载的文件", "error");
         return;
       }
@@ -588,9 +618,32 @@ function OrganizationFilesContent(): ReactElement {
         },
         noteDownloadProgress,
       );
-      if (failed > 0) $tip(`${failed} 个文件没有下载`, "error");
-      else $tip("下载完成", "success");
+      const countBucket = formatBatchCountBucket(batch.files.length);
+      if (failed > 0) {
+        trackEvent("org_files_batch_download", {
+          status: "fail",
+          view_mode: downloadView,
+          count_bucket: countBucket,
+          fail_reason: "partial_fail",
+        });
+        $tip(`${failed} 个文件没有下载`, "error");
+      } else {
+        trackEvent("org_files_batch_download", {
+          status: "complete",
+          view_mode: downloadView,
+          count_bucket: countBucket,
+        });
+        $tip("下载完成", "success");
+      }
     } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        trackEvent("org_files_batch_download", {
+          status: "fail",
+          view_mode: downloadView,
+          count_bucket: "unknown",
+          fail_reason: "error",
+        });
+      }
       reportDownloadError(error);
     } finally {
       finishDownload();
@@ -668,6 +721,9 @@ function OrganizationFilesContent(): ReactElement {
     if (!confirmed) return;
     try {
       const failed = await discardMutation.mutateAsync(files);
+      trackEvent("org_files_remote_delete", {
+        count_bucket: formatBatchCountBucket(files.length),
+      });
       setSelectedIds([]);
       anchorRef.current = null;
       setMenu(null);

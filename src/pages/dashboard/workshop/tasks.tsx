@@ -44,6 +44,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useConfirm } from "@/hooks/useConfirm";
+import { trackEvent } from "@/lib/analytics";
 import {
   DOC_COMPACT_TITLE_INPUT_CLASS,
   DOC_INPUT_CLASS,
@@ -248,6 +249,10 @@ function BaseTaskManagementContent() {
     saveLock.current = true;
     try {
       await saveMutation.mutateAsync(payload);
+      trackEvent("base_task_save", {
+        mode: editingTask ? "update" : "create",
+        has_file_field: payload.submitFields.some((field) => field.type === "file"),
+      });
       $tip(editingTask ? "任务已修改" : "任务已创建", "success");
       setFormOpen(false);
       setForm(EMPTY_FORM);

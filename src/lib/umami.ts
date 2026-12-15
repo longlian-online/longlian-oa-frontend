@@ -29,7 +29,7 @@ export function umamiTrackingScript(
   }
   const normalizedDomains = normalizeUmamiDomains(domains);
   const domainsAttr = normalizedDomains ? ` data-domains="${normalizedDomains}"` : "";
-  return `<script defer src="${UMAMI_SCRIPT_SRC}" data-website-id="${id}"${domainsAttr}></script>`;
+  return `<script defer src="${UMAMI_SCRIPT_SRC}" data-website-id="${id}" data-exclude-search="true"${domainsAttr}></script>`;
 }
 
 export function injectUmamiScript(

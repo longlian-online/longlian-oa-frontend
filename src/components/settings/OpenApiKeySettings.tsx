@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
 import { DOC_INPUT_CLASS } from "@/lib/formStyles";
+import { trackEvent } from "@/lib/analytics";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -136,6 +137,7 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
     setNameError(null);
     try {
       const result = await createMutation.mutateAsync({ name: trimmed });
+      trackEvent("openapi_key_action", { action: "create" });
       setCreated({ name: trimmed, key: result.key });
       setDialogStage("created");
     } catch (error) {
@@ -153,6 +155,7 @@ export default function OpenApiKeySettings({ orgId }: { orgId: string }): ReactE
     if (!confirmed) return;
     try {
       await revokeMutation.mutateAsync(apiKey.id);
+      trackEvent("openapi_key_action", { action: "revoke" });
     } catch (error) {
       handleFailure(error, "吊销失败，请稍后重试");
     }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { trackEvent } from "@/lib/analytics";
 import { getCurrentTheme, transitionToTheme, type AppTheme } from "@/lib/theme";
 
 export function useTheme() {
@@ -15,8 +16,12 @@ export function useTheme() {
   }, []);
 
   const setTheme = useCallback((nextTheme: AppTheme) => {
+    const previous = getCurrentTheme();
     setThemeState(nextTheme);
     transitionToTheme(nextTheme);
+    if (previous !== nextTheme) {
+      trackEvent("theme_change", { theme: nextTheme });
+    }
   }, []);
 
   return { theme, setTheme };

@@ -44,13 +44,25 @@ function loadCaptchaClient(scriptSrc: string): Promise<FCaptchaClient> {
   return loader;
 }
 
+export class CaptchaClientError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "CaptchaClientError";
+  }
+}
+
+export function isCaptchaFailure(error: unknown): boolean {
+  if (error instanceof CaptchaClientError) return true;
+  return error instanceof Error && error.message.includes("人机验证");
+}
+
 export async function obtainCaptchaToken(
   config: CaptchaConfigVO,
   action: CaptchaAction,
 ): Promise<string | null> {
   if (config?.enabled === false) return null;
   if (config?.enabled !== true || !config.serverUrl || !config.scriptUrl || !config.siteKey) {
-    throw new Error("人机验证配置不可用");
+    throw new CaptchaClientError("人机验证配置不可用");
   }
 
   const serverUrl = config.serverUrl.replace(/\/$/, "");
@@ -61,8 +73,8 @@ export async function obtainCaptchaToken(
     if (client.serverUrl !== serverUrl) client.configure({ serverUrl });
     result = await client.execute(config.siteKey, { action });
   } catch (cause) {
-    throw new Error("人机验证暂时不可用，请稍后重试", { cause });
+    throw new CaptchaClientError("人机验证暂时不可用，请稍后重试", { cause });
   }
-  if (!result.success || !result.token) throw new Error("人机验证未通过，请重试");
+  if (!result.success || !result.token) throw new CaptchaClientError("人机验证未通过，请重试");
   return result.token;
 }

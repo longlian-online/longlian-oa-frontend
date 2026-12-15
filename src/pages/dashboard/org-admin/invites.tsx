@@ -36,6 +36,7 @@ import { useConfirm } from "@/hooks/useConfirm";
 import { usePageQuery } from "@/hooks/usePageQuery";
 import { useListQueryState } from "@/hooks/useListQueryState";
 import { DOC_INPUT_CLASS, DOC_SELECT_TRIGGER_CLASS } from "@/lib/formStyles";
+import { trackEvent } from "@/lib/analytics";
 import { formatDate, formatNumber, middleTruncate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { defaultInviteExpiry, toInviteExpiredAt } from "@/lib/inviteExpiry";
@@ -114,6 +115,7 @@ function OrganizationInvitesContent(): React.JSX.Element {
       const created = await createMutation.mutateAsync([
         limited ? { expiredAt: selectedExpiry, maxUses: parsed } : { expiredAt: selectedExpiry },
       ]);
+      trackEvent("org_admin_review", { action: "create_invite" });
       $tip(
         created.inviteCode
           ? `邀请码 ${middleTruncate(created.inviteCode, 20, 6)} 已生成`
