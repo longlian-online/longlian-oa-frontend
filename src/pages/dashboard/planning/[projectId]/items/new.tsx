@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useConfirm } from "@/hooks/useConfirm";
+import { summarizeWorkflowStages, trackEvent } from "@/lib/analytics";
 import { getProjectItemsReturnTo } from "@/lib/listReturnTo";
 import {
   buildCreateItemNodes,
@@ -513,10 +514,20 @@ function CreateProjectItemForm({
     saveLock.current = true;
     let succeeded = false;
     try {
+      const submitNodes = toCreateItemNodes(nodes, assignees);
       await createMutation.mutateAsync({
         title: title.trim(),
         taskTemplateId: templateId,
-        nodes: toCreateItemNodes(nodes, assignees),
+        nodes: submitNodes,
+      });
+      trackEvent("project_item_create", {
+        used_preset_template: Boolean(
+          preset?.templateUsable &&
+          preset.defaultTaskTemplateId &&
+          preset.defaultTaskTemplateId === templateId,
+        ),
+        has_preassigned: submitNodes.some((node) => Boolean(node.assigneeId)),
+        ...summarizeWorkflowStages(submitNodes),
       });
       succeeded = true;
       setSaveSucceeded(true);

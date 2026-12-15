@@ -12,13 +12,20 @@ import {
 } from "fumadocs-ui/components/dialog/search";
 import type { ReactElement } from "react";
 
+import { trackEvent } from "@/lib/analytics";
 import { searchDocs } from "@/lib/docsSearch";
 
 export default function DocsSearchDialog(props: SharedProps): ReactElement {
   const search = useSearch(searchDocs);
 
   return (
-    <SearchDialog {...search} {...props}>
+    <SearchDialog
+      {...search}
+      {...props}
+      onSelect={() => {
+        trackEvent("docs_search_select", { has_query: search.search.trim().length > 0 });
+      }}
+    >
       <SearchDialogOverlay />
       <SearchDialogContent>
         <SearchDialogHeader>

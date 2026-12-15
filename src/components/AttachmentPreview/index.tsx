@@ -382,41 +382,65 @@ export default function AttachmentPreviewHost(): ReactElement {
     activeItem && (activeItem.onDownload || activeItem.file || activeItem.resolveUrl),
   );
 
-  const handleDownloadCurrent = useCallback(async (): Promise<void> => {
-    if (!activeItem || downloading) return;
-    if (activeItem.onDownload) {
-      activeItem.onDownload();
-      return;
-    }
-    if (activeItem.file) {
-      triggerLocalFileDownload(activeItem.file, activeItem.fileName);
-      return;
-    }
-    if (!activeItem.resolveUrl) return;
+  const handleDownloadCurrent = useCallback(
+    async (isFallback = false): Promise<void> => {
+      if (!activeItem || downloading) return;
+      const ext = normalizeFileExtension(activeItem.fileName);
+      const sizeBucket = formatFileSizeBucket(activeItem.file?.size ?? activeItem.fileSize);
+      const source = queueSession?.source ?? "workflow_task";
 
-    const tab = window.open("", "_blank");
-    if (!tab) {
-      $tip("浏览器阻止了附件窗口，请允许弹出窗口后重试", "error");
-      return;
-    }
-    tab.opener = null;
-    tab.document.title = "正在准备附件";
-    setDownloading(true);
-    try {
-      const signedUrl = await activeItem.resolveUrl(new AbortController().signal);
-      tab.location.replace(signedUrl);
-    } catch (error) {
-      tab.close();
-      if (error instanceof ApiError) {
-        error.silence();
-        $tip(error.message, "error");
-      } else {
-        $tip("附件打开失败，请稍后重试", "error");
+      if (isFallback) {
+        trackEvent("attachment_preview_action", {
+          action: "fallback_download",
+          file_ext: ext,
+        });
       }
-    } finally {
-      setDownloading(false);
-    }
-  }, [activeItem, downloading]);
+
+      if (activeItem.onDownload) {
+        activeItem.onDownload();
+        return;
+      }
+      if (activeItem.file) {
+        triggerLocalFileDownload(activeItem.file, activeItem.fileName);
+        trackEvent("attachment_download", {
+          source,
+          file_ext: ext,
+          size_bucket: sizeBucket,
+        });
+        return;
+      }
+      if (!activeItem.resolveUrl) return;
+
+      const tab = window.open("", "_blank");
+      if (!tab) {
+        $tip("浏览器阻止了附件窗口，请允许弹出窗口后重试", "error");
+        return;
+      }
+      tab.opener = null;
+      tab.document.title = "正在准备附件";
+      setDownloading(true);
+      try {
+        const signedUrl = await activeItem.resolveUrl(new AbortController().signal);
+        tab.location.replace(signedUrl);
+        trackEvent("attachment_download", {
+          source,
+          file_ext: ext,
+          size_bucket: sizeBucket,
+        });
+      } catch (error) {
+        tab.close();
+        if (error instanceof ApiError) {
+          error.silence();
+          $tip(error.message, "error");
+        } else {
+          $tip("附件打开失败，请稍后重试", "error");
+        }
+      } finally {
+        setDownloading(false);
+      }
+    },
+    [activeItem, downloading, queueSession?.source],
+  );
 
   function handlePopupKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     if (!queueSession || queueSession.items.length <= 1) return;
@@ -559,7 +583,15 @@ export default function AttachmentPreviewHost(): ReactElement {
                     ? "切回居中弹窗"
                     : "侧边停靠（边看预览边在页面操作或填写意见）"
                 }
-                onClick={() => setLayoutMode((prev) => (prev === "docked" ? "center" : "docked"))}
+                onClick={() => {
+                  if (layoutMode !== "docked" && activeItem) {
+                    trackEvent("attachment_preview_action", {
+                      action: "dock_right",
+                      file_ext: normalizeFileExtension(activeItem.fileName),
+                    });
+                  }
+                  setLayoutMode((prev) => (prev === "docked" ? "center" : "docked"));
+                }}
               >
                 {layoutMode === "docked" ? <Square /> : <PanelRight />}
               </Button>
@@ -571,9 +603,15 @@ export default function AttachmentPreviewHost(): ReactElement {
                 aria-label={layoutMode === "maximized" ? "还原窗口大小" : "最大化预览窗口"}
                 aria-pressed={layoutMode === "maximized"}
                 title={layoutMode === "maximized" ? "还原窗口大小" : "最大化预览窗口"}
-                onClick={() =>
-                  setLayoutMode((prev) => (prev === "maximized" ? "center" : "maximized"))
-                }
+                onClick={() => {
+                  if (layoutMode !== "maximized" && activeItem) {
+                    trackEvent("attachment_preview_action", {
+                      action: "maximize",
+                      file_ext: normalizeFileExtension(activeItem.fileName),
+                    });
+                  }
+                  setLayoutMode((prev) => (prev === "maximized" ? "center" : "maximized"));
+                }}
               >
                 {layoutMode === "maximized" ? <Minimize2 /> : <Maximize2 />}
               </Button>
@@ -596,7 +634,7 @@ export default function AttachmentPreviewHost(): ReactElement {
             ) : resolution.phase === "message" ? (
               <PreviewMessageState
                 message={resolution.message ?? "无法读取文件，请稍后重试。"}
-                onDownload={canDownloadCurrent ? () => void handleDownloadCurrent() : undefined}
+                onDownload={canDownloadCurrent ? () => void handleDownloadCurrent(true) : undefined}
               />
             ) : (
               <PreviewRenderErrorBoundary
@@ -619,7 +657,7 @@ export default function AttachmentPreviewHost(): ReactElement {
                     url={resolution.url}
                     viewerTheme={viewerTheme}
                     onDownloadArchive={
-                      canDownloadCurrent ? () => void handleDownloadCurrent() : undefined
+                      canDownloadCurrent ? () => void handleDownloadCurrent(true) : undefined
                     }
                     onLoadError={(reason) =>
                       reportPreviewFailure(
@@ -638,7 +676,9 @@ export default function AttachmentPreviewHost(): ReactElement {
                     file={resolution.file}
                     url={resolution.url}
                     viewerTheme={viewerTheme}
-                    onDownload={canDownloadCurrent ? () => void handleDownloadCurrent() : undefined}
+                    onDownload={
+                      canDownloadCurrent ? () => void handleDownloadCurrent(true) : undefined
+                    }
                     onLoadError={(reason) =>
                       reportPreviewFailure(
                         resolution.token,

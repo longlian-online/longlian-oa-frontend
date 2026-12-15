@@ -24,6 +24,7 @@ import {
   parseProjectMetadataTags,
 } from "@/lib/projectMetadata";
 import { getStatusLabel } from "@/lib/projectStatus";
+import { trackEvent } from "@/lib/analytics";
 import { planningListReturnTo } from "@/lib/pageQuery";
 import { cn } from "@/lib/utils";
 import {
@@ -320,6 +321,11 @@ export default function CreateProject({ project }: CreateProjectProps) {
           coverFileId: coverFile.fileId,
           thumbnailFileId: thumbnailFile?.fileId || undefined,
           metadata: buildProjectMetadata(submittedTags, customFields),
+        });
+        trackEvent("planning_create", {
+          has_cover: Boolean(coverFile.fileId),
+          custom_thumb: thumbnailOrigin.current === "custom",
+          has_tags: submittedTags.length > 0,
         });
         succeeded = true;
         setSaveSucceeded(true);

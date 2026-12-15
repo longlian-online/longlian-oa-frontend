@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { trackEvent } from "@/lib/analytics";
 import { formatNumber, formatPercent } from "@/lib/format";
 import { hasOrgOverviewAccess, hasOrgPlanningOverrideAccess } from "@/lib/organizationRole";
 import { cn } from "@/lib/utils";
@@ -103,10 +104,12 @@ function OrganizationOverviewContent(): ReactElement {
   }
 
   function handleRangeChange(mode: OverviewRangeMode, startDate: string, endDate: string): void {
+    trackEvent("org_overview_action", { action: "change_range" });
     updateView({ mode, startDate, endDate }, true);
   }
 
   function handleJumpToStaleMembers(): void {
+    trackEvent("org_overview_action", { action: "jump_stale_members" });
     updateView({ loadState: "SUBMITTABLE", sortBy: "STALE_DESC" }, true);
     memberSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -170,9 +173,13 @@ function OrganizationOverviewContent(): ReactElement {
 
           <Select
             value={view.typeId || ALL_TYPES_VALUE}
-            onValueChange={(val) =>
-              updateView({ typeId: !val || val === ALL_TYPES_VALUE ? "" : val }, true)
-            }
+            onValueChange={(val) => {
+              const nextTypeId = !val || val === ALL_TYPES_VALUE ? "" : val;
+              if (nextTypeId !== view.typeId) {
+                trackEvent("org_overview_action", { action: "filter_type" });
+              }
+              updateView({ typeId: nextTypeId }, true);
+            }}
           >
             <SelectTrigger
               aria-label="按企划类型筛选"

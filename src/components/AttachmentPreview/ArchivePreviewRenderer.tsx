@@ -12,7 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { PreviewFailReason } from "@/lib/analytics";
+import { normalizeFileExtension, trackEvent, type PreviewFailReason } from "@/lib/analytics";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -191,6 +191,10 @@ export default function ArchivePreviewRenderer({
 
   async function selectEntry(entry: ArchiveEntryItem): Promise<void> {
     entryAbortRef.current?.abort();
+    trackEvent("attachment_preview_action", {
+      action: "open_archive_entry",
+      file_ext: normalizeFileExtension(entry.name),
+    });
 
     if (entry.encrypted) {
       setEntryState({

@@ -23,6 +23,7 @@ import RemoteImage from "@/components/RemoteImage";
 import StableButtonLabel from "@/components/StableButtonLabel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { formatFileSizeBucket, normalizeFileExtension, trackEvent } from "@/lib/analytics";
 import { formatNumber, middleTruncateFileName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type {
@@ -496,6 +497,17 @@ export default function TaskDetailPanel({ title, node, instance, actions }: Task
           return popup;
         },
       });
+      if (isActive()) {
+        trackEvent("attachment_download", {
+          source: "workflow_task",
+          file_ext: normalizeFileExtension(attachment.name),
+          size_bucket: formatFileSizeBucket(
+            attachment.availability === "available"
+              ? archiveBytesFromSizeText(attachment.sizeText)
+              : undefined,
+          ),
+        });
+      }
     } catch (reason: unknown) {
       if (reason instanceof ApiError) reason.silence();
       if (isActive()) {

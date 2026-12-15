@@ -21,6 +21,7 @@ import { $tip } from "@/components/tip";
 import FieldError from "@/components/FieldError";
 import StableButtonLabel from "@/components/StableButtonLabel";
 import { DOC_FIELD_LABEL_CLASS, DOC_SOFT_INPUT_CLASS } from "@/lib/formStyles";
+import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { newPasswordSchema } from "@/lib/password";
 
@@ -135,17 +136,20 @@ export default function RegisterPage() {
   const modePanelClassName = "motion-page-enter";
 
   const onSubmit = async (data: RegisterFormData) => {
+    const analyticsMode = mode === "create" ? "create_org" : "join_org";
     try {
       if (mode === "create") {
         await createOrg.mutateAsync(data);
+        trackEvent("auth_register", { mode: analyticsMode, result: "success" });
         $tip("注册成功，请登录", "success");
         void navigate("/login");
       } else {
         await joinOrg.mutateAsync(data);
+        trackEvent("auth_register", { mode: analyticsMode, result: "success" });
         setIsJoinSubmitted(true);
       }
     } catch {
-      /* 共享 Mutation 负责错误提示。 */
+      trackEvent("auth_register", { mode: analyticsMode, result: "fail" });
     }
   };
 

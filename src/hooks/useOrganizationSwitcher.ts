@@ -8,6 +8,7 @@ import {
   writeRecentOrganizationIds,
 } from "@/lib/recentOrganizations";
 import { saveCurrentOrganization } from "@/lib/session";
+import { trackEvent } from "@/lib/analytics";
 import { organizationsQuery } from "@/queries/session";
 
 import type { OrganizationSimpleInfoVO } from "@/types/user";
@@ -57,6 +58,7 @@ export function useOrganizationSwitcher(): UseOrganizationSwitcherResult {
         prependRecentOrganization(readRecentOrganizationIds(session.userId), result.id),
       );
       saveCurrentOrganization(result.id, result.role);
+      trackEvent("org_switch", { action: "switch" });
       window.location.replace("/dashboard/planning");
     } catch {
       // 最终错误由共享缓存通知；取消和过期会话不提示。

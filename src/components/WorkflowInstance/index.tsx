@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useConfirm } from "@/hooks/useConfirm";
+import { hasSubmittedFileValue, summarizeWorkflowStages, trackEvent } from "@/lib/analytics";
 import { getUserId } from "@/lib/session";
 import { formatSlotLabel, formatTaskTitle, slotPosition } from "@/lib/slotLabel";
 import { DOC_TEXTAREA_CLASS } from "@/lib/formStyles";
@@ -408,10 +409,36 @@ function ItemWorkflowInstance({
     if (!projectId || !isCurrentLifecycle() || taskFlow?.status === "COMPLETED") return;
     try {
       await completeMutation.mutateAsync();
+      trackEvent("project_item_complete", {
+        stage_count_bucket: summarizeWorkflowStages(taskFlow?.nodes ?? []).stage_count_bucket,
+      });
       if (!isCurrentLifecycle()) return;
       $tip("项目已完成", "success");
     } catch {
       // MutationCache reports the failure.
+    }
+  }
+
+  const submitSource: "workshop" | "item_flow" =
+    Boolean(taskInstanceId) ||
+    Boolean((location.state as { workshopReturnTo?: string } | null)?.workshopReturnTo)
+      ? "workshop"
+      : "item_flow";
+
+  async function handleClaim(instanceId: string): Promise<void> {
+    const nodes = taskFlow?.nodes ?? [];
+    const instance = instances.find((candidate) => candidate.id === instanceId);
+    const targetNode = instance
+      ? findNodeByInstance(instance, nodes)
+      : nodes.find((node) => node.taskInstanceId === instanceId);
+    const stageUnlocked = targetNode ? isNodeUnlocked(targetNode, nodes) : false;
+    const succeeded = await runInstanceAction(
+      instanceId,
+      () => claimTask(instanceId),
+      "任务已接取",
+    );
+    if (succeeded) {
+      trackEvent("task_claim", { source: "item_flow", stage_unlocked: stageUnlocked });
     }
   }
 
@@ -443,7 +470,16 @@ function ItemWorkflowInstance({
         instance.id,
         () => submitTask(instance.id, { values: {} }),
         "任务已提交",
-      );
+      ).then((succeeded) => {
+        if (succeeded) {
+          trackEvent("task_submit", {
+            source: submitSource,
+            from_draft: false,
+            has_file: false,
+            has_handover_note: false,
+          });
+        }
+      });
       return;
     }
     setSubmitTarget({
@@ -469,7 +505,13 @@ function ItemWorkflowInstance({
       () => saveTaskDraft(draftTarget.instance.id, submission).then(() => undefined),
       "已暂存",
     );
-    if (succeeded) setDraftTarget(null);
+    if (succeeded) {
+      trackEvent("task_draft_save", {
+        has_file: hasSubmittedFileValue(submission.values),
+        has_handover_note: Boolean(submission.handoverNote?.trim()),
+      });
+      setDraftTarget(null);
+    }
     return succeeded;
   }
 
@@ -486,7 +528,15 @@ function ItemWorkflowInstance({
       () => submitTaskDraft(draftTarget.instance.id),
       "任务已提交",
     );
-    if (succeeded) setDraftTarget(null);
+    if (succeeded) {
+      trackEvent("task_submit", {
+        source: submitSource,
+        from_draft: true,
+        has_file: hasSubmittedFileValue(submission.values),
+        has_handover_note: Boolean(submission.handoverNote?.trim()),
+      });
+      setDraftTarget(null);
+    }
     return succeeded;
   }
 
@@ -498,7 +548,15 @@ function ItemWorkflowInstance({
       () => submitTask(submitTarget.instance.id, submission),
       "任务已提交",
     );
-    if (succeeded) setSubmitTarget(null);
+    if (succeeded) {
+      trackEvent("task_submit", {
+        source: submitSource,
+        from_draft: false,
+        has_file: hasSubmittedFileValue(submission.values),
+        has_handover_note: Boolean(submission.handoverNote?.trim()),
+      });
+      setSubmitTarget(null);
+    }
     return succeeded;
   }
 
@@ -527,22 +585,27 @@ function ItemWorkflowInstance({
       () => proxySubmitTask(proxyTarget.instance.id, submission),
       "已代提交",
     );
-    if (succeeded) setProxyTarget(null);
+    if (succeeded) {
+      trackEvent("task_manage_action", { action: "proxy_submit" });
+      setProxyTarget(null);
+    }
     return succeeded;
   }
 
   async function handleReject(): Promise<void> {
     const current = instances.find((candidate) => candidate.id === rejectTarget?.id);
+    const nodes = taskFlow?.nodes ?? [];
     if (
       !rejectTarget ||
       !current ||
       current.revision !== rejectTarget.revision ||
       !rejectComment.trim() ||
       rejectComment.trim().length > 500 ||
-      !canReject(current, taskFlow?.nodes ?? [], instances, currentUserId, canManage)
+      !canReject(current, nodes, instances, currentUserId, canManage)
     )
       return;
 
+    const isNextAssignee = canReject(current, nodes, instances, currentUserId, false);
     const succeeded = await runInstanceAction(
       rejectTarget.id,
       () =>
@@ -553,6 +616,7 @@ function ItemWorkflowInstance({
       "任务已打回",
     );
     if (succeeded) {
+      trackEvent("task_reject", { actor: isNextAssignee ? "next_assignee" : "manager" });
       setRejectTarget(null);
       setRejectComment("");
     }
@@ -570,11 +634,15 @@ function ItemWorkflowInstance({
       $tip("任务状态已变更或无操作权限，请刷新后重新操作", "error");
       return false;
     }
-    return runInstanceAction(
+    const succeeded = await runInstanceAction(
       instance.id,
       () => abandonTask(instance.id, { expectedRevision: instance.revision }),
       "已取消接取",
     );
+    if (succeeded) {
+      trackEvent("task_manage_action", { action: "owner_cancel" });
+    }
+    return succeeded;
   }
 
   async function handleAssign(assigneeId: string): Promise<boolean> {
@@ -585,27 +653,37 @@ function ItemWorkflowInstance({
       $tip("任务状态已变更或无操作权限，请刷新后重新操作", "error");
       return false;
     }
-    return runInstanceAction(
+    const succeeded = await runInstanceAction(
       instance.id,
       () => assignTask(instance.id, { assigneeId, expectedRevision: instance.revision }),
       "任务已分配",
     );
+    if (succeeded) {
+      trackEvent("task_manage_action", { action: "assign" });
+    }
+    return succeeded;
   }
 
   async function handleAbandon(instanceId: string): Promise<void> {
     const instance = instances.find((candidate) => candidate.id === instanceId);
     if (!instance) return;
+    const nodes = taskFlow?.nodes ?? [];
+    const targetNode = findNodeByInstance(instance, nodes);
+    const stageUnlocked = targetNode ? isNodeUnlocked(targetNode, nodes) : false;
     const confirmed = await confirm({
       title: "放弃任务？",
       description: "放弃后任务会回到待接取状态，其他成员可以重新接取。",
       confirmText: "放弃",
     });
     if (!confirmed) return;
-    await runInstanceAction(
+    const succeeded = await runInstanceAction(
       instanceId,
       () => abandonTask(instanceId, { expectedRevision: instance.revision }),
       "已放弃任务",
     );
+    if (succeeded) {
+      trackEvent("task_abandon", { stage_unlocked: stageUnlocked });
+    }
   }
 
   async function handleReset(instanceId: string): Promise<void> {
@@ -617,13 +695,23 @@ function ItemWorkflowInstance({
       confirmText: "重置",
     });
     if (!confirmed) return;
-    await runInstanceAction(instanceId, () => resetTask(instanceId), "任务已重置");
+    const succeeded = await runInstanceAction(
+      instanceId,
+      () => resetTask(instanceId),
+      "任务已重置",
+    );
+    if (succeeded) {
+      trackEvent("task_manage_action", { action: "reset" });
+    }
   }
 
   async function handleCopyParticipantRoster(): Promise<void> {
     if (!participantRoster || !taskFlow) return;
     try {
       await navigator.clipboard.writeText(participantRoster);
+      trackEvent("participant_roster_copy", {
+        stage_count_bucket: summarizeWorkflowStages(taskFlow.nodes).stage_count_bucket,
+      });
       setRosterCopied(true);
       if (rosterCopiedTimer.current !== null) window.clearTimeout(rosterCopiedTimer.current);
       rosterCopiedTimer.current = window.setTimeout(() => setRosterCopied(false), 1600);
@@ -756,9 +844,7 @@ function ItemWorkflowInstance({
           instances={sortedInstances}
           currentUserId={currentUserId}
           mutatingInstanceId={mutatingInstanceId}
-          onClaim={(instanceId) =>
-            void runInstanceAction(instanceId, () => claimTask(instanceId), "任务已接取")
-          }
+          onClaim={(instanceId) => void handleClaim(instanceId)}
           onSubmit={(instance, node) => openSubmit(instance, node)}
           onSaveDraft={(instance, node) => openDraft(instance, node)}
         />
@@ -800,12 +886,7 @@ function ItemWorkflowInstance({
                             slotPosition(selectedNode, taskFlow.nodes),
                           ),
                         }),
-                      onClaim: () =>
-                        void runInstanceAction(
-                          selectedInstance.id,
-                          () => claimTask(selectedInstance.id),
-                          "任务已接取",
-                        ),
+                      onClaim: () => void handleClaim(selectedInstance.id),
                       onAssign: () =>
                         setAssignTarget({
                           instance: selectedInstance,

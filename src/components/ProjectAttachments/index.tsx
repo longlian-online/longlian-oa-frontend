@@ -17,6 +17,7 @@ import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
 import { projectAttachmentsQuery } from "@/queries/planning";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useUploadFile } from "@/hooks/useUploadFile";
+import { formatFileSizeBucket, normalizeFileExtension, trackEvent } from "@/lib/analytics";
 import { $tip } from "@/components/tip";
 import StableButtonLabel from "@/components/StableButtonLabel";
 import { Button } from "@/components/ui/button";
@@ -144,6 +145,11 @@ export default function ProjectAttachments({
     try {
       const { readUrl } = await getProjectAttachmentDownload(projectId, attachment.id);
       tab.location.replace(readUrl);
+      trackEvent("attachment_download", {
+        source: "project_attachment",
+        file_ext: normalizeFileExtension(attachment.fileName),
+        size_bucket: formatFileSizeBucket(attachment.fileSize),
+      });
     } catch (error) {
       tab.close();
       if (error instanceof ApiError) {

@@ -39,6 +39,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
+import { formatFileSizeBucket, normalizeFileExtension, trackEvent } from "@/lib/analytics";
 import { formatNumber, middleTruncateFileName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { workshopReturnTo } from "@/lib/workshopNavigation";
@@ -364,6 +365,17 @@ export default function WorkshopSubmissionsPage() {
           return popup;
         },
       });
+      if (isActive()) {
+        trackEvent("attachment_download", {
+          source: "workshop_submission",
+          file_ext: normalizeFileExtension(attachment.name),
+          size_bucket: formatFileSizeBucket(
+            attachment.availability === "available"
+              ? archiveBytesFromSizeText(attachment.sizeText)
+              : undefined,
+          ),
+        });
+      }
     } catch (reason: unknown) {
       if (reason instanceof ApiError) reason.silence();
       if (isActive()) {
@@ -383,6 +395,7 @@ export default function WorkshopSubmissionsPage() {
   }
 
   function handleOpenTask(item: MySubmissionVO): void {
+    trackEvent("workshop_history_action", { action: "jump_to_task" });
     const params = new URLSearchParams({ taskInstanceId: item.instanceId });
     const workshopSource = workshopReturnTo(location.state);
     void navigate(`/dashboard/planning/${item.projectId}/items/${item.itemId}?${params}`, {
@@ -516,7 +529,12 @@ export default function WorkshopSubmissionsPage() {
                           type="button"
                           aria-expanded={expanded}
                           className="group flex w-full flex-col gap-2 px-4 py-3.5 text-left transition-[color,background-color,transform] duration-200 ease-smooth hover:bg-muted/50 motion-safe:active:scale-[0.992]"
-                          onClick={() => setExpandedInstanceId(expanded ? null : item.instanceId)}
+                          onClick={() => {
+                            if (!expanded) {
+                              trackEvent("workshop_history_action", { action: "expand_versions" });
+                            }
+                            setExpandedInstanceId(expanded ? null : item.instanceId);
+                          }}
                         >
                           <div className="flex min-w-0 items-center justify-between gap-4">
                             <div className="flex min-w-0 flex-1 items-center gap-2">

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactElement } from "react";
 
-import type { PreviewFailReason } from "@/lib/analytics";
+import { normalizeFileExtension, trackEvent, type PreviewFailReason } from "@/lib/analytics";
 
 import CsvPreviewRenderer from "./CsvPreviewRenderer";
 import ImagePreviewRenderer from "./ImagePreviewRenderer";
@@ -168,11 +168,33 @@ export default function NonArchivePreviewStage({
   }
 
   if (category === "text" && bufferState.phase === "bytes") {
-    return <TextPreviewRenderer key={sourceKey} bytes={bufferState.bytes} />;
+    return (
+      <TextPreviewRenderer
+        key={sourceKey}
+        bytes={bufferState.bytes}
+        onEncodingChange={() =>
+          trackEvent("attachment_preview_action", {
+            action: "switch_encoding",
+            file_ext: normalizeFileExtension(fileName),
+          })
+        }
+      />
+    );
   }
 
   if (category === "csv" && bufferState.phase === "bytes") {
-    return <CsvPreviewRenderer key={sourceKey} bytes={bufferState.bytes} />;
+    return (
+      <CsvPreviewRenderer
+        key={sourceKey}
+        bytes={bufferState.bytes}
+        onEncodingChange={() =>
+          trackEvent("attachment_preview_action", {
+            action: "switch_encoding",
+            file_ext: normalizeFileExtension(fileName),
+          })
+        }
+      />
+    );
   }
 
   if ((category === "pdf" || category === "office") && bufferState.phase === "file") {

@@ -15,6 +15,8 @@ import { loginByPassword, loginByCode, sendVerificationCode } from "@/api/auth";
 import { $tip } from "@/components/tip";
 import FieldError from "@/components/FieldError";
 import { DOC_FIELD_LABEL_CLASS, DOC_SOFT_INPUT_CLASS } from "@/lib/formStyles";
+import { trackEvent } from "@/lib/analytics";
+import { isCaptchaFailure } from "@/lib/captchaClient";
 import { saveSession } from "@/lib/session";
 import { loginResumePath } from "@/lib/externalEntry";
 import { cn } from "@/lib/utils";
@@ -70,12 +72,16 @@ export default function LoginPage() {
     try {
       const result = await passwordLogin.mutateAsync(data);
       saveSession(result);
+      trackEvent("auth_login", { method: "password", result: "success" });
       $tip("登录成功", "success");
       void navigate(loginResumePath(searchParams.get("next")) ?? "/dashboard/workshop", {
         replace: true,
       });
-    } catch {
-      /* 共享 Mutation 负责错误提示。 */
+    } catch (error) {
+      trackEvent("auth_login", {
+        method: "password",
+        result: isCaptchaFailure(error) ? "captcha_fail" : "auth_fail",
+      });
     }
   };
 
@@ -83,12 +89,16 @@ export default function LoginPage() {
     try {
       const result = await codeLogin.mutateAsync(data);
       saveSession(result);
+      trackEvent("auth_login", { method: "email_code", result: "success" });
       $tip("登录成功", "success");
       void navigate(loginResumePath(searchParams.get("next")) ?? "/dashboard/workshop", {
         replace: true,
       });
-    } catch {
-      /* 共享 Mutation 负责错误提示。 */
+    } catch (error) {
+      trackEvent("auth_login", {
+        method: "email_code",
+        result: isCaptchaFailure(error) ? "captcha_fail" : "auth_fail",
+      });
     }
   };
 

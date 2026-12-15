@@ -18,6 +18,7 @@ import { useApiMutation } from "@/hooks/queries/useApiQuery";
 import { useDeleteProjectItem } from "@/hooks/queries/usePlanningDeletion";
 import { useConfirm } from "@/hooks/useConfirm";
 import { DOC_TEXTAREA_CLASS } from "@/lib/formStyles";
+import { trackEvent } from "@/lib/analytics";
 import { getProjectItemsReturnTo } from "@/lib/listReturnTo";
 import { cn } from "@/lib/utils";
 
@@ -64,6 +65,7 @@ export default function ItemDeletionRequestButton({
     actionLock.current = true;
     try {
       await deleteMutation.mutateAsync(itemId);
+      trackEvent("deletion_request_trigger", { target: "item", mode: "direct_delete" });
       $tip("项目已删除", "success");
       void navigate(
         getProjectItemsReturnTo(location.state, projectId) ?? `/dashboard/planning/${projectId}`,
@@ -82,6 +84,7 @@ export default function ItemDeletionRequestButton({
     actionLock.current = true;
     try {
       await requestMutation.mutateAsync(trimmed);
+      trackEvent("deletion_request_trigger", { target: "item", mode: "request_review" });
       setOpen(false);
       $tip("已提交删除申请，请等待组织管理员审核", "success");
     } catch {

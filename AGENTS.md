@@ -184,6 +184,10 @@ npx skills install
 
 只用 Tailwind CSS utility class + `cn()` 合并，不写 CSS 文件，不用内联 style。涉及页面布局、配色、圆角、边框、卡片与筛选栏样式时，必须遵循 [docs/design-system.md](docs/design-system.md)。
 
+### 埋点上报
+
+前端统计上报统一通过 [src/lib/analytics.ts](src/lib/analytics.ts) 的 `trackEvent` 强类型封装调用，禁止在业务组件中直接调用 `window.umami`。新增或调整埋点事件时，必须遵循 [docs/umami-analytics.md](docs/umami-analytics.md) 的低基数与隐私脱敏规范，并同步更新事件字典与单元测试。
+
 ### 界面文案
 
 没有明确指示时，不要添加不必要的说明文案。不要自行补充页面副标题、字段用法说明、保存或搜索规则提示，以及示例性 placeholder。只保留完成操作所必需的标签、必填标记、尺寸或大小等约束，以及校验和错误提示。

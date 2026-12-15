@@ -28,6 +28,7 @@ import { useSlidingPill } from "@/hooks/useSlidingPill";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTheme } from "@/hooks/useTheme";
 import { clearSession, getSessionSnapshot } from "@/lib/session";
+import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { resolveDashboardNavItems, isPrimaryNavActive } from "./navigation";
 import OrganizationIdentity from "./OrganizationIdentity";
@@ -107,6 +108,7 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
 
     try {
       await joinMutation.mutateAsync({ inviteCode: inviteCode.trim() });
+      trackEvent("org_switch", { action: "join_by_invite" });
       $tip("已加入组织", "success");
       setInviteCode("");
       setQueriedInvite("");

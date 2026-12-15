@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { switchOrganization } from "@/api/user";
+import { trackEvent, type EmailNotificationLandResult } from "@/lib/analytics";
 import { acknowledgeEmailNotification } from "@/lib/emailNotificationRead";
 import { AuthExpiredError } from "@/lib/authError";
 import { externalEntryPath, parseExternalEntry } from "@/lib/externalEntry";
@@ -11,25 +12,37 @@ export default function ExternalEntryPage(): ReactElement {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [error, setError] = useState("");
+  const reportedSearchRef = useRef<string | null>(null);
   const search = params.toString();
 
   useEffect(() => {
+    function reportOnce(result: EmailNotificationLandResult, switchedOrg: boolean): void {
+      if (reportedSearchRef.current === search) return;
+      reportedSearchRef.current = search;
+      trackEvent("email_notification_land", { result, switched_org: switchedOrg });
+    }
+
     const entry = parseExternalEntry(search);
     if (!entry) {
+      reportOnce("invalid_link", false);
       setError("无法打开这个链接");
       return;
     }
+    setError("");
     if (!getToken()) {
+      reportOnce("need_login", false);
       void navigate(`/login?next=${encodeURIComponent(`/go?${search}`)}`, { replace: true });
       return;
     }
     let cancelled = false;
     void (async (): Promise<void> => {
+      let switchedOrg = false;
       try {
         if (getCurrentOrgId() !== entry.orgId) {
           const organization = await switchOrganization({ orgId: entry.orgId });
           if (cancelled) return;
           saveCurrentOrganization(organization.id, organization.role);
+          switchedOrg = true;
         }
         if (entry.notificationId) {
           try {
@@ -38,9 +51,15 @@ export default function ExternalEntryPage(): ReactElement {
             if (cancelled || error instanceof AuthExpiredError) return;
           }
         }
-        if (!cancelled) void navigate(externalEntryPath(entry), { replace: true });
+        if (!cancelled) {
+          reportOnce("success", switchedOrg);
+          void navigate(externalEntryPath(entry), { replace: true });
+        }
       } catch {
-        if (!cancelled) setError("无法打开这个链接");
+        if (!cancelled) {
+          reportOnce("switch_failed", false);
+          setError("无法打开这个链接");
+        }
       }
     })();
     return (): void => {
