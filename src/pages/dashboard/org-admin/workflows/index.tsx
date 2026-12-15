@@ -10,7 +10,6 @@ import CenteredLoading from "@/components/CenteredLoading";
 import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
 import ListPageLayout from "@/components/ListPageLayout";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import PaginationBar from "@/components/PaginationBar";
 import { WorkflowTemplateCard } from "@/components/WorkflowTemplate";
 import { $tip } from "@/components/tip";
@@ -163,9 +162,5 @@ function OrganizationAdminWorkflowsContent() {
 }
 
 export default function OrganizationAdminWorkflowsPage() {
-  return (
-    <OrganizationAdminGuard>
-      <OrganizationAdminWorkflowsContent />
-    </OrganizationAdminGuard>
-  );
+  return <OrganizationAdminWorkflowsContent />;
 }

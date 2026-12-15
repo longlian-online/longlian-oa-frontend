@@ -11,6 +11,7 @@ import MobileBottomNav from "@/components/layout/MobileBottomNav";
 const { currentState } = vi.hoisted(() => ({
   currentState: {
     role: "ORG_USER" as string | null,
+    permissions: [] as string[],
     pathname: "/dashboard/planning",
     siteNavigationEnabled: true,
   },
@@ -20,6 +21,7 @@ vi.mock("@/hooks/useCurrentUser", () => ({
   useCurrentUser: () => ({
     user: { id: "1", username: "member", nickname: "组员", email: null },
     role: currentState.role,
+    permissions: currentState.permissions,
     siteNavigationEnabled: currentState.siteNavigationEnabled,
     isLoading: false,
     isAuthenticated: true,
@@ -70,6 +72,7 @@ async function mount(): Promise<void> {
 
 test("普通成员仅显示广场与工坊两个底部 Tab", async (): Promise<void> => {
   currentState.role = "ORG_USER";
+  currentState.permissions = [];
   await mount();
   const bottomNav = container.querySelector("nav[aria-label='底部主导航']");
   const labels = Array.from(bottomNav?.querySelectorAll("a") ?? []).map((link) =>
@@ -78,10 +81,14 @@ test("普通成员仅显示广场与工坊两个底部 Tab", async (): Promise<v
   expect(labels).toEqual(["广场", "工坊"]);
 });
 
-test.each(["ORG_ADMIN", "ORG_OWNER"])(
-  "角色 %s 显示广场、工坊、管理三个底部 Tab",
-  async (role): Promise<void> => {
+test.each([
+  ["ORG_USER", ["org:members"]],
+  ["ORG_OWNER", []],
+] as const)(
+  "角色 %s 拥有管理权限时显示广场、工坊、管理三个底部 Tab",
+  async (role, permissions): Promise<void> => {
     currentState.role = role;
+    currentState.permissions = [...permissions];
     await mount();
     const bottomNav = container.querySelector("nav[aria-label='底部主导航']");
     const labels = Array.from(bottomNav?.querySelectorAll("a") ?? []).map((link) =>

@@ -1,8 +1,8 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { canAccessInRouteLoader } from "@/lib/routeAccess";
 import { fetchApiQuery } from "@/lib/routeQuery";
-import { isOrganizationAdmin } from "@/lib/session";
 import { loader as applications } from "./applications";
 import { loader as projects } from "./projects";
 import { loader as projectTypes } from "./project-types";
@@ -15,7 +15,7 @@ import { loader as invites } from "./invites";
 import { loader as deletions } from "./deletion-requests";
 
 vi.mock("@/lib/routeQuery", () => ({ fetchApiQuery: vi.fn() }));
-vi.mock("@/lib/session", () => ({ isOrganizationAdmin: vi.fn(() => true) }));
+vi.mock("@/lib/routeAccess", () => ({ canAccessInRouteLoader: vi.fn(() => true) }));
 
 function args(search: string): LoaderFunctionArgs {
   return {
@@ -29,7 +29,7 @@ function args(search: string): LoaderFunctionArgs {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(isOrganizationAdmin).mockReturnValue(true);
+  vi.mocked(canAccessInRouteLoader).mockReturnValue(true);
 });
 
 describe("组织管理列表预取", () => {
@@ -91,8 +91,8 @@ describe("组织管理列表预取", () => {
     ]);
   });
 
-  it("非组织管理员不预取", async () => {
-    vi.mocked(isOrganizationAdmin).mockReturnValue(false);
+  it("无对应权限时不预取", async () => {
+    vi.mocked(canAccessInRouteLoader).mockReturnValue(false);
     await projects(args("keyword=hello&page=3"));
     expect(fetchApiQuery).not.toHaveBeenCalled();
   });

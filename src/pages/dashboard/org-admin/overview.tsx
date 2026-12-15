@@ -4,7 +4,6 @@ import { Navigate, useSearchParams } from "react-router";
 
 import CenteredLoading from "@/components/CenteredLoading";
 import FilterSelectContent from "@/components/FilterSelectContent";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import OverviewBaseTaskTable from "@/components/OrgOverview/OverviewBaseTaskTable";
 import OverviewMemberSection from "@/components/OrgOverview/OverviewMemberSection";
 import OverviewTimeFilter from "@/components/OrgOverview/OverviewTimeFilter";
@@ -398,9 +397,5 @@ function OrganizationOverviewContent(): ReactElement {
 }
 
 export default function OrganizationOverviewPage(): ReactElement {
-  return (
-    <OrganizationAdminGuard>
-      <OrganizationOverviewContent />
-    </OrganizationAdminGuard>
-  );
+  return <OrganizationOverviewContent />;
 }

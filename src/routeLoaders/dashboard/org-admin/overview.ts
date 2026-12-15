@@ -1,8 +1,9 @@
 import type { LoaderFunctionArgs } from "react-router";
 
 import { readOverviewUrlState } from "@/pages/dashboard/org-admin/overviewView";
+import { ORG_PERMISSIONS } from "@/lib/permissions";
+import { canAccessInRouteLoader } from "@/lib/routeAccess";
 import { fetchApiQuery } from "@/lib/routeQuery";
-import { isOrganizationAdmin } from "@/lib/session";
 import {
   ORGANIZATION_ADMIN_PAGE_SIZE,
   orgOverviewBaseTasksQuery,
@@ -11,7 +12,7 @@ import {
 } from "@/queries/organizationAdmin";
 
 export async function loader({ request }: LoaderFunctionArgs): Promise<null> {
-  if (!isOrganizationAdmin()) return null;
+  if (!canAccessInRouteLoader({ permission: ORG_PERMISSIONS.OVERVIEW })) return null;
   const params = new URL(request.url).searchParams;
   const view = readOverviewUrlState(params);
   const rangeQuery = {

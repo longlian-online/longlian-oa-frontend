@@ -34,7 +34,6 @@ import { itemFlowQuery, itemInstancesQuery } from "@/queries/planning";
 import { buildParticipantRoster } from "./participantRoster";
 import ItemDeletionRequestButton from "./ItemDeletionRequestButton";
 import TaskDetailPanel from "./TaskDetailPanel";
-import { canReset, canReject, canOwnerCancel, canAssign, canProxySubmit } from "./taskPermissions";
 import AssignTaskDialog from "./AssignTaskDialog";
 import OwnerTaskActionDialog from "./OwnerTaskActionDialog";
 import TaskFlowViewer from "./TaskFlowViewer";
@@ -504,7 +503,7 @@ function ItemWorkflowInstance({
 
   function openProxySubmit(instance: ItemTaskInstanceVO): void {
     const targetNode = findNodeByInstance(instance, taskFlow?.nodes ?? []);
-    if (!targetNode || !canProxySubmit(instance, taskFlow?.nodes ?? [], canManage)) {
+    if (!targetNode || !instance.capabilities?.canProxySubmit) {
       $tip("任务状态已变更或无操作权限，请刷新后重新操作", "error");
       return;
     }
@@ -517,7 +516,7 @@ function ItemWorkflowInstance({
     if (
       !current ||
       current.revision !== proxyTarget.instance.revision ||
-      !canProxySubmit(current, taskFlow?.nodes ?? [], canManage)
+      !current.capabilities?.canProxySubmit
     ) {
       $tip("任务状态已变更或无操作权限，请刷新后重新操作", "error");
       return false;
@@ -539,7 +538,7 @@ function ItemWorkflowInstance({
       current.revision !== rejectTarget.revision ||
       !rejectComment.trim() ||
       rejectComment.trim().length > 500 ||
-      !canReject(current, taskFlow?.nodes ?? [], instances, currentUserId, canManage)
+      !current.capabilities?.canReject
     )
       return;
 
@@ -565,7 +564,7 @@ function ItemWorkflowInstance({
     if (
       !current ||
       current.revision !== instance.revision ||
-      !canOwnerCancel(current, instances, canManage)
+      !current.capabilities?.canCancelClaim
     ) {
       $tip("任务状态已变更或无操作权限，请刷新后重新操作", "error");
       return false;
@@ -581,7 +580,7 @@ function ItemWorkflowInstance({
     if (!assignTarget) return false;
     const { instance } = assignTarget;
     const current = instances.find((candidate) => candidate.id === instance.id);
-    if (!current || current.revision !== instance.revision || !canAssign(current, canManage)) {
+    if (!current || current.revision !== instance.revision || !current.capabilities?.canAssign) {
       $tip("任务状态已变更或无操作权限，请刷新后重新操作", "error");
       return false;
     }
@@ -610,7 +609,7 @@ function ItemWorkflowInstance({
 
   async function handleReset(instanceId: string): Promise<void> {
     const instance = instances.find((candidate) => candidate.id === instanceId);
-    if (!instance || !canReset(instance, currentUserId)) return;
+    if (!instance || !instance.capabilities?.canReset) return;
     const confirmed = await confirm({
       title: "重置提交？",
       description: "重置后任务会回到待提交状态，需要重新提交。",
@@ -780,18 +779,14 @@ function ItemWorkflowInstance({
                   ? {
                       currentUserId,
                       mutating: mutatingInstanceId === selectedInstance.id,
-                      canSubmit: isNodeUnlocked(selectedNode, taskFlow.nodes),
-                      canReset: canReset(selectedInstance, currentUserId),
-                      canReject: canReject(
-                        selectedInstance,
-                        taskFlow.nodes,
-                        instances,
-                        currentUserId,
-                        canManage,
-                      ),
-                      canOwnerCancel: canOwnerCancel(selectedInstance, instances, canManage),
-                      canAssign: canAssign(selectedInstance, canManage),
-                      canProxySubmit: canProxySubmit(selectedInstance, taskFlow.nodes, canManage),
+                      canSubmit: selectedInstance.capabilities
+                        ? selectedInstance.capabilities.canSubmit
+                        : isNodeUnlocked(selectedNode, taskFlow.nodes),
+                      canReset: Boolean(selectedInstance.capabilities?.canReset),
+                      canReject: Boolean(selectedInstance.capabilities?.canReject),
+                      canOwnerCancel: Boolean(selectedInstance.capabilities?.canCancelClaim),
+                      canAssign: Boolean(selectedInstance.capabilities?.canAssign),
+                      canProxySubmit: Boolean(selectedInstance.capabilities?.canProxySubmit),
                       onOwnerCancel: () =>
                         setOwnerTarget({
                           instance: selectedInstance,

@@ -46,7 +46,6 @@ import {
 import CenteredLoading from "@/components/CenteredLoading";
 import EmptyState from "@/components/EmptyState";
 import PaginationBar from "@/components/PaginationBar";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import {
@@ -1251,9 +1250,5 @@ function DetailsTable({
 }
 
 export default function OrganizationFilesPage(): ReactElement {
-  return (
-    <OrganizationAdminGuard>
-      <OrganizationFilesContent />
-    </OrganizationAdminGuard>
-  );
+  return <OrganizationFilesContent />;
 }

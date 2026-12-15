@@ -10,7 +10,6 @@ import CenteredLoading from "@/components/CenteredLoading";
 import { DocFieldRow } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
 import StableButtonLabel from "@/components/StableButtonLabel";
@@ -328,9 +327,5 @@ function OrganizationPresetFieldsContent() {
 }
 
 export default function OrganizationPresetFieldsPage() {
-  return (
-    <OrganizationAdminGuard>
-      <OrganizationPresetFieldsContent />
-    </OrganizationAdminGuard>
-  );
+  return <OrganizationPresetFieldsContent />;
 }

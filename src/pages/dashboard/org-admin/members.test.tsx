@@ -46,7 +46,7 @@ vi.mock("@/api/workflowInstance", async (importOriginal) => ({
   getTaskSubmissionVersions: api.getTaskSubmissionVersions,
 }));
 vi.mock("@/hooks/useCurrentUser", () => ({
-  useCurrentUser: () => ({ role: "ORG_ADMIN", isLoading: false }),
+  useCurrentUser: () => ({ role: "ORG_OWNER", permissions: [], isLoading: false }),
 }));
 vi.mock("@/hooks/useConfirm", () => ({ useConfirm: () => vi.fn() }));
 // 仅替换依赖画布尺寸的布局，成员页、链接、目标页面与任务详情使用真实实现。

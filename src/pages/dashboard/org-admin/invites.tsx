@@ -7,7 +7,6 @@ import { DocFieldRow } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import FilterSelectContent from "@/components/FilterSelectContent";
 import InviteExpiryField from "@/components/InviteExpiryField";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
 import StableButtonLabel from "@/components/StableButtonLabel";
@@ -379,9 +378,5 @@ function OrganizationInvitesContent(): React.JSX.Element {
 }
 
 export default function OrganizationInvitesPage(): React.JSX.Element {
-  return (
-    <OrganizationAdminGuard>
-      <OrganizationInvitesContent />
-    </OrganizationAdminGuard>
-  );
+  return <OrganizationInvitesContent />;
 }

@@ -3,6 +3,7 @@ import { Ban, Building2, CheckCircle2, Copy, KeyRound, Loader2 } from "lucide-re
 
 import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
 import { usePageQuery } from "@/hooks/usePageQuery";
+import { useAdminPermission } from "@/hooks/usePermission";
 import { useListQueryState, useListSearchDraft } from "@/hooks/useListQueryState";
 import { changeAdminOrganizationStatus, createOrganizationInviteCode } from "@/api/admin";
 import AdminLayout from "@/components/AdminLayout";
@@ -42,6 +43,7 @@ const ClearableKeywordSearch: ComponentType<
 > = KeywordSearch;
 
 export default function AdminOrganizationsPage() {
+  const { isRootAdmin } = useAdminPermission();
   const changeAdminOrganizationStatusMutation = useApiMutation<
     Awaited<ReturnType<typeof changeAdminOrganizationStatus>>,
     Parameters<typeof changeAdminOrganizationStatus>
@@ -142,14 +144,16 @@ export default function AdminOrganizationsPage() {
               onClear={handleClearSearch}
             />
           </div>
-          <Button
-            type="button"
-            disabled={createOrganizationInviteCodeMutation.isPending}
-            onClick={() => handleInviteOpenChange(true)}
-          >
-            <KeyRound className="size-4" />
-            生成创建邀请码
-          </Button>
+          {isRootAdmin && (
+            <Button
+              type="button"
+              disabled={createOrganizationInviteCodeMutation.isPending}
+              onClick={() => handleInviteOpenChange(true)}
+            >
+              <KeyRound className="size-4" />
+              生成创建邀请码
+            </Button>
+          )}
         </div>
         {listQuery.isError && !listQuery.data ? (
           <Button variant="outline" className="self-start" onClick={() => void listQuery.refetch()}>
@@ -212,29 +216,33 @@ export default function AdminOrganizationsPage() {
                         {formatDate(organization.createdAt)}
                       </TableCell>
                       <TableCell className="py-3.5 pr-5 text-right">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          aria-label={organization.status === "DISABLED" ? "启用组织" : "禁用组织"}
-                          title={organization.status === "DISABLED" ? "启用组织" : "禁用组织"}
-                          disabled={workingId === organization.id}
-                          className={
-                            organization.status === "DISABLED"
-                              ? "text-muted-foreground"
-                              : "text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          }
-                          onClick={() => void handleStatusChange(organization)}
-                        >
-                          {workingId === organization.id ? (
-                            <Loader2 className="size-4 animate-spin" />
-                          ) : organization.status === "DISABLED" ? (
-                            <CheckCircle2 className="size-4" />
-                          ) : (
-                            <Ban className="size-4" />
-                          )}
-                          {organization.status === "ENABLED" ? "禁用" : "启用"}
-                        </Button>
+                        {isRootAdmin && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-label={
+                              organization.status === "DISABLED" ? "启用组织" : "禁用组织"
+                            }
+                            title={organization.status === "DISABLED" ? "启用组织" : "禁用组织"}
+                            disabled={workingId === organization.id}
+                            className={
+                              organization.status === "DISABLED"
+                                ? "text-muted-foreground"
+                                : "text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            }
+                            onClick={() => void handleStatusChange(organization)}
+                          >
+                            {workingId === organization.id ? (
+                              <Loader2 className="size-4 animate-spin" />
+                            ) : organization.status === "DISABLED" ? (
+                              <CheckCircle2 className="size-4" />
+                            ) : (
+                              <Ban className="size-4" />
+                            )}
+                            {organization.status === "ENABLED" ? "禁用" : "启用"}
+                          </Button>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}

@@ -30,6 +30,18 @@ export interface ItemTaskNodeVO {
   removable?: boolean;
 }
 
+export interface TaskInstanceCapabilitiesVO {
+  canClaim: boolean;
+  canSubmit: boolean;
+  canSaveDraft: boolean;
+  canAbandon: boolean;
+  canReset: boolean;
+  canReject: boolean;
+  canCancelClaim: boolean;
+  canAssign: boolean;
+  canProxySubmit: boolean;
+}
+
 export interface ItemTaskInstanceVO {
   id: string;
   revision: string;
@@ -42,6 +54,7 @@ export interface ItemTaskInstanceVO {
   assigneeAvatarUrl?: string;
   createdAt: string;
   completedAt?: string | null;
+  capabilities?: TaskInstanceCapabilitiesVO;
 }
 
 export type TaskAttachment =

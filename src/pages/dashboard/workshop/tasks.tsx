@@ -26,7 +26,6 @@ import BaseTaskFieldsEditor from "@/components/BaseTaskFieldsEditor";
 import { DocTitleField } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import PageLoading from "@/components/PageLoading";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
@@ -663,9 +662,5 @@ function BaseTaskManagementContent() {
 }
 
 export default function BaseTaskManagementPage() {
-  return (
-    <OrganizationAdminGuard>
-      <BaseTaskManagementContent />
-    </OrganizationAdminGuard>
-  );
+  return <BaseTaskManagementContent />;
 }

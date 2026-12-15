@@ -10,7 +10,6 @@ import CenteredLoading from "@/components/CenteredLoading";
 import { DocFieldRow, DocTitleField } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import KeywordSearch from "@/components/KeywordSearch";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import ListPageLayout from "@/components/ListPageLayout";
 import PaginationBar from "@/components/PaginationBar";
 import StableButtonLabel from "@/components/StableButtonLabel";
@@ -396,9 +395,5 @@ function OrganizationPresetTagsContent() {
 }
 
 export default function OrganizationPresetTagsPage() {
-  return (
-    <OrganizationAdminGuard>
-      <OrganizationPresetTagsContent />
-    </OrganizationAdminGuard>
-  );
+  return <OrganizationPresetTagsContent />;
 }

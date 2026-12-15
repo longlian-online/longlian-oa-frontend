@@ -14,7 +14,6 @@ import WorkflowEditor, {
   validateEditorNodes,
   type WorkflowEditorNode,
 } from "@/components/WorkflowEditor";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import { $tip } from "@/components/tip";
 import StableButtonLabel from "@/components/StableButtonLabel";
 import { Button } from "@/components/ui/button";
@@ -261,10 +260,8 @@ export default function OrganizationAdminCreateWorkflowPage() {
   const [searchParams] = useSearchParams();
   const templateId = searchParams.get("templateId");
   return (
-    <OrganizationAdminGuard>
-      <OrganizationAdminCreateWorkflowContent
-        key={`${session.appScope}:${session.orgId}:${templateId ?? "new"}`}
-      />
-    </OrganizationAdminGuard>
+    <OrganizationAdminCreateWorkflowContent
+      key={`${session.appScope}:${session.orgId}:${templateId ?? "new"}`}
+    />
   );
 }

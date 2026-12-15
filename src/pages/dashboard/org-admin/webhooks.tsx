@@ -12,7 +12,6 @@ import CenteredLoading from "@/components/CenteredLoading";
 import EmptyState from "@/components/EmptyState";
 import ListPageLayout from "@/components/ListPageLayout";
 import StableButtonLabel from "@/components/StableButtonLabel";
-import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
 import WebhookDeliveriesDialog from "@/components/org-webhook/WebhookDeliveriesDialog";
 import WebhookFormDialog from "@/components/org-webhook/WebhookFormDialog";
 import WebhookSecretDialog, {
@@ -396,9 +395,5 @@ function OrgWebhooksContent(): ReactElement {
 }
 
 export default function OrgAdminWebhooksPage(): ReactElement {
-  return (
-    <OrganizationAdminGuard>
-      <OrgWebhooksContent />
-    </OrganizationAdminGuard>
-  );
+  return <OrgWebhooksContent />;
 }
