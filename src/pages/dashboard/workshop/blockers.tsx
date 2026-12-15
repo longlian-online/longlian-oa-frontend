@@ -23,6 +23,7 @@ import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useProjectTypes } from "@/hooks/useProjectTypes";
+import { trackEvent, type WorkshopBlockerAnalyticsType } from "@/lib/analytics";
 import { formatNumber } from "@/lib/format";
 import { hasOrgPlanningOverrideAccess } from "@/lib/organizationRole";
 import { formatSlotLabel } from "@/lib/slotLabel";
@@ -221,13 +222,38 @@ export default function WorkshopBlockersPage() {
     };
   }
 
+  function toAnalyticsBlockerType(
+    kinds: ReadonlyArray<WorkshopBlockerSlotVO["kind"]>,
+  ): WorkshopBlockerAnalyticsType {
+    const unique = new Set(kinds);
+    if (unique.size === 1) {
+      const only = kinds[0];
+      if (only === "UNCLAIMED") return "unclaimed";
+      if (only === "CLAIMED_STALE") return "claimed_stale";
+      if (only === "READY_TO_COMPLETE") return "ready_to_complete";
+    }
+    return "mixed";
+  }
+
   function handleOpenProject(project: WorkshopBlockerProjectVO): void {
+    trackEvent("workshop_blocker_drilldown", {
+      scope: effectiveScope === "ORG" ? "org" : "mine",
+      blocker_type: toAnalyticsBlockerType(
+        project.items.flatMap((item) => item.slots.map((slot) => slot.kind)),
+      ),
+      target: "planning",
+    });
     void navigate(`/dashboard/planning/${project.projectId}`, {
       state: buildDetailState(),
     });
   }
 
   function handleOpenItem(project: WorkshopBlockerProjectVO, item: WorkshopBlockerItemVO): void {
+    trackEvent("workshop_blocker_drilldown", {
+      scope: effectiveScope === "ORG" ? "org" : "mine",
+      blocker_type: toAnalyticsBlockerType(item.slots.map((slot) => slot.kind)),
+      target: "item",
+    });
     void navigate(`/dashboard/planning/${project.projectId}/items/${item.itemId}`, {
       state: buildDetailState(),
     });
@@ -238,6 +264,11 @@ export default function WorkshopBlockersPage() {
     item: WorkshopBlockerItemVO,
     slot: WorkshopBlockerSlotVO,
   ): void {
+    trackEvent("workshop_blocker_drilldown", {
+      scope: effectiveScope === "ORG" ? "org" : "mine",
+      blocker_type: toAnalyticsBlockerType([slot.kind]),
+      target: "slot",
+    });
     if (slot.instanceId) {
       const params = new URLSearchParams({ taskInstanceId: slot.instanceId });
       void navigate(`/dashboard/planning/${project.projectId}/items/${item.itemId}?${params}`, {
@@ -245,7 +276,9 @@ export default function WorkshopBlockersPage() {
       });
       return;
     }
-    handleOpenItem(project, item);
+    void navigate(`/dashboard/planning/${project.projectId}/items/${item.itemId}`, {
+      state: buildDetailState(),
+    });
   }
 
   function summaryCountFor(type: WorkshopBlockerType): number {

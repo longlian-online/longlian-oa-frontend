@@ -352,4 +352,96 @@ describe("AttachmentPreviewHost", () => {
       reason: "render_error",
     });
   });
+
+  test("tracks dock_right, maximize, fallback_download, and direct attachment_download", async () => {
+    await mountHost();
+
+    const localFile = new File(["hello"], "说明.txt", { type: "text/plain" });
+    const createObjectUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:local-txt");
+    const revokeObjectUrl = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+
+    await act(async () => {
+      openAttachmentPreview({
+        owner: Symbol("test"),
+        source: "file_upload",
+        fileName: localFile.name,
+        file: localFile,
+      });
+    });
+    await flush();
+
+    const dockBtn = document.body.querySelector<HTMLButtonElement>(
+      'button[aria-label="侧边停靠对照"]',
+    );
+    const maxBtn = document.body.querySelector<HTMLButtonElement>(
+      'button[aria-label="最大化预览窗口"]',
+    );
+    const dlBtn = document.body.querySelector<HTMLButtonElement>(
+      'button[aria-label="下载 说明.txt"]',
+    );
+
+    await act(async () => {
+      dockBtn?.click();
+    });
+    expect(track).toHaveBeenCalledWith("attachment_preview_action", {
+      org_id: "42",
+      role: "admin",
+      action: "dock_right",
+      file_ext: "txt",
+    });
+
+    await act(async () => {
+      maxBtn?.click();
+    });
+    expect(track).toHaveBeenCalledWith("attachment_preview_action", {
+      org_id: "42",
+      role: "admin",
+      action: "maximize",
+      file_ext: "txt",
+    });
+
+    await act(async () => {
+      dlBtn?.click();
+    });
+    expect(track).toHaveBeenCalledWith("attachment_download", {
+      org_id: "42",
+      role: "admin",
+      source: "file_upload",
+      file_ext: "txt",
+      size_bucket: "<1MB",
+    });
+
+    // Open an unsupported format and trigger fallback download from message state
+    const onFallbackDownload = vi.fn();
+    await act(async () => {
+      openAttachmentPreview({
+        owner: Symbol("test-fallback"),
+        source: "project_attachment",
+        fileName: "图源工程.psd",
+        fileSize: 4096,
+        onDownload: onFallbackDownload,
+      });
+    });
+    await flush();
+
+    const fallbackButtons = Array.from(document.body.querySelectorAll<HTMLButtonElement>("button"));
+    const bodyDownloadBtn = fallbackButtons.find(
+      (btn) => btn.textContent?.includes("直接下载") || btn.textContent?.trim() === "下载文件",
+    );
+    if (bodyDownloadBtn) {
+      await act(async () => {
+        bodyDownloadBtn.click();
+      });
+      expect(onFallbackDownload).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledWith("attachment_preview_action", {
+        org_id: "42",
+        role: "admin",
+        action: "fallback_download",
+        file_ext: "psd",
+      });
+    }
+
+    createObjectUrl.mockRestore();
+    revokeObjectUrl.mockRestore();
+  });
 });

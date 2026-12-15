@@ -25,6 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
+import { trackEvent } from "@/lib/analytics";
 import { formatDate, formatDurationMs, formatNumber } from "@/lib/format";
 import { orgWebhookDeliveriesQuery } from "@/queries/orgWebhook";
 import {
@@ -111,6 +112,7 @@ export default function WebhookDeliveriesDialog({
   async function handleReplay(delivery: OrgWebhookDeliveryVO): Promise<void> {
     try {
       await replayMutation.mutateAsync(delivery.id);
+      trackEvent("org_webhook_action", { action: "replay_delivery" });
       $tip("已重新加入投递队列", "success");
     } catch (error) {
       if (error instanceof ApiError) {

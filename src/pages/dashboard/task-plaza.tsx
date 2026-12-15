@@ -14,6 +14,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ArrowUpDown, ChevronLeft, ChevronRight, Info, Filter, Sparkles } from "lucide-react";
 
 import { scopedKey } from "@/lib/queryKeys";
+import { trackEvent } from "@/lib/analytics";
 import { readPage, withPage } from "@/lib/pageQuery";
 import {
   plazaListDefaults,
@@ -201,6 +202,7 @@ export default function TaskPlaza() {
     claimLocks.current.add(instanceId);
     try {
       const result = await claimMutation.mutateAsync(instanceId);
+      trackEvent("task_claim", { source: "task_plaza", stage_unlocked: isCurrentStage });
       const message = isCurrentStage
         ? "接取成功，可在任务详情中提交"
         : "接取成功，等待前置阶段完成后再提交";

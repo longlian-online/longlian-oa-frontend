@@ -4,6 +4,13 @@ import { ApiError } from "@/api/apiError";
 import { abortMultipartUpload, createFileUpload, initMultipartUpload } from "@/api/file";
 import { useApiMutation } from "@/hooks/queries/useApiQuery";
 import { $tip } from "@/components/tip";
+import {
+  formatFileSizeBucket,
+  normalizeFileExtension,
+  trackEvent,
+  type FileUploadFailStage,
+  type FileUploadMode,
+} from "@/lib/analytics";
 import { requestImageCrop, UploadCancelledError } from "@/lib/imageCropRequest";
 import {
   isOptimizableImageBizType,
@@ -133,6 +140,8 @@ interface InterruptedMultipartState {
   session: MultipartSession;
   scope: "account" | "org";
   started: SessionSnapshot;
+  bizType: UploadBizType;
+  webpConverted: boolean;
 }
 
 export interface UseUploadFileResult {
@@ -275,6 +284,9 @@ export function useUploadFile(): UseUploadFileResult {
     session: MultipartSession,
     scope: "account" | "org",
     started: SessionSnapshot,
+    bizType: UploadBizType,
+    webpConverted: boolean,
+    isManualRetry = false,
   ): Promise<UploadedFileInfo> => {
     const ensureCurrent = (): void => {
       if (!isScopeCurrent(scope, started)) throw new DOMException("会话已切换", "AbortError");
@@ -284,12 +296,18 @@ export function useUploadFile(): UseUploadFileResult {
     activeMultipartRef.current = { fileId: session.fileId, uploadId: session.uploadId };
     interruptedRef.current = null;
 
+    let retried = isManualRetry;
+    let multipartStage: FileUploadFailStage = "upload";
     activeUploads.current += 1;
     setUploading(true);
     try {
       await executeMultipartSession(session, {
         signal: controller.signal,
-        onProgress: (nextProgress) => setProgress(nextProgress),
+        onProgress: (nextProgress) => {
+          if (nextProgress.phase === "retrying") retried = true;
+          if (nextProgress.phase === "completing") multipartStage = "complete";
+          setProgress(nextProgress);
+        },
         ensureCurrent,
       });
 
@@ -297,6 +315,15 @@ export function useUploadFile(): UseUploadFileResult {
       activeMultipartRef.current = null;
       controllerRef.current = null;
       setProgress(null);
+
+      trackEvent("file_upload_complete", {
+        biz_type: bizType,
+        mode: "multipart",
+        file_ext: normalizeFileExtension(session.fileName),
+        size_bucket: formatFileSizeBucket(session.fileSize),
+        webp_converted: webpConverted,
+        retried,
+      });
 
       const uploadedFile: UploadedFileInfo = {
         fileId: session.fileId,
@@ -314,12 +341,19 @@ export function useUploadFile(): UseUploadFileResult {
       activeMultipartRef.current = null;
 
       if (error instanceof MultipartInterruptedError) {
+        trackEvent("file_upload_fail", {
+          biz_type: bizType,
+          mode: "multipart",
+          file_ext: normalizeFileExtension(session.fileName),
+          size_bucket: formatFileSizeBucket(session.fileSize),
+          stage: multipartStage,
+        });
         const completedBytes = computeCompletedBytes(session);
         const percent =
           session.fileSize > 0
             ? Math.min(99, Math.floor((completedBytes / session.fileSize) * 100))
             : 0;
-        interruptedRef.current = { session, scope, started };
+        interruptedRef.current = { session, scope, started, bizType, webpConverted };
         setProgress({
           fileName: session.fileName,
           loadedBytes: completedBytes,
@@ -334,6 +368,16 @@ export function useUploadFile(): UseUploadFileResult {
       if (error instanceof Error && error.name === "AbortError") {
         setProgress(null);
         throw error;
+      }
+
+      if (!(error instanceof AuthExpiredError)) {
+        trackEvent("file_upload_fail", {
+          biz_type: bizType,
+          mode: "multipart",
+          file_ext: normalizeFileExtension(session.fileName),
+          size_bucket: formatFileSizeBucket(session.fileSize),
+          stage: multipartStage,
+        });
       }
 
       abortRemoteMultipartQuietly(session.fileId, session.uploadId);
@@ -351,7 +395,14 @@ export function useUploadFile(): UseUploadFileResult {
   const retryUpload = async (): Promise<UploadedFileInfo | null> => {
     const saved = interruptedRef.current;
     if (!saved) return null;
-    return runMultipart(saved.session, saved.scope, saved.started);
+    return runMultipart(
+      saved.session,
+      saved.scope,
+      saved.started,
+      saved.bizType,
+      saved.webpConverted,
+      true,
+    );
   };
 
   const uploadFile = async (file: File, options: UploadFileOptions): Promise<UploadedFileInfo> => {
@@ -382,6 +433,13 @@ export function useUploadFile(): UseUploadFileResult {
       : validationOptions;
     const sourceError = validateFile(file, validationOptions);
     if (sourceError) {
+      trackEvent("file_upload_fail", {
+        biz_type: options.bizType,
+        mode: "unknown",
+        file_ext: normalizeFileExtension(file.name),
+        size_bucket: formatFileSizeBucket(file.size),
+        stage: "validate",
+      });
       $tip(sourceError, "error");
       throw new Error(sourceError);
     }
@@ -394,8 +452,11 @@ export function useUploadFile(): UseUploadFileResult {
     activeUploads.current += 1;
     setUploading(true);
     let handedOffToMultipart = false;
+    let failStage: FileUploadFailStage = "validate";
+    let resolvedMode: FileUploadMode | "unknown" = "unknown";
     try {
       const originalFile = file;
+      const originalExt = getFileExt(originalFile.name);
       let cropped = false;
       if (
         !options.skipCrop &&
@@ -438,6 +499,7 @@ export function useUploadFile(): UseUploadFileResult {
       }
       ensureCurrent();
       const fileExt = getFileExt(file.name);
+      const webpConverted = originalExt !== "webp" && fileExt === "webp";
       const fileMime = normalizeMimeType(file, fileExt);
       const createDto: CreateFileReqDTO = {
         fileName: file.name,
@@ -447,6 +509,7 @@ export function useUploadFile(): UseUploadFileResult {
         bizType: options.bizType,
         bizId: options.bizId,
       };
+      failStage = "init";
 
       if (file.size > MULTIPART_THRESHOLD_BYTES && !isOptimizableImageBizType(options.bizType)) {
         setProgress({
@@ -478,9 +541,11 @@ export function useUploadFile(): UseUploadFileResult {
           };
           handedOffToMultipart = true;
           activeUploads.current -= 1;
-          return await runMultipart(session, scope, started);
+          return await runMultipart(session, scope, started, options.bizType, webpConverted, false);
         }
 
+        resolvedMode = "single";
+        failStage = "upload";
         const singleController = new AbortController();
         controllerRef.current = singleController;
         try {
@@ -496,6 +561,14 @@ export function useUploadFile(): UseUploadFileResult {
         }
 
         ensureCurrent();
+        trackEvent("file_upload_complete", {
+          biz_type: options.bizType,
+          mode: "single",
+          file_ext: normalizeFileExtension(file.name),
+          size_bucket: formatFileSizeBucket(file.size),
+          webp_converted: webpConverted,
+          retried: false,
+        });
         const uploadedFile: UploadedFileInfo = {
           fileId: initRes.fileId,
           fileName: file.name,
@@ -507,13 +580,23 @@ export function useUploadFile(): UseUploadFileResult {
         return uploadedFile;
       }
 
+      resolvedMode = "single";
       const resource = await (
         options.bizType === "avatar" ? avatarAllocation : allocation
       ).mutateAsync(createDto);
 
+      failStage = "upload";
       await uploadToPresignedUrl(resource.uploadUrl, file, resource.contentDisposition);
 
       ensureCurrent();
+      trackEvent("file_upload_complete", {
+        biz_type: options.bizType,
+        mode: "single",
+        file_ext: normalizeFileExtension(file.name),
+        size_bucket: formatFileSizeBucket(file.size),
+        webp_converted: webpConverted,
+        retried: false,
+      });
       const uploadedFile: UploadedFileInfo = {
         fileId: resource.fileId,
         fileName: file.name,
@@ -527,13 +610,21 @@ export function useUploadFile(): UseUploadFileResult {
     } catch (error) {
       if (!handedOffToMultipart) {
         setProgress(null);
-        if (
-          !(error instanceof UploadCancelledError) &&
-          !(error instanceof Error && error.name === "AbortError") &&
-          !(error instanceof ApiError) &&
-          !(error instanceof AuthExpiredError)
-        ) {
-          $tip(error instanceof Error ? error.message : "文件上传失败", "error");
+        const isCancelledOrExpired =
+          error instanceof UploadCancelledError ||
+          (error instanceof Error && error.name === "AbortError") ||
+          error instanceof AuthExpiredError;
+        if (!isCancelledOrExpired) {
+          trackEvent("file_upload_fail", {
+            biz_type: options.bizType,
+            mode: resolvedMode,
+            file_ext: normalizeFileExtension(file.name),
+            size_bucket: formatFileSizeBucket(file.size),
+            stage: failStage,
+          });
+          if (!(error instanceof ApiError)) {
+            $tip(error instanceof Error ? error.message : "文件上传失败", "error");
+          }
         }
       }
       throw error;

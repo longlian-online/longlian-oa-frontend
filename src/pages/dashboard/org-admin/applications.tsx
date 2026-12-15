@@ -34,6 +34,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { DOC_TEXTAREA_CLASS } from "@/lib/formStyles";
+import { trackEvent } from "@/lib/analytics";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -99,6 +100,9 @@ function OrganizationApplicationsContent() {
           reviewRemark: reviewRemark.trim() || undefined,
         },
       ]);
+      trackEvent("org_admin_review", {
+        action: reviewAction === "APPROVED" ? "approve_join" : "reject_join",
+      });
       $tip(reviewAction === "APPROVED" ? "已通过入组申请" : "已拒绝入组申请", "success");
       setReviewing(null);
     } catch {

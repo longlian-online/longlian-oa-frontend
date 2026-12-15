@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
+import { trackEvent } from "@/lib/analytics";
 import { formatNumber } from "@/lib/format";
 import { formatProductVersion } from "@/lib/productRelease";
 import { currentProductReleaseQuery } from "@/queries/productRelease";
@@ -35,6 +36,7 @@ export default function ProductReleaseNotice(): ReactElement | null {
       return;
     }
     setHiddenId(release.id);
+    trackEvent("product_release_action", { action: toHistory ? "view_history" : "ack" });
     try {
       await markProductReleaseSeen(release.id);
     } catch (error) {

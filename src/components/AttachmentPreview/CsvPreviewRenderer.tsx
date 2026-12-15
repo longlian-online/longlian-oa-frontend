@@ -22,12 +22,16 @@ import {
 
 interface CsvPreviewRendererProps {
   bytes: Uint8Array;
+  onEncodingChange?: () => void;
 }
 
 const INITIAL_ROW_LIMIT = 500;
 const ROW_LOAD_STEP = 500;
 
-export default function CsvPreviewRenderer({ bytes }: CsvPreviewRendererProps): ReactElement {
+export default function CsvPreviewRenderer({
+  bytes,
+  onEncodingChange,
+}: CsvPreviewRendererProps): ReactElement {
   const [encoding, setEncoding] = useState<TextEncodingChoice>("auto");
   const [query, setQuery] = useState("");
   const [visibleRows, setVisibleRows] = useState(INITIAL_ROW_LIMIT);
@@ -97,7 +101,10 @@ export default function CsvPreviewRenderer({ bytes }: CsvPreviewRendererProps): 
         <Select
           value={encoding}
           onValueChange={(val) => {
-            if (val) setEncoding(val as TextEncodingChoice);
+            if (val && val !== encoding) {
+              setEncoding(val as TextEncodingChoice);
+              onEncodingChange?.();
+            }
           }}
         >
           <SelectTrigger

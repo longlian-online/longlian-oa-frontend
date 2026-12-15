@@ -8,6 +8,7 @@ import RemoteImage from "@/components/RemoteImage";
 import { Button } from "@/components/ui/button";
 import { useApiMutation, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
 import { useNotificationInbox, useNotificationStatus } from "@/hooks/useNotificationInbox";
+import { trackEvent } from "@/lib/analytics";
 import { formatNumber } from "@/lib/format";
 import {
   compareNotifications,
@@ -103,6 +104,7 @@ function NotificationPanel({ panelId, onClose }: NotificationPanelProps): ReactE
     setReading(true);
     try {
       if (row.readAt === null) await read.mutateAsync(row.id);
+      trackEvent("inbox_notification_action", { action: "open_item" });
       if (!isScopeCurrent("org", session)) return;
       const target = notificationTarget(notificationPresentation(row).targetPath);
       if (target) {
@@ -123,6 +125,7 @@ function NotificationPanel({ panelId, onClose }: NotificationPanelProps): ReactE
     setReading(true);
     try {
       await readAll.mutateAsync();
+      trackEvent("inbox_notification_action", { action: "mark_all_read" });
     } catch {
       // 共享 Mutation 负责错误提示。
     } finally {

@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/table";
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useConfirm } from "@/hooks/useConfirm";
+import { trackEvent } from "@/lib/analytics";
 import { formatDate, formatDurationMs, formatNumber, middleTruncate } from "@/lib/format";
 import { ORG_WEBHOOKS_QUERY_KEY, orgWebhooksQuery } from "@/queries/orgWebhook";
 import {
@@ -110,6 +111,7 @@ function OrgWebhooksContent(): ReactElement {
   async function handleToggle(endpoint: OrgWebhookEndpointVO, nextEnabled: boolean): Promise<void> {
     try {
       await toggleMutation.mutateAsync({ endpoint, enabled: nextEnabled });
+      trackEvent("org_webhook_action", { action: "update" });
       $tip(nextEnabled ? "已启用端点" : "已停用端点", "success");
     } catch (error) {
       showFailure(error, "状态切换失败，请稍后重试");
@@ -125,6 +127,7 @@ function OrgWebhooksContent(): ReactElement {
     if (!confirmed) return;
     try {
       const result = await rotateMutation.mutateAsync(endpoint.id);
+      trackEvent("org_webhook_action", { action: "rotate_secret" });
       setRevealedSecret({
         title: "新签名密钥已生成",
         endpointName: endpoint.name,
@@ -145,6 +148,7 @@ function OrgWebhooksContent(): ReactElement {
     if (!confirmed) return;
     try {
       await deleteMutation.mutateAsync(endpoint.id);
+      trackEvent("org_webhook_action", { action: "delete" });
       $tip("已删除端点", "success");
     } catch (error) {
       showFailure(error, "删除失败，请稍后重试");
@@ -155,6 +159,7 @@ function OrgWebhooksContent(): ReactElement {
     setTestingId(endpoint.id);
     try {
       const result = await testOrgWebhook(endpoint.id);
+      trackEvent("org_webhook_action", { action: "test" });
       if (result.success) {
         $tip(
           `测试成功 · HTTP ${result.httpStatus ?? 200}${result.durationMs !== null ? ` (${formatDurationMs(result.durationMs)})` : ""}`,

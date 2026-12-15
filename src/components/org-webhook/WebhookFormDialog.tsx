@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useApiMutation } from "@/hooks/queries/useApiQuery";
+import { trackEvent } from "@/lib/analytics";
 import {
   DOC_COMPACT_TITLE_INPUT_CLASS,
   DOC_INPUT_CLASS,
@@ -147,6 +148,7 @@ export default function WebhookFormDialog({
           allowHttp,
           events: selectedEvents,
         });
+        trackEvent("org_webhook_action", { action: "update" });
         $tip("已更新端点", "success");
         onClose();
       } else {
@@ -156,6 +158,7 @@ export default function WebhookFormDialog({
           allowHttp,
           events: selectedEvents,
         });
+        trackEvent("org_webhook_action", { action: "create" });
         onClose();
         onCreatedSecret(trimmedName, result.secret);
       }

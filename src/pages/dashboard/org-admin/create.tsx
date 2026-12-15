@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { getListReturnTo } from "@/lib/listReturnTo";
 
 import { useApiQuery, useApiMutation, useSessionSnapshot } from "@/hooks/queries/useApiQuery";
+import { summarizeWorkflowStages, trackEvent } from "@/lib/analytics";
 import {
   createOrganizationTaskTemplate,
   updateOrganizationTaskTemplate,
@@ -159,11 +160,21 @@ function OrganizationAdminCreateWorkflowContent() {
     try {
       if (templateId) {
         await saveMutation.mutateAsync(payload);
+        trackEvent("workflow_template_save", {
+          scope: "org",
+          mode: "update",
+          ...summarizeWorkflowStages(payload.nodes),
+        });
         succeeded = true;
         setSaveSucceeded(true);
         $tip("流程模板已更新", "success");
       } else {
         await saveMutation.mutateAsync(payload);
+        trackEvent("workflow_template_save", {
+          scope: "org",
+          mode: "create",
+          ...summarizeWorkflowStages(payload.nodes),
+        });
         succeeded = true;
         setSaveSucceeded(true);
         $tip("流程模板已创建", "success");

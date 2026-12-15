@@ -49,6 +49,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useConfirm } from "@/hooks/useConfirm";
+import { trackEvent } from "@/lib/analytics";
 import { clampPercent, formatDate, formatNumber } from "@/lib/format";
 import { getStatusLabel } from "@/lib/projectStatus";
 import { planningListReturnTo } from "@/lib/pageQuery";
@@ -166,6 +167,7 @@ export default function ProjectDetail() {
     deleteLock.current = true;
     try {
       await deleteMutation.mutateAsync();
+      trackEvent("deletion_request_trigger", { target: "planning", mode: "direct_delete" });
       $tip("企划已删除", "success");
       const source =
         planningListReturnTo(location.state) ??
@@ -189,6 +191,7 @@ export default function ProjectDetail() {
     deleteLock.current = true;
     try {
       await requestMutation.mutateAsync(trimmed);
+      trackEvent("deletion_request_trigger", { target: "planning", mode: "request_review" });
       setReasonOpen(false);
       $tip("已提交删除申请，请等待组织管理员审核", "success");
     } catch {

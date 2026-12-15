@@ -11,15 +11,15 @@ test("未配置站点标识时不注入统计脚本", () => {
   expect(injectUmamiScript(HTML, undefined)).toBe(HTML);
 });
 
-test("按站点标识注入 Umami 脚本", () => {
+test("按站点标识注入 Umami 脚本并默认剥离查询参数", () => {
   expect(injectUmamiScript(HTML, `  ${WEBSITE_ID}  `)).toBe(
-    `<head>\n    <title>白箱</title>\n    <script defer src="https://umami.longlian.online/script.js" data-website-id="${WEBSITE_ID}"></script>\n  </head>\n`,
+    `<head>\n    <title>白箱</title>\n    <script defer src="https://umami.longlian.online/script.js" data-website-id="${WEBSITE_ID}" data-exclude-search="true"></script>\n  </head>\n`,
   );
 });
 
 test("配置域名白名单时注入 data-domains", () => {
   expect(injectUmamiScript(HTML, WEBSITE_ID, " App.Longlian.Online , , oa.longlian.online ")).toBe(
-    `<head>\n    <title>白箱</title>\n    <script defer src="https://umami.longlian.online/script.js" data-website-id="${WEBSITE_ID}" data-domains="app.longlian.online,oa.longlian.online"></script>\n  </head>\n`,
+    `<head>\n    <title>白箱</title>\n    <script defer src="https://umami.longlian.online/script.js" data-website-id="${WEBSITE_ID}" data-exclude-search="true" data-domains="app.longlian.online,oa.longlian.online"></script>\n  </head>\n`,
   );
 });
 

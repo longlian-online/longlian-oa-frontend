@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useSlidingPill } from "@/hooks/useSlidingPill";
+import { trackEvent } from "@/lib/analytics";
 import { formatNumber } from "@/lib/format";
 import { hasOrgSiteManageAccess } from "@/lib/organizationRole";
 import {
@@ -267,6 +268,7 @@ export default function OrganizationSitesPage(): ReactElement | null {
       event.stopPropagation();
       try {
         await navigator.clipboard.writeText(site.url);
+        trackEvent("site_nav_action", { action: "copy_url" });
         setCopiedId(site.id);
         $tip("已复制站点链接", "success");
         if (copyTimerRef.current !== null) {
@@ -552,6 +554,9 @@ export default function OrganizationSitesPage(): ReactElement | null {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title={site.name}
+                                onClick={() =>
+                                  trackEvent("site_nav_action", { action: "open_site" })
+                                }
                                 className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
                               >
                                 {site.name}

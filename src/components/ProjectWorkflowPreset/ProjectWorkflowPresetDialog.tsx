@@ -5,6 +5,7 @@ import { updateProjectWorkflowPreset } from "@/api/planning";
 import { DocFieldRow } from "@/components/DocForm";
 import MemberOptionField from "@/components/WorkflowInstance/MemberOptionField";
 import { DOC_SELECT_TRIGGER_CLASS } from "@/lib/formStyles";
+import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { $tip } from "@/components/tip";
 import StableButtonLabel from "@/components/StableButtonLabel";
@@ -216,6 +217,10 @@ export default function ProjectWorkflowPresetDialog({
           baseTaskId: row.baseTaskId,
           userId: row.userId,
         })),
+      });
+      trackEvent("planning_preset_save", {
+        has_default_template: Boolean(defaultTaskTemplateId),
+        has_fixed_members: activeRows.length > 0,
       });
       $tip("默认分工已保存", "success");
       onClose();

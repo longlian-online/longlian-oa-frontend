@@ -185,8 +185,72 @@ test("task rejection email opens the rejected task", async (): Promise<void> => 
 });
 
 test("logged-out email links resume at login", async (): Promise<void> => {
+  const track = vi.fn();
+  window.umami = { track };
   clearSession();
   await open(task);
   await vi.waitFor(() => expect(container?.textContent).toContain("/login?next="));
   expect(markNotificationRead).not.toHaveBeenCalled();
+  expect(track).toHaveBeenCalledWith("email_notification_land", {
+    org_id: "none",
+    role: "unknown",
+    result: "need_login",
+    switched_org: false,
+  });
+  delete window.umami;
+});
+
+test("tracks email_notification_land on invalid link", async (): Promise<void> => {
+  const track = vi.fn();
+  window.umami = { track };
+  try {
+    await open("/go?type=UNKNOWN");
+    expect(track).toHaveBeenCalledWith("email_notification_land", {
+      org_id: "8",
+      role: "unknown",
+      result: "invalid_link",
+      switched_org: false,
+    });
+  } finally {
+    delete window.umami;
+  }
+});
+
+test("tracks email_notification_land on switched_org success", async (): Promise<void> => {
+  const track = vi.fn();
+  window.umami = { track };
+  try {
+    saveCurrentOrganization("1", "ORG_USER");
+    await open(task);
+    await vi.waitFor(() =>
+      expect(container?.textContent).toBe("/dashboard/planning/11/items/22?taskInstanceId=202"),
+    );
+    expect(track).toHaveBeenCalledWith("email_notification_land", {
+      org_id: "8",
+      role: "ORG_USER",
+      result: "success",
+      switched_org: true,
+    });
+  } finally {
+    delete window.umami;
+  }
+});
+
+test("tracks email_notification_land on switch_failed", async (): Promise<void> => {
+  const track = vi.fn();
+  window.umami = { track };
+  try {
+    saveCurrentOrganization("1", "ORG_USER");
+    switchOrganization.mockRejectedValueOnce(new Error("forbidden"));
+    await open("/go?type=TASK_READY&orgId=9&projectId=11&itemId=22&taskInstanceId=202");
+    await vi.waitFor(() => expect(container?.textContent).toBe("无法打开这个链接"));
+    expect(track).toHaveBeenCalledWith("email_notification_land", {
+      org_id: "1",
+      role: "ORG_USER",
+      result: "switch_failed",
+      switched_org: false,
+    });
+  } finally {
+    delete window.umami;
+  }
 });

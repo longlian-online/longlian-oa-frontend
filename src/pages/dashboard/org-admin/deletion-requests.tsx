@@ -22,6 +22,7 @@ import {
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
 import { useConfirm } from "@/hooks/useConfirm";
 import { usePageQuery } from "@/hooks/usePageQuery";
+import { trackEvent } from "@/lib/analytics";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -80,6 +81,9 @@ function DeletionRequestsContent() {
     }
     try {
       await reviewMutation.mutateAsync({ id: request.id, status });
+      trackEvent("org_admin_review", {
+        action: status === "APPROVED" ? "approve_delete" : "reject_delete",
+      });
       $tip(status === "APPROVED" ? "已通过并删除" : "已拒绝删除申请", "success");
       if (requests.length === 1 && page > 1) setPage(page - 1);
     } catch {

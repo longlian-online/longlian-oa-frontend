@@ -24,12 +24,16 @@ import {
 
 interface TextPreviewRendererProps {
   bytes: Uint8Array;
+  onEncodingChange?: () => void;
 }
 
 const INITIAL_LINE_LIMIT = 2000;
 const LINE_LOAD_STEP = 2000;
 
-export default function TextPreviewRenderer({ bytes }: TextPreviewRendererProps): ReactElement {
+export default function TextPreviewRenderer({
+  bytes,
+  onEncodingChange,
+}: TextPreviewRendererProps): ReactElement {
   const [encoding, setEncoding] = useState<TextEncodingChoice>("auto");
   const [wrapLines, setWrapLines] = useState(true);
   const [query, setQuery] = useState("");
@@ -122,7 +126,10 @@ export default function TextPreviewRenderer({ bytes }: TextPreviewRendererProps)
           <Select
             value={encoding}
             onValueChange={(val) => {
-              if (val) setEncoding(val as TextEncodingChoice);
+              if (val && val !== encoding) {
+                setEncoding(val as TextEncodingChoice);
+                onEncodingChange?.();
+              }
             }}
           >
             <SelectTrigger

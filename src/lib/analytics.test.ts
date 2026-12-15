@@ -2,11 +2,15 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
 import {
+  formatBatchCountBucket,
   formatFileSizeBucket,
+  formatStageCountBucket,
+  hasSubmittedFileValue,
   identifyAnalyticsSession,
   normalizeFileExtension,
   resetAnalyticsSessionState,
   startAnalyticsSessionSync,
+  summarizeWorkflowStages,
   trackEvent,
 } from "./analytics";
 import {
@@ -36,6 +40,32 @@ describe("analytics helpers", () => {
     expect(formatFileSizeBucket(10 * 1024 * 1024)).toBe("10-50MB");
     expect(formatFileSizeBucket(50 * 1024 * 1024)).toBe("10-50MB");
     expect(formatFileSizeBucket(50 * 1024 * 1024 + 1)).toBe(">50MB");
+  });
+
+  test("buckets workflow stage counts, batch counts, and submission file presence", () => {
+    expect(formatStageCountBucket(0)).toBe("1-2");
+    expect(formatStageCountBucket(2)).toBe("1-2");
+    expect(formatStageCountBucket(3)).toBe("3-5");
+    expect(formatStageCountBucket(5)).toBe("3-5");
+    expect(formatStageCountBucket(6)).toBe("6+");
+
+    expect(formatBatchCountBucket(1)).toBe("1-10");
+    expect(formatBatchCountBucket(10)).toBe("1-10");
+    expect(formatBatchCountBucket(11)).toBe("11-50");
+    expect(formatBatchCountBucket(50)).toBe("11-50");
+    expect(formatBatchCountBucket(51)).toBe("50+");
+
+    expect(summarizeWorkflowStages([{ sort: 1 }, { sort: 2 }, { sort: 3 }])).toEqual({
+      stage_count_bucket: "3-5",
+      has_parallel: false,
+    });
+    expect(summarizeWorkflowStages([{ sort: 1 }, { sort: 1 }, { sort: 2 }])).toEqual({
+      stage_count_bucket: "1-2",
+      has_parallel: true,
+    });
+
+    expect(hasSubmittedFileValue({ note: "ok", emptyFile: { fileId: "  " } })).toBe(false);
+    expect(hasSubmittedFileValue({ note: "ok", archive: { fileId: "file-1" } })).toBe(true);
   });
 });
 
@@ -147,6 +177,37 @@ describe("analytics tracking & multi-tenant context", () => {
       origin: "remote",
       stage: "precheck",
       reason: "archive_too_large",
+    });
+
+    trackEvent("org_files_batch_download", {
+      status: "start",
+      view_mode: "item",
+      count_bucket: "1-10",
+    });
+
+    expect(track).toHaveBeenLastCalledWith("org_files_batch_download", {
+      org_id: "34",
+      role: "owner",
+      status: "start",
+      view_mode: "item",
+      count_bucket: "1-10",
+    });
+  });
+
+  test("emits unauthenticated auth events with none/unknown tenant context", () => {
+    const track = vi.fn();
+    window.umami = { track };
+
+    trackEvent("auth_login", {
+      method: "password",
+      result: "captcha_fail",
+    });
+
+    expect(track).toHaveBeenCalledWith("auth_login", {
+      org_id: "none",
+      role: "unknown",
+      method: "password",
+      result: "captcha_fail",
     });
   });
 

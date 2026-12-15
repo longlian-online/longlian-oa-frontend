@@ -576,3 +576,74 @@ test.each([
   ).rejects.toThrow("文件类型与扩展名不匹配");
   expect(create).not.toHaveBeenCalled();
 });
+
+test("上传埋点：记录单文件上传成功（含 WebP 转换）、校验与传输失败，裁剪取消不上报失败", async () => {
+  const track = vi.fn();
+  vi.stubGlobal("window", { umami: { track } });
+  try {
+    create.mockClear();
+    crop.mockClear();
+    const transfer = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", transfer);
+
+    const croppedWebp = new File(["webp"], "avatar.webp", { type: "image/webp" });
+    crop.mockResolvedValueOnce(croppedWebp);
+    create.mockResolvedValueOnce({ fileId: "f-1", uploadUrl: "https://storage.example/put" });
+    const upload = mountUpload();
+
+    const uploaded = await upload(new File(["png"], "avatar.png", { type: "image/png" }), {
+      bizType: "avatar",
+      bizId: "u-1",
+    });
+    if (uploaded.previewUrl) URL.revokeObjectURL(uploaded.previewUrl);
+
+    expect(track).toHaveBeenCalledWith("file_upload_complete", {
+      org_id: "1",
+      role: "MEMBER",
+      biz_type: "avatar",
+      mode: "single",
+      file_ext: "webp",
+      size_bucket: "<1MB",
+      webp_converted: true,
+      retried: false,
+    });
+
+    track.mockClear();
+    await expect(
+      upload(new File(["exe"], "bad.exe", { type: "application/octet-stream" }), {
+        bizType: "task_submit",
+        bizId: "t-1",
+      }),
+    ).rejects.toThrow();
+    expect(track).toHaveBeenCalledWith("file_upload_fail", {
+      org_id: "1",
+      role: "MEMBER",
+      biz_type: "task_submit",
+      mode: "unknown",
+      file_ext: "exe",
+      size_bucket: "<1MB",
+      stage: "validate",
+    });
+
+    track.mockClear();
+    crop.mockRejectedValueOnce(new UploadCancelledError());
+    await expect(
+      upload(new File(["png"], "cancel.png", { type: "image/png" }), {
+        bizType: "cover",
+        bizId: "p-1",
+      }),
+    ).rejects.toBeInstanceOf(UploadCancelledError);
+    expect(track).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string): string | null => storageValues.get(key) ?? null,
+      setItem: (key: string, value: string): void => {
+        storageValues.set(key, value);
+      },
+      removeItem: (key: string): void => {
+        storageValues.delete(key);
+      },
+    });
+  }
+});

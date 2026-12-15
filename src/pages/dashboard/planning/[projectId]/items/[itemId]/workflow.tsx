@@ -7,6 +7,7 @@ import WorkflowEditor, { type WorkflowEditorNode } from "@/components/WorkflowEd
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { useApiMutation, useApiQuery } from "@/hooks/queries/useApiQuery";
+import { summarizeWorkflowStages, trackEvent } from "@/lib/analytics";
 import {
   buildItemEditorNodes,
   toItemWorkflowUpdate,
@@ -67,7 +68,9 @@ function EditItemWorkflow({ projectId, itemId }: { projectId: string; itemId: st
     saveLock.current = true;
     let succeeded = false;
     try {
-      await saveMutation.mutateAsync(toItemWorkflowUpdate(original, editorNodes));
+      const updatePayload = toItemWorkflowUpdate(original, editorNodes);
+      await saveMutation.mutateAsync(updatePayload);
+      trackEvent("project_item_workflow_edit", summarizeWorkflowStages(updatePayload.nodes));
       succeeded = true;
       setSaveSucceeded(true);
       $tip("工作流已保存", "success");
