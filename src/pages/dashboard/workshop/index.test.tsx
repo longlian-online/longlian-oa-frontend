@@ -27,6 +27,7 @@ let emptySubmittable = false;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  localStorage.clear();
   saveSession({ token: "token", userId: "1", defaultOrgId: "11" });
   client = createQueryClient();
   seenRequests = [];
@@ -132,6 +133,7 @@ afterEach(() => {
   container.remove();
   client.clear();
   clearSession();
+  localStorage.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -337,4 +339,77 @@ test("可提交处被打回的任务展示已打回标识并同步可访问名�
     expect(waitingItem).not.toBeNull();
     expect(waitingItem?.querySelector(".bg-status-danger-soft")).toBeNull();
   });
+});
+
+test("支持切换单栏与双栏视图并按用户持久化本地偏好，双栏同屏展示可提交与等待中", async () => {
+  const router = await mount();
+  expect(container.querySelector('[role="tablist"][aria-label="待办状态切换"]')).not.toBeNull();
+  expect(container.textContent).not.toContain("第二话");
+
+  const splitRadio = [
+    ...container.querySelectorAll<HTMLButtonElement>('button[role="radio"]'),
+  ].find((btn) => btn.textContent?.trim() === "双栏");
+  if (!splitRadio) throw new Error("缺少双栏切换按钮");
+  expect(splitRadio.getAttribute("aria-checked")).toBe("false");
+
+  await act(async () => splitRadio.click());
+
+  await vi.waitFor(() => {
+    expect(splitRadio.getAttribute("aria-checked")).toBe("true");
+    expect(container.querySelector('[role="tablist"][aria-label="待办状态切换"]')).toBeNull();
+    expect(container.querySelector('section[aria-label="可提交"]')?.textContent).toContain(
+      "第一话",
+    );
+    expect(container.querySelector('section[aria-label="等待中"]')?.textContent).toContain(
+      "第二话",
+    );
+  });
+  expect(router.state.location.search).toBe("");
+  expect(localStorage.getItem("workshop-todo-layout:1")).toBe("split");
+
+  // 重新挂载后自动恢复双栏偏好
+  act(() => root.unmount());
+  root = createRoot(container);
+  await mount();
+  expect(container.querySelector('section[aria-label="可提交"]')?.textContent).toContain("第一话");
+  expect(container.querySelector('section[aria-label="等待中"]')?.textContent).toContain("第二话");
+
+  // 切换到其他用户时隔离偏好，默认回到单栏
+  await act(async () => {
+    saveSession({ token: "token-2", userId: "2", defaultOrgId: "11" });
+  });
+  await vi.waitFor(() => {
+    expect(container.querySelector('[role="tablist"][aria-label="待办状态切换"]')).not.toBeNull();
+    expect(container.querySelector('section[aria-label="等待中"]')).toBeNull();
+  });
+});
+
+test("双栏视图下保持已打回标识、缺省企划名分隔处理及等待前置文案一致", async () => {
+  markSubmittableRejected = true;
+  omitProjectName = true;
+  localStorage.setItem("workshop-todo-layout:1", "split");
+
+  await mount();
+  await vi.waitFor(() => {
+    expect(container.querySelector('section[aria-label="等待中"]')?.textContent).toContain(
+      "第二话",
+    );
+  });
+
+  const submitItem = container.querySelector<HTMLButtonElement>(
+    'section[aria-label="可提交"] button[aria-label="第一话 · 翻译 · 2/3，已打回，去提交"]',
+  );
+  expect(submitItem).not.toBeNull();
+  expect(submitItem?.querySelector(".bg-status-danger-soft")?.textContent?.trim()).toBe("已打回");
+  expect(submitItem?.textContent).toContain("11-05");
+  expect(submitItem?.textContent).not.toContain("· 11-05");
+
+  const waitingItem = container.querySelector<HTMLButtonElement>(
+    'section[aria-label="等待中"] button[aria-label="第二话 · 嵌字，等校对（第 2 步），星海漫游，看进度"]',
+  );
+  expect(waitingItem).not.toBeNull();
+  expect(waitingItem?.querySelector(".bg-status-danger-soft")).toBeNull();
+  expect(waitingItem?.querySelector(".bg-status-warning-soft")?.textContent?.trim()).toBe(
+    "等校对（第 2 步）",
+  );
 });

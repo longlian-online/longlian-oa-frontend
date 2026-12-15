@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useProjectTypes } from "@/hooks/useProjectTypes";
 import { useWorkshopPosition } from "@/hooks/useWorkshopPosition";
+import { useWorkshopTodoLayout } from "@/hooks/useWorkshopTodoLayout";
 import { readWorkshopView } from "@/lib/workshopNavigation";
 import type { MyTaskSortDirection } from "@/types/myTask";
 import type { WorkshopProjectInfoVO, WorkshopSortBy } from "@/types/workshop";
@@ -46,6 +47,7 @@ export default function WorkshopPage() {
     waitingPage,
   } = readWorkshopView(searchParams);
   const [searchText, setSearchText] = useState(keyword);
+  const { layout: todoLayout, setLayout: setTodoLayout } = useWorkshopTodoLayout();
   const rootRef = useWorkshopPosition();
 
   function updateView(values: Record<string, string | number | null>): void {
@@ -146,10 +148,12 @@ export default function WorkshopPage() {
 
       <MyTaskColumn
         bucket={taskBucket}
+        layout={todoLayout}
         sortDirection={taskSort}
         submitPage={submitPage}
         waitingPage={waitingPage}
         onBucketChange={(nextBucket) => updateView({ taskBucket: nextBucket })}
+        onLayoutChange={setTodoLayout}
         onPageChange={(bucket, nextPage) =>
           updateView(
             bucket === "SUBMITTABLE" ? { submitPage: nextPage } : { waitingPage: nextPage },
