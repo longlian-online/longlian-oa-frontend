@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { Ban, CheckCircle2, ChevronRight, Plus } from "lucide-react";
+import { Ban, CheckCircle2, ChevronRight } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,11 +7,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
-import type {
-  WorkflowTemplateScope,
-  WorkshopTaskTemplateNodeVO,
-  WorkshopTaskTemplateVO,
-} from "@/types/workflowTemplate";
+import type { WorkshopTaskTemplateNodeVO, WorkshopTaskTemplateVO } from "@/types/workflowTemplate";
 
 interface WorkflowTemplateCardProps {
   template: WorkshopTaskTemplateVO;
@@ -20,10 +16,6 @@ interface WorkflowTemplateCardProps {
   onStatusChange?: (template: WorkshopTaskTemplateVO) => void;
   status?: "ENABLED" | "DISABLED";
   disabling?: boolean;
-}
-
-interface CreateWorkflowTemplateCardProps {
-  onClick: () => void;
 }
 
 interface WorkflowStage {
@@ -36,11 +28,6 @@ interface WorkflowStage {
 
 const MAX_VISIBLE_STAGES = 5;
 const MAX_OVERFLOW_TOOLTIP_STAGES = 10;
-
-const SCOPE_LABELS: Record<WorkflowTemplateScope, string> = {
-  PERSONAL: "个人",
-  ORGANIZATION: "组织",
-};
 
 function getNodeLabel(node: WorkshopTaskTemplateNodeVO): string {
   return node.customName || node.baseTaskName || "未命名任务";
@@ -276,10 +263,10 @@ export function WorkflowTemplateCard({
           )}
         </div>
         <Badge
-          variant={template.scope === "PERSONAL" ? "secondary" : "outline"}
+          variant="outline"
           className="h-auto min-h-5.5 shrink-0 rounded-full px-2.5 text-[11px] font-normal"
         >
-          {SCOPE_LABELS[template.scope]}
+          组织
         </Badge>
       </div>
 
@@ -313,41 +300,17 @@ export function WorkflowTemplateCard({
               {isDisabled ? "启用" : "禁用"}
             </Button>
           )}
-          {template.isMine ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 gap-1 rounded-full px-2.5 text-xs"
-              onClick={() => onEdit(template)}
-            >
-              编辑
-              <ChevronRight data-icon="inline-end" />
-            </Button>
-          ) : (
-            <span className="text-muted-foreground">可用于创建项目</span>
-          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 rounded-full px-2.5 text-xs"
+            onClick={() => onEdit(template)}
+          >
+            编辑
+            <ChevronRight data-icon="inline-end" />
+          </Button>
         </div>
       </div>
     </article>
-  );
-}
-
-export function CreateWorkflowTemplateCard({ onClick }: CreateWorkflowTemplateCardProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "motion-card-lift group flex min-h-[188px] min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 text-center",
-        "hover:border-foreground/25 hover:bg-card",
-      )}
-    >
-      <div className="flex size-11 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground transition-[color,background-color,transform] duration-300 ease-spring-pop group-hover:bg-accent-soft group-hover:text-accent-soft-foreground motion-safe:group-hover:scale-110">
-        <Plus className="size-5" />
-      </div>
-      <div className="mt-3 text-sm font-medium leading-5 text-muted-foreground transition-colors duration-200 ease-smooth group-hover:text-foreground">
-        创建新流程
-      </div>
-    </button>
   );
 }

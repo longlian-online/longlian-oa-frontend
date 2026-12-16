@@ -29,9 +29,7 @@ export function toOrganizationWorkflowCard(
     id: template.id,
     name: template.name ?? "未命名工作流",
     description: template.description,
-    scope: "ORGANIZATION",
     taskCount: template.taskCount,
     nodes,
-    isMine: true,
   };
 }

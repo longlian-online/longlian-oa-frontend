@@ -128,7 +128,7 @@ X-Idempotency-Key: claim-88-001
 GET /open/v1/items/12/flow
 ```
 
-4. 文件先上传再提交：`POST /open/v1/files` 拿到 `uploadUrl` 和 `fileId`，把文件 PUT 到 `uploadUrl`，然后把 `fileId` 填进文件字段的值。
+4. 文件先上传再提交：`POST /open/v1/files` 拿到 `uploadUrl` 和 `fileId`，把文件 PUT 到 `uploadUrl`（需携带与声明一致的 `Content-Type` 请求头，以及响应返回的 `Content-Disposition` 如有要求），然后把 `fileId` 填进文件字段的值。
 
 5. 提交：
 

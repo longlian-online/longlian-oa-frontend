@@ -200,7 +200,7 @@ export interface AnalyticsEventMap {
     action: "expand_versions" | "jump_to_task";
   };
   workflow_template_save: {
-    scope: "org" | "personal";
+    scope: "org";
     mode: "create" | "update";
     has_parallel: boolean;
     stage_count_bucket: StageCountBucket;

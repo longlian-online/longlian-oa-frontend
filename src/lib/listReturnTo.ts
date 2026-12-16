@@ -6,7 +6,6 @@ const LIST_PATHS = new Set([
   "/dashboard/workshop/blockers",
   "/dashboard/workshop/submissions",
   "/dashboard/workshop/tasks",
-  "/dashboard/workshop/workflows",
   "/dashboard/org-admin",
   "/dashboard/org-admin/projects",
   "/dashboard/org-admin/project-types",
