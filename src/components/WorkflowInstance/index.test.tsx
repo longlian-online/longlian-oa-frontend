@@ -28,10 +28,17 @@ const api = vi.hoisted(() => ({
   submitTask: vi.fn(),
 }));
 vi.mock("@/api/workflowInstance", () => api);
-const projectItems = vi.hoisted(() => ({ completeItem: vi.fn() }));
+const projectItems = vi.hoisted(() => ({
+  completeItem: vi.fn(),
+  updateProjectItem: vi.fn(),
+}));
 vi.mock("@/api/projectItem", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
-  return { ...actual, completeItem: projectItems.completeItem };
+  return {
+    ...actual,
+    completeItem: projectItems.completeItem,
+    updateProjectItem: projectItems.updateProjectItem,
+  };
 });
 const members = vi.hoisted(() => ({ listMemberOptions: vi.fn() }));
 vi.mock("@/api/member", () => members);
@@ -61,6 +68,7 @@ let client: QueryClient;
 let tasks: ItemTaskInstanceVO[];
 let submissionRecord: boolean;
 let itemStatus: "IN_PROGRESS" | "COMPLETED";
+let currentItemTitle: string;
 
 function task(overrides: Partial<ItemTaskInstanceVO> = {}): ItemTaskInstanceVO {
   return {
@@ -85,8 +93,9 @@ beforeEach(() => {
   tasks = [task()];
   submissionRecord = false;
   itemStatus = "IN_PROGRESS";
+  currentItemTitle = "第一话";
   api.getItemTaskFlow.mockImplementation(async () => ({
-    itemTitle: "第一话",
+    itemTitle: currentItemTitle,
     status: itemStatus,
     name: "流程",
     hasSubmissionRecord: submissionRecord,
@@ -732,6 +741,41 @@ test("负责人把进行中的项目标为已完成", async () => {
 test("非负责人不显示完成", async () => {
   await mount(false, "21");
   expect(findButton("完成")).toBeUndefined();
+  expect(container?.querySelector('button[aria-label="修改项目标题：第一话"]')).toBeNull();
+});
+
+test("负责人可在任务流页头内联修改项目标题", async () => {
+  projectItems.updateProjectItem.mockImplementation(
+    async (_projectId: string, _itemId: string, dto: { title: string }) => {
+      currentItemTitle = dto.title;
+    },
+  );
+  await mount(true, "21");
+
+  const trigger = container?.querySelector<HTMLButtonElement>(
+    'button[aria-label="修改项目标题：第一话"]',
+  );
+  expect(trigger).not.toBeNull();
+  await act(async () => trigger?.click());
+
+  const input = container?.querySelector<HTMLInputElement>('input[name="title"]');
+  if (!input) throw new Error("缺少项目标题输入框");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+      input,
+      "  第一话（终稿）  ",
+    );
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => findButton("保存")?.click());
+
+  expect(projectItems.updateProjectItem).toHaveBeenCalledWith("21", "item", {
+    title: "第一话（终稿）",
+  });
+  await vi.waitFor(() => {
+    expect(container?.querySelector("h1")?.textContent).toBe("第一话（终稿）");
+  });
+  expect($tip).toHaveBeenCalledWith("项目标题已修改", "success");
 });
 
 test("已完成项目不显示完成", async () => {

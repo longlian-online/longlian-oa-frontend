@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { ArrowRight, Loader2, Plus, Trash2, Workflow } from "lucide-react";
+import { ArrowRight, Loader2, Pencil, Plus, Trash2, Workflow } from "lucide-react";
 
 import { createItemDeletionRequest } from "@/api/projectItem";
 import EmptyState from "@/components/EmptyState";
@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { PROJECT_ITEMS_PAGE_SIZE as PAGE_SIZE, projectItemsQuery } from "@/queries/planning";
 import ProjectItemNodeList from "./ProjectItemNodeList";
 import ProjectItemOrderDialog from "./ProjectItemOrderDialog";
+import ItemTitleInlineForm from "./ItemTitleInlineForm";
 
 import type {
   ProjectItemListFilter,
@@ -124,6 +125,8 @@ export default function ProjectItemSection({
     projectItemsReturnTo: location.pathname + location.search,
   };
   const [orderDialogOpen, setOrderDialogOpen] = useState(false);
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const renameButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const [reasonItem, setReasonItem] = useState<ProjectItemListVO | null>(null);
   const [reason, setReason] = useState("");
   const actionLock = useRef(false);
@@ -348,16 +351,41 @@ export default function ProjectItemSection({
                   key={item.id}
                   className="group grid min-w-0 gap-x-4 gap-y-2 rounded-xl border border-border/60 bg-secondary/35 px-3.5 py-2.5 transition-[border-color,background-color] hover:border-foreground/15 hover:bg-secondary/75 @min-[30rem]:grid-cols-[minmax(0,1fr)_auto] @min-[30rem]:items-center @min-[48rem]:grid-cols-[minmax(8rem,1.1fr)_minmax(0,2.5fr)_minmax(10.5rem,auto)_auto]"
                 >
-                  <h3
-                    className="min-w-0 truncate text-sm font-medium text-foreground"
-                    title={item.title}
-                  >
-                    {item.title}
-                  </h3>
+                  {isCreator && editingItemId === item.id ? (
+                    <div className="min-w-0 @min-[30rem]:col-span-2 @min-[48rem]:col-span-2">
+                      <ItemTitleInlineForm
+                        projectId={projectId}
+                        itemId={item.id}
+                        initialTitle={item.title}
+                        size="row"
+                        onCancel={() => {
+                          setEditingItemId(null);
+                          requestAnimationFrame(() =>
+                            renameButtonRefs.current.get(item.id)?.focus(),
+                          );
+                        }}
+                        onSaved={() => {
+                          setEditingItemId(null);
+                          requestAnimationFrame(() =>
+                            renameButtonRefs.current.get(item.id)?.focus(),
+                          );
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <h3
+                        className="min-w-0 truncate text-sm font-medium text-foreground"
+                        title={item.title}
+                      >
+                        {item.title}
+                      </h3>
 
-                  <div className="min-w-0 @min-[30rem]:order-3 @min-[30rem]:col-span-2 @min-[48rem]:order-none @min-[48rem]:col-span-1">
-                    <ProjectItemNodeList nodes={item.nodes} />
-                  </div>
+                      <div className="min-w-0 @min-[30rem]:order-3 @min-[30rem]:col-span-2 @min-[48rem]:order-none @min-[48rem]:col-span-1">
+                        <ProjectItemNodeList nodes={item.nodes} />
+                      </div>
+                    </>
+                  )}
 
                   <div
                     aria-label={`${item.title}完成度`}
@@ -410,17 +438,37 @@ export default function ProjectItemSection({
                       />
                     </Button>
                     {isCreator && (
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`删除项目：${item.title}`}
-                        title="删除项目"
-                        className="rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                        disabled={deleting}
-                        onClick={() => void handleDeleteItem(item)}
-                      >
-                        <Trash2 />
-                      </Button>
+                      <>
+                        {editingItemId !== item.id && (
+                          <Button
+                            ref={(node) => {
+                              if (node) renameButtonRefs.current.set(item.id, node);
+                              else renameButtonRefs.current.delete(item.id);
+                            }}
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`修改项目标题：${item.title}`}
+                            title="修改项目标题"
+                            className="rounded-full text-muted-foreground hover:text-foreground"
+                            onClick={() => setEditingItemId(item.id)}
+                          >
+                            <Pencil aria-hidden="true" />
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`删除项目：${item.title}`}
+                          title="删除项目"
+                          className="rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          disabled={deleting}
+                          onClick={() => void handleDeleteItem(item)}
+                        >
+                          <Trash2 aria-hidden="true" />
+                        </Button>
+                      </>
                     )}
                   </div>
                 </article>

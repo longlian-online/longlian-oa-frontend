@@ -92,6 +92,15 @@ beforeEach((): void => {
         }),
       );
     }
+    if (path === "/app/projects/21/items/31" && init?.method === "PUT") {
+      const payload = JSON.parse(typeof init.body === "string" ? init.body : "{}") as {
+        title?: string;
+      };
+      listed = listed.map((item) =>
+        item.id === "31" ? { ...item, title: payload.title ?? item.title } : item,
+      );
+      return new Response(JSON.stringify({ code: 0, data: null }));
+    }
     if (path === "/app/projects/21/items/31" && init?.method === "DELETE") {
       listed = listed.filter((item) => item.id !== "31");
       return new Response(JSON.stringify({ code: 0, data: null }));
@@ -224,7 +233,7 @@ test("已有提交记录时填写原因后提交删除申请", async (): Promise
   expect(calls.some((call) => call.method === "DELETE")).toBe(false);
 });
 
-test("非负责人不显示项目删除", async (): Promise<void> => {
+test("非负责人不显示项目删除与修改标题", async (): Promise<void> => {
   listed = [
     { id: "31", title: "第一话", hasSubmissionRecord: false },
     { id: "32", title: "第二话", hasSubmissionRecord: true },
@@ -232,6 +241,57 @@ test("非负责人不显示项目删除", async (): Promise<void> => {
   await mount(false);
   expect(labeled("删除项目：第一话")).toBeUndefined();
   expect(labeled("删除项目：第二话")).toBeUndefined();
+  expect(labeled("修改项目标题：第一话")).toBeUndefined();
+  expect(labeled("修改项目标题：第二话")).toBeUndefined();
+});
+
+test("负责人可内联修改项目标题，而不是弹窗，并拦截空白输入与输入法候选回车", async (): Promise<void> => {
+  listed = [{ id: "31", title: "第一话", hasSubmissionRecord: false }];
+  await mount();
+
+  await act(async () => labeled("修改项目标题：第一话")?.click());
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+
+  const input = container.querySelector<HTMLInputElement>('input[name="title"]');
+  if (!input) throw new Error("缺少项目标题输入框");
+  expect(input.value).toBe("第一话");
+
+  // 空白提交给出内联校验提示，不发 PUT 请求
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, "   ");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => button("保存", container).click());
+  expect(container.textContent).toContain("请输入项目标题");
+  expect(calls.some((call) => call.method === "PUT")).toBe(false);
+
+  // 输入后清除错误；输入法合成中的 Enter 不应误触发提交
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+      input,
+      "  第一话（精修版）  ",
+    );
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(container.textContent).not.toContain("请输入项目标题");
+
+  await act(async () => {
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true }),
+    );
+  });
+  expect(calls.some((call) => call.method === "PUT")).toBe(false);
+
+  // 正常确认保存，裁剪首尾空白并刷新项目列表
+  await act(async () => button("保存", container).click());
+  await waitFor(() => {
+    expect(calls).toContainEqual({
+      method: "PUT",
+      path: "/app/projects/21/items/31",
+      body: JSON.stringify({ title: "第一话（精修版）" }),
+    });
+    expect(container.textContent).toContain("第一话（精修版）");
+  });
 });
 
 test("已有项目且进度 100% 时，进行中空态明确提示并可一键切换查看已完成或全部", async (): Promise<void> => {
