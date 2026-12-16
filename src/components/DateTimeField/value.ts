@@ -50,6 +50,12 @@ export function parseDateTime(value: string): Date | null {
   return parse(value, "datetime");
 }
 
+export function toApiDateTime(value: string): string | null {
+  const parsed = parseDateTime(value.trim());
+  if (!parsed) return null;
+  return `${formatDate(parsed)} ${padTime(parsed.getHours())}:${padTime(parsed.getMinutes())}:00`;
+}
+
 function bound(value: string | undefined, mode: DateTimeMode): string | null {
   if (!value || !parse(value, mode)) return null;
   return value;

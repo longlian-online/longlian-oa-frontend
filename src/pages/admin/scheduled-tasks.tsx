@@ -6,6 +6,7 @@ import { triggerScheduledTask } from "@/api/admin";
 import { scheduledTasksQuery } from "@/queries/admin";
 import AdminLayout from "@/components/AdminLayout";
 import DateTimeField from "@/components/DateTimeField";
+import { toApiDateTime } from "@/components/DateTimeField/value";
 import { DocFieldRow } from "@/components/DocForm";
 import EmptyState from "@/components/EmptyState";
 import StableButtonLabel from "@/components/StableButtonLabel";
@@ -73,12 +74,12 @@ export default function ScheduledTasksPage() {
       if (!selectedTask) return;
       let payload: { executeTime?: string } = {};
       if (executeTime) {
-        const parsed = new Date(executeTime);
-        if (Number.isNaN(parsed.getTime())) {
+        const formatted = toApiDateTime(executeTime);
+        if (!formatted) {
           $tip("执行时间格式无效，请重新选择", "error");
           return;
         }
-        payload = { executeTime: parsed.toISOString() };
+        payload = { executeTime: formatted };
       }
       await triggerScheduledTaskMutation.mutateAsync([selectedTask.taskName, payload]);
       $tip("定时任务已触发", "success");
