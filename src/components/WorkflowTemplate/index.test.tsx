@@ -41,8 +41,6 @@ function createTemplate(
     id: "tpl-1",
     name: "汉化流程",
     description: "正常利用图源等的汉化流程。",
-    scope: "ORGANIZATION",
-    isMine: true,
     taskCount: nodes.length,
     nodes,
     ...overrides,

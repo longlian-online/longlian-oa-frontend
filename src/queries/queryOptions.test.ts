@@ -35,7 +35,6 @@ import {
   mySubmissionsQuery,
   myTasksQuery,
   organizationBaseTasksQuery,
-  workflowListQuery,
   workshopListQuery,
 } from "@/queries/workshop";
 
@@ -48,7 +47,6 @@ test("分页列表查询统一启用 keepPreviousData，避免翻页与筛选时
     workshopListQuery(2),
     myTasksQuery("SUBMITTABLE", 2),
     mySubmissionsQuery(2),
-    workflowListQuery(2),
     organizationBaseTasksQuery(2),
     organizationMembersQuery(undefined, 2),
     organizationInviteCodesQuery("", 2),

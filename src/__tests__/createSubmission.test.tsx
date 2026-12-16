@@ -10,7 +10,6 @@ import { CurrentUserProvider } from "@/hooks/useCurrentUser";
 import { createQueryClient } from "@/lib/queryClient";
 import { clearSession, saveSession } from "@/lib/session";
 import CreateProject from "@/pages/dashboard/planning/create";
-import CreateWorkflowPage from "@/pages/dashboard/workshop/create";
 import OrganizationAdminCreateWorkflowPage from "@/pages/dashboard/org-admin/create";
 
 import type FileUpload from "@/components/FileUpload";
@@ -98,16 +97,6 @@ const entries: Entry[] = [
     descriptionPlaceholder: "简介",
     saveLabel: "创建企划",
     element: <CreateProject />,
-  },
-  {
-    name: "工坊流程",
-    createUrl: "/dashboard/workshop/create",
-    destination: "/dashboard/workshop/workflows",
-    createPath: "/app/workshop/task-template",
-    titlePlaceholder: "请输入流程名",
-    descriptionPlaceholder: "描述流程适用场景",
-    saveLabel: "创建",
-    element: <CreateWorkflowPage />,
   },
   {
     name: "组织流程",
@@ -539,7 +528,7 @@ for (const entry of entries) {
 }
 
 test("组织模板 A 保存后切换 B，A 的迟到成功不能污染 B 的在途保存", async (): Promise<void> => {
-  const entry = entries[2]!;
+  const entry = entries[1]!;
   await mount(entry, `${entry.createUrl}?templateId=A`);
   await waitFor(() => {
     expect(field(entry.titlePlaceholder).value).toBe("流程A");

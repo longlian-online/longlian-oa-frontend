@@ -29,9 +29,7 @@ test("uses list stage preview and keeps a zero task count", (): void => {
     id: "8",
     name: "翻译流程",
     description: "阶段预览",
-    scope: "ORGANIZATION",
     taskCount: 3,
-    isMine: true,
     nodes: [
       {
         baseTaskId: "1",
