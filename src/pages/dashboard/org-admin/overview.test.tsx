@@ -249,6 +249,13 @@ test("renders KPI strip, trend chart, base tasks and members, and supports cross
 
   // Click base task row "修图" to cross-filter member list
   const rows = Array.from(container.querySelectorAll("tbody tr"));
+  const plazaLinks = Array.from(container.querySelectorAll("a"))
+    .map((a) => a.getAttribute("href"))
+    .filter((href) => href?.startsWith("/dashboard/task-plaza?taskType="));
+  expect(plazaLinks).toEqual([
+    "/dashboard/task-plaza?taskType=101",
+    "/dashboard/task-plaza?taskType=102",
+  ]);
   const retouchRow = rows.find((tr) => tr.textContent?.includes("修图"));
   expect(retouchRow).toBeDefined();
   await act(async () => {
