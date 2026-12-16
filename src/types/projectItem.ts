@@ -35,6 +35,10 @@ export interface ProjectItemCreateDTO {
   nodes?: ProjectItemNodeCreateDTO[];
 }
 
+export interface ProjectItemUpdateDTO {
+  title: string;
+}
+
 export interface ProjectItemListDTO {
   pageNum?: number;
   pageSize?: number;
