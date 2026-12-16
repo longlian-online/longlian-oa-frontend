@@ -10,6 +10,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 
+import { getInviteInfo } from "@/api/user";
 import AppHeader from "@/components/layout/AppHeader";
 import {
   clearSession,
@@ -654,4 +655,37 @@ test("项目完成通知由基础来源数据生成项目路由", async (): Prom
     ),
   );
   expect(document.querySelector("[role='dialog']")).toBeNull();
+});
+
+test("加入组织确认弹窗点击返回修改后停留在邀请码输入弹窗，不死循环回弹", async (): Promise<void> => {
+  vi.mocked(getInviteInfo).mockResolvedValue({
+    orgId: "42",
+    orgName: "测试汉化组",
+  });
+  await mount();
+
+  const orgTrigger = container.querySelector("header button");
+  if (!(orgTrigger instanceof HTMLButtonElement)) throw new Error("缺少组织切换按钮");
+  await click(orgTrigger);
+  await vi.waitFor(() => expect(buttonsNamed("加入组织")).toHaveLength(1));
+  await click(buttonsNamed("加入组织")[0]!);
+
+  const inviteInput = document.querySelector<HTMLInputElement>("#invite-code");
+  if (!inviteInput) throw new Error("缺少邀请码输入框");
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.bind(
+    inviteInput,
+  );
+  await act(async () => {
+    setter?.("INV-001");
+    inviteInput.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+  await click(buttonsNamed("下一步")[0]!);
+  await vi.waitFor(() => expect(document.body.textContent).toContain("确认加入组织"));
+  expect(document.body.textContent).toContain("测试汉化组");
+
+  await click(buttonsNamed("返回修改")[0]!);
+  await act(async () => {});
+  expect(document.body.textContent).not.toContain("确认加入组织");
+  expect(document.querySelector<HTMLInputElement>("#invite-code")?.value).toBe("INV-001");
 });
