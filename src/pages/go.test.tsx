@@ -191,11 +191,11 @@ test("logged-out email links resume at login", async (): Promise<void> => {
   await open(task);
   await vi.waitFor(() => expect(container?.textContent).toContain("/login?next="));
   expect(markNotificationRead).not.toHaveBeenCalled();
-  expect(track).toHaveBeenCalledWith("email_notification_land", {
-    org_id: "none",
-    role: "unknown",
-    result: "need_login",
-    switched_org: false,
+  expect(track).toHaveBeenCalledWith("邮件通知回流", {
+    组织ID: "无组织",
+    角色: "未知",
+    结果: "需先登录",
+    自动切组: "否",
   });
   delete window.umami;
 });
@@ -205,11 +205,11 @@ test("tracks email_notification_land on invalid link", async (): Promise<void> =
   window.umami = { track };
   try {
     await open("/go?type=UNKNOWN");
-    expect(track).toHaveBeenCalledWith("email_notification_land", {
-      org_id: "8",
-      role: "unknown",
-      result: "invalid_link",
-      switched_org: false,
+    expect(track).toHaveBeenCalledWith("邮件通知回流", {
+      组织ID: "8",
+      角色: "未知",
+      结果: "链接无效",
+      自动切组: "否",
     });
   } finally {
     delete window.umami;
@@ -225,11 +225,11 @@ test("tracks email_notification_land on switched_org success", async (): Promise
     await vi.waitFor(() =>
       expect(container?.textContent).toBe("/dashboard/planning/11/items/22?taskInstanceId=202"),
     );
-    expect(track).toHaveBeenCalledWith("email_notification_land", {
-      org_id: "8",
-      role: "ORG_USER",
-      result: "success",
-      switched_org: true,
+    expect(track).toHaveBeenCalledWith("邮件通知回流", {
+      组织ID: "8",
+      角色: "组织成员",
+      结果: "成功",
+      自动切组: "是",
     });
   } finally {
     delete window.umami;
@@ -244,11 +244,11 @@ test("tracks email_notification_land on switch_failed", async (): Promise<void> 
     switchOrganization.mockRejectedValueOnce(new Error("forbidden"));
     await open("/go?type=TASK_READY&orgId=9&projectId=11&itemId=22&taskInstanceId=202");
     await vi.waitFor(() => expect(container?.textContent).toBe("无法打开这个链接"));
-    expect(track).toHaveBeenCalledWith("email_notification_land", {
-      org_id: "1",
-      role: "ORG_USER",
-      result: "switch_failed",
-      switched_org: false,
+    expect(track).toHaveBeenCalledWith("邮件通知回流", {
+      组织ID: "1",
+      角色: "组织成员",
+      结果: "切组失败",
+      自动切组: "否",
     });
   } finally {
     delete window.umami;

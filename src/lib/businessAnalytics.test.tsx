@@ -132,11 +132,11 @@ describe("business Umami event tracking", () => {
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
     await vi.waitFor(() => {
-      expect(track).toHaveBeenCalledWith("auth_login", {
-        org_id: "none",
-        role: "unknown",
-        method: "password",
-        result: "captcha_fail",
+      expect(track).toHaveBeenCalledWith("登录", {
+        组织ID: "无组织",
+        角色: "未知",
+        方式: "密码登录",
+        结果: "验证码失败",
       });
     });
 
@@ -145,11 +145,11 @@ describe("business Umami event tracking", () => {
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
     await vi.waitFor(() => {
-      expect(track).toHaveBeenCalledWith("auth_login", {
-        org_id: "none",
-        role: "unknown",
-        method: "password",
-        result: "auth_fail",
+      expect(track).toHaveBeenCalledWith("登录", {
+        组织ID: "无组织",
+        角色: "未知",
+        方式: "密码登录",
+        结果: "认证失败",
       });
     });
 
@@ -164,11 +164,11 @@ describe("business Umami event tracking", () => {
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
     await vi.waitFor(() => {
-      expect(track).toHaveBeenCalledWith("auth_login", {
-        org_id: "55",
-        role: "ORG_USER",
-        method: "password",
-        result: "success",
+      expect(track).toHaveBeenCalledWith("登录", {
+        组织ID: "55",
+        角色: "组织成员",
+        方式: "密码登录",
+        结果: "成功",
       });
     });
   });
@@ -198,11 +198,11 @@ describe("business Umami event tracking", () => {
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
     await vi.waitFor(() => {
-      expect(track).toHaveBeenCalledWith("auth_register", {
-        org_id: "none",
-        role: "unknown",
-        mode: "join_org",
-        result: "fail",
+      expect(track).toHaveBeenCalledWith("注册", {
+        组织ID: "无组织",
+        角色: "未知",
+        模式: "加入组织",
+        结果: "失败",
       });
     });
 
@@ -211,11 +211,11 @@ describe("business Umami event tracking", () => {
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
     await vi.waitFor(() => {
-      expect(track).toHaveBeenCalledWith("auth_register", {
-        org_id: "none",
-        role: "unknown",
-        mode: "join_org",
-        result: "success",
+      expect(track).toHaveBeenCalledWith("注册", {
+        组织ID: "无组织",
+        角色: "未知",
+        模式: "加入组织",
+        结果: "成功",
       });
     });
   });
@@ -254,15 +254,15 @@ describe("business Umami event tracking", () => {
     await act(async () => {
       setThemeFn?.("light");
     });
-    expect(track).not.toHaveBeenCalledWith("theme_change", expect.anything());
+    expect(track).not.toHaveBeenCalledWith("切换界面主题", expect.anything());
 
     await act(async () => {
       setThemeFn?.("pink");
     });
-    expect(track).toHaveBeenCalledWith("theme_change", {
-      org_id: "10",
-      role: "ORG_ADMIN",
-      theme: "pink",
+    expect(track).toHaveBeenCalledWith("切换界面主题", {
+      组织ID: "10",
+      角色: "组织管理员",
+      主题: "粉色",
     });
 
     await vi.waitFor(() => {
@@ -274,10 +274,10 @@ describe("business Umami event tracking", () => {
     await act(async () => {
       historyBtn.click();
     });
-    expect(track).toHaveBeenCalledWith("product_release_action", {
-      org_id: "10",
-      role: "ORG_ADMIN",
-      action: "view_history",
+    expect(track).toHaveBeenCalledWith("查看版本更新", {
+      组织ID: "10",
+      角色: "组织管理员",
+      操作: "查看以往更新",
     });
   });
 });

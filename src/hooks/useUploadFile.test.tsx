@@ -597,15 +597,15 @@ test("上传埋点：记录单文件上传成功（含 WebP 转换）、校验�
     });
     if (uploaded.previewUrl) URL.revokeObjectURL(uploaded.previewUrl);
 
-    expect(track).toHaveBeenCalledWith("file_upload_complete", {
-      org_id: "1",
-      role: "MEMBER",
-      biz_type: "avatar",
-      mode: "single",
-      file_ext: "webp",
-      size_bucket: "<1MB",
-      webp_converted: true,
-      retried: false,
+    expect(track).toHaveBeenCalledWith("文件上传成功", {
+      组织ID: "1",
+      角色: "组织成员",
+      业务类型: "头像",
+      模式: "单文件直传",
+      文件格式: "webp",
+      文件大小: "<1MB",
+      已转WebP: "是",
+      经过重试: "否",
     });
 
     track.mockClear();
@@ -615,14 +615,14 @@ test("上传埋点：记录单文件上传成功（含 WebP 转换）、校验�
         bizId: "t-1",
       }),
     ).rejects.toThrow();
-    expect(track).toHaveBeenCalledWith("file_upload_fail", {
-      org_id: "1",
-      role: "MEMBER",
-      biz_type: "task_submit",
-      mode: "unknown",
-      file_ext: "exe",
-      size_bucket: "<1MB",
-      stage: "validate",
+    expect(track).toHaveBeenCalledWith("文件上传失败", {
+      组织ID: "1",
+      角色: "组织成员",
+      业务类型: "任务提交",
+      模式: "未知",
+      文件格式: "exe",
+      文件大小: "<1MB",
+      阶段: "校验",
     });
 
     track.mockClear();

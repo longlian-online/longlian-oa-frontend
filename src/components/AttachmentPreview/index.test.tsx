@@ -190,23 +190,23 @@ describe("AttachmentPreviewHost", () => {
       });
     });
 
-    expect(track).toHaveBeenNthCalledWith(1, "attachment_preview_click", {
-      org_id: "42",
-      role: "admin",
-      source: "project_attachment",
-      file_ext: "exe",
-      size_bucket: "<1MB",
-      origin: "remote",
+    expect(track).toHaveBeenNthCalledWith(1, "在线预览附件", {
+      组织ID: "42",
+      角色: "组织管理员",
+      来源: "企划附件",
+      文件格式: "exe",
+      文件大小: "<1MB",
+      文件来源: "远程文件",
     });
-    expect(track).toHaveBeenNthCalledWith(2, "attachment_preview_fail", {
-      org_id: "42",
-      role: "admin",
-      source: "project_attachment",
-      file_ext: "exe",
-      size_bucket: "<1MB",
-      origin: "remote",
-      stage: "precheck",
-      reason: "unsupported",
+    expect(track).toHaveBeenNthCalledWith(2, "附件预览失败", {
+      组织ID: "42",
+      角色: "组织管理员",
+      来源: "企划附件",
+      文件格式: "exe",
+      文件大小: "<1MB",
+      文件来源: "远程文件",
+      阶段: "预检",
+      原因: "格式不支持",
     });
     expect(JSON.stringify(track.mock.calls)).not.toContain("机密合同");
   });
@@ -223,15 +223,15 @@ describe("AttachmentPreviewHost", () => {
       });
     });
 
-    expect(track).toHaveBeenNthCalledWith(2, "attachment_preview_fail", {
-      org_id: "42",
-      role: "admin",
-      source: "org_files",
-      file_ext: "zip",
-      size_bucket: ">50MB",
-      origin: "remote",
-      stage: "precheck",
-      reason: "archive_too_large",
+    expect(track).toHaveBeenNthCalledWith(2, "附件预览失败", {
+      组织ID: "42",
+      角色: "组织管理员",
+      来源: "组织文件库",
+      文件格式: "zip",
+      文件大小: ">50MB",
+      文件来源: "远程文件",
+      阶段: "预检",
+      原因: "压缩包过大",
     });
   });
 
@@ -251,15 +251,15 @@ describe("AttachmentPreviewHost", () => {
       await Promise.resolve();
     });
 
-    expect(track).toHaveBeenNthCalledWith(2, "attachment_preview_fail", {
-      org_id: "42",
-      role: "admin",
-      source: "workflow_task",
-      file_ext: "pdf",
-      size_bucket: "1-10MB",
-      origin: "remote",
-      stage: "load",
-      reason: "resolve_url_failed",
+    expect(track).toHaveBeenNthCalledWith(2, "附件预览失败", {
+      组织ID: "42",
+      角色: "组织管理员",
+      来源: "项目任务",
+      文件格式: "pdf",
+      文件大小: "1-10MB",
+      文件来源: "远程文件",
+      阶段: "加载",
+      原因: "获取地址失败",
     });
 
     vi.stubGlobal(
@@ -281,15 +281,15 @@ describe("AttachmentPreviewHost", () => {
     });
     await flush();
 
-    expect(track).toHaveBeenLastCalledWith("attachment_preview_fail", {
-      org_id: "42",
-      role: "admin",
-      source: "workshop_submission",
-      file_ext: "pdf",
-      size_bucket: "10-50MB",
-      origin: "remote",
-      stage: "load",
-      reason: "http_error",
+    expect(track).toHaveBeenLastCalledWith("附件预览失败", {
+      组织ID: "42",
+      角色: "组织管理员",
+      来源: "历史提交",
+      文件格式: "pdf",
+      文件大小: "10-50MB",
+      文件来源: "远程文件",
+      阶段: "加载",
+      原因: "接口异常",
     });
   });
 
@@ -319,8 +319,8 @@ describe("AttachmentPreviewHost", () => {
 
     expect(track).toHaveBeenCalledTimes(1);
     expect(track).toHaveBeenCalledWith(
-      "attachment_preview_click",
-      expect.objectContaining({ source: "project_attachment", file_ext: "pdf" }),
+      "在线预览附件",
+      expect.objectContaining({ 来源: "企划附件", 文件格式: "pdf" }),
     );
   });
 
@@ -339,17 +339,17 @@ describe("AttachmentPreviewHost", () => {
     });
     await flush();
 
-    const failCalls = track.mock.calls.filter(([name]) => name === "attachment_preview_fail");
+    const failCalls = track.mock.calls.filter(([name]) => name === "附件预览失败");
     expect(failCalls).toHaveLength(1);
     expect(failCalls[0]?.[1]).toEqual({
-      org_id: "42",
-      role: "admin",
-      source: "file_upload",
-      file_ext: "pdf",
-      size_bucket: "<1MB",
-      origin: "local",
-      stage: "render",
-      reason: "render_error",
+      组织ID: "42",
+      角色: "组织管理员",
+      来源: "文件上传",
+      文件格式: "pdf",
+      文件大小: "<1MB",
+      文件来源: "本地文件",
+      阶段: "渲染",
+      原因: "渲染失败",
     });
   });
 
@@ -383,32 +383,32 @@ describe("AttachmentPreviewHost", () => {
     await act(async () => {
       dockBtn?.click();
     });
-    expect(track).toHaveBeenCalledWith("attachment_preview_action", {
-      org_id: "42",
-      role: "admin",
-      action: "dock_right",
-      file_ext: "txt",
+    expect(track).toHaveBeenCalledWith("附件预览器操作", {
+      组织ID: "42",
+      角色: "组织管理员",
+      操作: "右侧停靠",
+      文件格式: "txt",
     });
 
     await act(async () => {
       maxBtn?.click();
     });
-    expect(track).toHaveBeenCalledWith("attachment_preview_action", {
-      org_id: "42",
-      role: "admin",
-      action: "maximize",
-      file_ext: "txt",
+    expect(track).toHaveBeenCalledWith("附件预览器操作", {
+      组织ID: "42",
+      角色: "组织管理员",
+      操作: "最大化",
+      文件格式: "txt",
     });
 
     await act(async () => {
       dlBtn?.click();
     });
-    expect(track).toHaveBeenCalledWith("attachment_download", {
-      org_id: "42",
-      role: "admin",
-      source: "file_upload",
-      file_ext: "txt",
-      size_bucket: "<1MB",
+    expect(track).toHaveBeenCalledWith("下载附件", {
+      组织ID: "42",
+      角色: "组织管理员",
+      来源: "文件上传",
+      文件格式: "txt",
+      文件大小: "<1MB",
     });
 
     // Open an unsupported format and trigger fallback download from message state
@@ -433,11 +433,11 @@ describe("AttachmentPreviewHost", () => {
         bodyDownloadBtn.click();
       });
       expect(onFallbackDownload).toHaveBeenCalledTimes(1);
-      expect(track).toHaveBeenCalledWith("attachment_preview_action", {
-        org_id: "42",
-        role: "admin",
-        action: "fallback_download",
-        file_ext: "psd",
+      expect(track).toHaveBeenCalledWith("附件预览器操作", {
+        组织ID: "42",
+        角色: "组织管理员",
+        操作: "降级下载",
+        文件格式: "psd",
       });
     }
 

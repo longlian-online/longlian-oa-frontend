@@ -2,6 +2,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
 import {
+  ANALYTICS_EVENT_LABELS,
+  ANALYTICS_PROPERTY_LABELS,
+  formatAnalyticsEventData,
+  formatAnalyticsEventName,
   formatBatchCountBucket,
   formatFileSizeBucket,
   formatStageCountBucket,
@@ -66,6 +70,48 @@ describe("analytics helpers", () => {
 
     expect(hasSubmittedFileValue({ note: "ok", emptyFile: { fileId: "  " } })).toBe(false);
     expect(hasSubmittedFileValue({ note: "ok", archive: { fileId: "file-1" } })).toBe(true);
+  });
+
+  test("maps all event and property labels to unique concise Chinese names", () => {
+    const eventLabels = Object.values(ANALYTICS_EVENT_LABELS);
+    expect(eventLabels).toHaveLength(38);
+    expect(new Set(eventLabels).size).toBe(eventLabels.length);
+    for (const label of eventLabels) {
+      expect(label.trim()).not.toBe("");
+      expect(label.length).toBeLessThanOrEqual(50);
+      expect(/[\u4e00-\u9fff]/.test(label)).toBe(true);
+    }
+
+    const propertyLabels = Object.values(ANALYTICS_PROPERTY_LABELS);
+    expect(new Set(propertyLabels).size).toBe(propertyLabels.length);
+    for (const label of propertyLabels) {
+      expect(label.trim()).not.toBe("");
+      expect(/[\u4e00-\u9fff]/.test(label)).toBe(true);
+    }
+
+    expect(formatAnalyticsEventName("task_claim")).toBe("接取任务");
+    expect(
+      formatAnalyticsEventData({
+        org_id: "none",
+        role: "CUSTOM_ROLE",
+        file_ext: "none",
+        size_bucket: "unknown",
+        count_bucket: "unknown",
+        stage_unlocked: true,
+        has_file: false,
+        source: "task_plaza",
+        fail_reason: undefined,
+      }),
+    ).toEqual({
+      组织ID: "无组织",
+      角色: "CUSTOM_ROLE",
+      文件格式: "无扩展名",
+      文件大小: "未知",
+      数量区间: "未知",
+      阶段已解锁: "是",
+      包含附件: "否",
+      来源: "任务大厅",
+    });
   });
 });
 
@@ -148,13 +194,13 @@ describe("analytics tracking & multi-tenant context", () => {
       origin: "remote",
     });
 
-    expect(track).toHaveBeenLastCalledWith("attachment_preview_click", {
-      org_id: "12",
-      role: "member",
-      source: "workflow_task",
-      file_ext: "docx",
-      size_bucket: "1-10MB",
-      origin: "remote",
+    expect(track).toHaveBeenLastCalledWith("在线预览附件", {
+      组织ID: "12",
+      角色: "组织成员",
+      来源: "项目任务",
+      文件格式: "docx",
+      文件大小: "1-10MB",
+      文件来源: "远程文件",
     });
 
     saveCurrentOrganization("34", "owner");
@@ -168,15 +214,15 @@ describe("analytics tracking & multi-tenant context", () => {
       reason: "archive_too_large",
     });
 
-    expect(track).toHaveBeenLastCalledWith("attachment_preview_fail", {
-      org_id: "34",
-      role: "owner",
-      source: "org_files",
-      file_ext: "zip",
-      size_bucket: ">50MB",
-      origin: "remote",
-      stage: "precheck",
-      reason: "archive_too_large",
+    expect(track).toHaveBeenLastCalledWith("附件预览失败", {
+      组织ID: "34",
+      角色: "组织所有者",
+      来源: "组织文件库",
+      文件格式: "zip",
+      文件大小: ">50MB",
+      文件来源: "远程文件",
+      阶段: "预检",
+      原因: "压缩包过大",
     });
 
     trackEvent("org_files_batch_download", {
@@ -185,12 +231,12 @@ describe("analytics tracking & multi-tenant context", () => {
       count_bucket: "1-10",
     });
 
-    expect(track).toHaveBeenLastCalledWith("org_files_batch_download", {
-      org_id: "34",
-      role: "owner",
-      status: "start",
-      view_mode: "item",
-      count_bucket: "1-10",
+    expect(track).toHaveBeenLastCalledWith("批量下载组织文件", {
+      组织ID: "34",
+      角色: "组织所有者",
+      状态: "开始",
+      视图模式: "按项目",
+      数量区间: "1-10",
     });
   });
 
@@ -203,11 +249,11 @@ describe("analytics tracking & multi-tenant context", () => {
       result: "captcha_fail",
     });
 
-    expect(track).toHaveBeenCalledWith("auth_login", {
-      org_id: "none",
-      role: "unknown",
-      method: "password",
-      result: "captcha_fail",
+    expect(track).toHaveBeenCalledWith("登录", {
+      组织ID: "无组织",
+      角色: "未知",
+      方式: "密码登录",
+      结果: "验证码失败",
     });
   });
 
@@ -246,7 +292,7 @@ describe("analytics tracking & multi-tenant context", () => {
       role: "member",
     });
     expect(identify).toHaveBeenCalledTimes(1);
-    expect(identify).toHaveBeenLastCalledWith({ org_id: "12", role: "member" });
+    expect(identify).toHaveBeenLastCalledWith({ 组织ID: "12", 角色: "组织成员" });
 
     // Same org and role should not re-identify.
     expect(identifyAnalyticsSession()).toBe(false);
@@ -255,7 +301,7 @@ describe("analytics tracking & multi-tenant context", () => {
     // Switching organization should re-identify.
     saveCurrentOrganization("99", "admin");
     expect(identify).toHaveBeenCalledTimes(2);
-    expect(identify).toHaveBeenLastCalledWith({ org_id: "99", role: "admin" });
+    expect(identify).toHaveBeenLastCalledWith({ 组织ID: "99", 角色: "组织管理员" });
 
     // Clearing session resets state so re-login identifies again.
     clearSession();
