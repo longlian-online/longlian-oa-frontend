@@ -1,7 +1,12 @@
-# 推送稳定版本 tag 后构建一次前端，并发布同一份 ZIP 到 GitHub 与 CNB。
+# 推送稳定版本 tag 后构建一次前端，并发布同一份 ZIP 到 GitHub 与 CNB，同时打包推送 Caddy 静态镜像到 GHCR 与 CNB。
+# 镜像（linux/amd64）：
+#   ghcr.io/<owner>/<repo>
+#   docker.cnb.cool/longlian.online/longlian-oa-frontend
+#   标签：:<version> :<major>.<minor> :latest
 # 仓库级 Secret：
-#   GIT_PASSWORD       CNB 代码同步令牌，用户名固定为 cnb，需仓库读写权限。
-#   CNB_RELEASE_TOKEN  CNB Release 与附件令牌，需 repo-release:rw。
+#   GIT_PASSWORD        CNB 代码同步令牌，用户名固定为 cnb，需仓库读写权限。
+#   CNB_RELEASE_TOKEN   CNB Release 与附件令牌，需 repo-release:rw。
+#   CNB_REGISTRY_TOKEN  CNB Docker 制品库令牌，用户名固定为 cnb，需 registry-package:rw。
 # 仓库级 Variable：
 #   VITE_API_BASE_URL      构建时写入前端的后端接口地址。
 #   VITE_UMAMI_WEBSITE_ID  正式服 Umami 站点标识。与测试服不同；未配置则不注入统计脚本。
@@ -17,6 +22,12 @@ permissions:
 concurrency:
   group: frontend-release-${{ github.ref }}
   cancel-in-progress: false
+
+env:
+  GHCR_REGISTRY: ghcr.io
+  CNB_REGISTRY: docker.cnb.cool
+  GHCR_IMAGE: ${{ github.repository }}
+  CNB_IMAGE: longlian.online/longlian-oa-frontend
 
 jobs:
   package:
@@ -172,3 +183,89 @@ jobs:
           ARCHIVE: ${{ needs.package.outputs.archive }}
           CHECKSUM: ${{ needs.package.outputs.checksum }}
         run: node tools/cnb-release.mjs "release/${ARCHIVE}" "release/${CHECKSUM}"
+
+  docker-image:
+    name: Publish Docker image
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Download package
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: frontend-release
+          path: release
+
+      - name: Verify checksum and unpack
+        env:
+          ARCHIVE: ${{ needs.package.outputs.archive }}
+          CHECKSUM: ${{ needs.package.outputs.checksum }}
+        run: |
+          set -euo pipefail
+          (cd release && sha256sum --check --strict "$CHECKSUM")
+          rm -rf dist
+          mkdir -p dist
+          unzip -q "release/${ARCHIVE}" -d dist
+          test -f dist/index.html
+          test -f dist/version.json
+
+      - name: Check CNB registry token
+        env:
+          CNB_REGISTRY_TOKEN: ${{ secrets.CNB_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CNB_REGISTRY_TOKEN" ]]; then
+            echo "需要在 Actions Secrets 配置 CNB_REGISTRY_TOKEN"
+            exit 1
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4
+        with:
+          registry: ${{ env.GHCR_REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to CNB
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4
+        with:
+          registry: ${{ env.CNB_REGISTRY }}
+          username: cnb
+          password: ${{ secrets.CNB_REGISTRY_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        with:
+          images: |
+            ${{ env.GHCR_REGISTRY }}/${{ env.GHCR_IMAGE }}
+            ${{ env.CNB_REGISTRY }}/${{ env.CNB_IMAGE }}
+          flavor: |
+            latest=${{ !contains(github.ref_name, '-') }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Build and push image
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          platforms: linux/amd64
+          # CNB Docker 制品库拒绝 Buildx 默认附带的 provenance attestation。
+          provenance: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}

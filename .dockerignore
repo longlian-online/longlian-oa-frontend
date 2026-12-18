@@ -1,7 +1,7 @@
 node_modules
-dist
 dist-ssr
 coverage
+release
 
 .git
 .githooks
@@ -12,6 +12,7 @@ coverage
 .agents
 .vite-hooks
 .codeflicker
+.worktrees
 
 .env
 .env.*
