@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronRight, Copy, Layers2 } from "lucide-react";
+import { Check, ChevronRight, Copy, Layers2, Pencil } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 
 import {
@@ -14,6 +14,7 @@ import {
   submitTaskDraft,
 } from "@/api/workflowInstance";
 import { completeItem } from "@/api/projectItem";
+import ItemTitleInlineForm from "@/components/ProjectItem/ItemTitleInlineForm";
 import WorkflowTaskIcon from "@/components/WorkflowTaskIcon";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
@@ -323,6 +324,8 @@ function ItemWorkflowInstance({
   const [rejectComment, setRejectComment] = useState("");
   const [rosterCopied, setRosterCopied] = useState(false);
   const rosterCopiedTimer = useRef<number | null>(null);
+  const [renamingTitle, setRenamingTitle] = useState(false);
+  const renameTriggerRef = useRef<HTMLButtonElement>(null);
   const [ownerTarget, setOwnerTarget] = useState<{
     instance: ItemTaskInstanceVO;
     title: string;
@@ -753,10 +756,43 @@ function ItemWorkflowInstance({
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 @min-[62rem]:grid-cols-[minmax(0,1fr)_22rem] @min-[76rem]:grid-cols-[minmax(0,1fr)_24rem] @min-[88rem]:grid-cols-[minmax(0,1fr)_26rem]">
       <header className="flex min-w-0 flex-wrap items-start justify-between gap-4 @min-[62rem]:col-span-2">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="min-w-0 wrap-anywhere text-xl font-semibold tracking-tight text-foreground">
-              {taskFlow.itemTitle}
-            </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            {projectId && canManage && renamingTitle ? (
+              <ItemTitleInlineForm
+                projectId={projectId}
+                itemId={itemId}
+                initialTitle={taskFlow.itemTitle}
+                size="heading"
+                onCancel={() => {
+                  setRenamingTitle(false);
+                  requestAnimationFrame(() => renameTriggerRef.current?.focus());
+                }}
+                onSaved={() => {
+                  setRenamingTitle(false);
+                  requestAnimationFrame(() => renameTriggerRef.current?.focus());
+                }}
+              />
+            ) : (
+              <>
+                <h1 className="min-w-0 wrap-anywhere text-xl font-semibold tracking-tight text-foreground">
+                  {taskFlow.itemTitle}
+                </h1>
+                {projectId && canManage && (
+                  <Button
+                    ref={renameTriggerRef}
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`修改项目标题：${taskFlow.itemTitle}`}
+                    title="修改项目标题"
+                    className="shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+                    onClick={() => setRenamingTitle(true)}
+                  >
+                    <Pencil className="size-3.5" aria-hidden="true" />
+                  </Button>
+                )}
+              </>
+            )}
             {taskFlow.status === "COMPLETED" && (
               <span className="inline-flex shrink-0 items-center rounded-full bg-status-success-soft px-2.5 py-0.5 text-xs font-medium text-status-success">
                 已完成
