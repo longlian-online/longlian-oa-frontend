@@ -6,6 +6,7 @@ import type {
   ProjectItemListVO,
   ProjectItemOrderEntryVO,
   ProjectItemReorderDTO,
+  ProjectItemUpdateDTO,
   TaskTemplateOptionVO,
 } from "@/types/projectItem";
 
@@ -36,6 +37,17 @@ export async function createProjectItem(
 ): Promise<void> {
   return request(`/projects/${projectId}/items`, {
     method: "POST",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function updateProjectItem(
+  projectId: string,
+  itemId: string,
+  dto: ProjectItemUpdateDTO,
+): Promise<void> {
+  return request(`/projects/${projectId}/items/${itemId}`, {
+    method: "PUT",
     body: JSON.stringify(dto),
   });
 }
