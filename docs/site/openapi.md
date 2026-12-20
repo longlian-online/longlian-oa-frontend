@@ -241,7 +241,7 @@ X-Idempotency-Key: claim-88-001
 
 3. **查询任务详情与上一阶段交接备注**：从 `GET /open/v1/tasks/88/detail` 获取当前节点的 `submitFields` 表单定义，并从 `GET /open/v1/tasks/88/handover-notes` 读取上游阶段留下的注意事项。
 
-4. **上传交付文件**：小文件调用 `POST /open/v1/files` 获取 `uploadUrl` 与 `fileId` 后直接向 `uploadUrl` 发起二进制 `PUT`；超大文件依次调用 `/open/v1/files/multipart/init`、`part-urls` 与 `complete` 完成分块直传。
+4. **上传交付文件**：小文件调用 `POST /open/v1/files` 获取 `uploadUrl` 与 `fileId` 后直接向 `uploadUrl` 发起二进制 `PUT`（需携带与声明一致的 `Content-Type` 请求头，以及响应返回的 `Content-Disposition` 如有要求）；超大文件依次调用 `/open/v1/files/multipart/init`、`part-urls` 与 `complete` 完成分块直传。
 
 5. **正式提交并附带给下一阶段的交接备注**：
 

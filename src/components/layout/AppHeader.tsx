@@ -381,6 +381,7 @@ export default function AppHeader({ switcher, onMore }: AppHeaderProps): ReactEl
               variant="outline"
               className="rounded-full"
               onClick={() => {
+                setQueriedInvite("");
                 setIsInviteConfirmOpen(false);
                 setIsJoinOpen(true);
               }}

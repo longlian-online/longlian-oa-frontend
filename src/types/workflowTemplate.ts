@@ -1,19 +1,5 @@
 import type { TaskFormField } from "./task";
 
-export type WorkflowTemplateScope = "PERSONAL" | "ORGANIZATION";
-
-export interface WorkshopTaskTemplateDTO {
-  pageNum?: number;
-  pageSize?: number;
-  keyword?: string;
-}
-
-export interface WorkshopTaskTemplateCreateDTO {
-  name: string;
-  description?: string;
-  nodes: WorkshopTaskTemplateNodeCreateDTO[];
-}
-
 export interface WorkshopTaskTemplateNodeCreateDTO {
   baseTaskId: string;
   customName?: string;
@@ -25,10 +11,8 @@ export interface WorkshopTaskTemplateVO {
   id: string;
   name: string;
   description?: string;
-  scope: WorkflowTemplateScope;
   taskCount: number;
   nodes: WorkshopTaskTemplateNodeVO[];
-  isMine: boolean;
 }
 
 export interface WorkshopTaskTemplateNodeVO {

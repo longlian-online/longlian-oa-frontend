@@ -53,7 +53,7 @@ beforeEach((): void => {
           parsed.defaultTaskTemplateId === "7"
             ? "漫画标准五步"
             : parsed.defaultTaskTemplateId === "99"
-              ? "负责人个人模板"
+              ? "既有默认模板"
               : null,
         templateUsable: parsed.defaultTaskTemplateId === "7",
         assignees: parsed.assignees.map((item) => ({
@@ -217,10 +217,10 @@ test("设置弹窗支持选择默认流程与添加固定组员，并跳过已�
   });
 });
 
-test("代管管理员仅修改固定分工时保留负责人的个人默认模板", async (): Promise<void> => {
+test("代管管理员仅修改固定分工时保留未在选项列表中的既有默认模板", async (): Promise<void> => {
   presetState = {
     defaultTaskTemplateId: "99",
-    defaultTaskTemplateName: "负责人个人模板",
+    defaultTaskTemplateName: "既有默认模板",
     templateUsable: false,
     assignees: [
       {
@@ -234,12 +234,12 @@ test("代管管理员仅修改固定分工时保留负责人的个人默认模�
   };
 
   await mount();
-  await waitFor(() => expect(container.textContent).toContain("负责人个人模板"));
+  await waitFor(() => expect(container.textContent).toContain("既有默认模板"));
 
   await act(async () => buttonByText("设置", container).click());
   await waitFor(() =>
     expect(document.querySelector('[aria-label="默认流程模板"]')?.textContent).toContain(
-      "负责人个人模板",
+      "既有默认模板",
     ),
   );
 

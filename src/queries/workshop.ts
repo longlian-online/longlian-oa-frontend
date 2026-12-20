@@ -3,14 +3,13 @@ import { getMySubmissions } from "@/api/mySubmission";
 import { getMyTasks } from "@/api/myTask";
 import { getOrganizationBaseTaskList } from "@/api/organizationAdmin";
 import { getWorkshopBlockers, getWorkshopList } from "@/api/workshop";
-import { getWorkshopTaskTemplateList } from "@/api/workflowTemplate";
 
 import type { ApiQueryOptions } from "@/lib/apiQuery";
 import type { MySubmissionPage, MySubmissionSortDirection } from "@/types/mySubmission";
 import type { MyTaskBucket, MyTaskPage, MyTaskSortDirection } from "@/types/myTask";
 import type { OrganizationBaseTaskVO, OrganizationPageResult } from "@/types/organizationAdmin";
 import type { PageResult } from "@/types/planning";
-import type { BaseTaskOption, BaseTaskVO, WorkshopTaskTemplateVO } from "@/types/workflowTemplate";
+import type { BaseTaskOption, BaseTaskVO } from "@/types/workflowTemplate";
 import type { WorkshopProjectInfoVO, WorkshopSortBy } from "@/types/workshop";
 import type {
   WorkshopBlockerPageVO,
@@ -24,7 +23,6 @@ export const MY_TASK_PAGE_SIZE = 5;
 export const MY_SUBMISSION_PAGE_SIZE = 10;
 export const WORKSHOP_BLOCKER_PAGE_SIZE = 8;
 export const BASE_TASK_PAGE_SIZE = 12;
-export const WORKFLOW_PAGE_SIZE = 12;
 export const DEFAULT_TASK_SORT: MyTaskSortDirection = "ASC";
 export const DEFAULT_SUBMISSION_SORT: MySubmissionSortDirection = "DESC";
 export const DEFAULT_WORKSHOP_SORT: WorkshopSortBy = "RECENT_SUBMISSION";
@@ -104,18 +102,6 @@ export function workshopBlockersQuery(
   return {
     key: ["workshop", "blockers", params],
     queryFn: () => getWorkshopBlockers(params),
-    keepPreviousData: true,
-  };
-}
-
-export function workflowListQuery(
-  pageNum = 1,
-  keyword = "",
-): ApiQueryOptions<PageResult<WorkshopTaskTemplateVO>> {
-  const params = { pageNum, pageSize: WORKFLOW_PAGE_SIZE, keyword: keyword || undefined };
-  return {
-    key: ["templates", "list", params],
-    queryFn: () => getWorkshopTaskTemplateList(params),
     keepPreviousData: true,
   };
 }

@@ -16,7 +16,7 @@ import { useConfirm } from "@/hooks/useConfirm";
 import { toProductReleasePayload, validateProductRelease } from "@/lib/productRelease";
 import { adminProductReleaseQuery } from "@/queries/productRelease";
 
-import ProductReleaseEditor from "./editor";
+import ProductReleaseEditor from "@/components/ProductReleaseEditor";
 
 import type { ReactElement } from "react";
 import type {

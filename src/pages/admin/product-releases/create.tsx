@@ -11,7 +11,7 @@ import { toProductReleasePayload, validateProductRelease } from "@/lib/productRe
 import { systemInfoQuery } from "@/queries/admin";
 import { APP_VERSION } from "@/release";
 
-import ProductReleaseEditor, { emptyProductReleaseForm } from "./editor";
+import ProductReleaseEditor, { emptyProductReleaseForm } from "@/components/ProductReleaseEditor";
 
 import type { ReactElement } from "react";
 import type { ProductReleaseFormValues } from "@/types/productRelease";

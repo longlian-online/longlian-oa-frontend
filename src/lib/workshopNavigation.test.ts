@@ -50,7 +50,7 @@ test("return context only accepts this application's workshop address", () => {
   for (const value of [
     "https://other.example/dashboard/workshop",
     "//other.example",
-    "/dashboard/workshop/create",
+    "/dashboard/org-admin/create",
     {},
     null,
   ]) {

@@ -52,8 +52,7 @@ export default function AppLayout(): ReactElement {
   const isWorkshop = pathname.startsWith("/dashboard/workshop");
   const isSettings =
     pathname === "/dashboard/settings" || pathname.startsWith("/dashboard/settings/");
-  const isFluidLayout =
-    pathname === "/dashboard/org-admin/create" || pathname === "/dashboard/workshop/create";
+  const isFluidLayout = pathname === "/dashboard/org-admin/create";
   const switcher = useOrganizationSwitcher();
   const [isOrganizationListOpen, setIsOrganizationListOpen] = useState(false);
   const [isMobileOrgDialogOpen, setIsMobileOrgDialogOpen] = useState(false);
