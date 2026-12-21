@@ -28,7 +28,11 @@ X-Api-Key: oa_xxxxxxxxxxxxxxxxxxxxxxxx
 开放接口在权限与数据隔离上遵循三条核心边界：
 
 - **单密钥绑定单组织**：组织上下文完全由服务端从密钥解析，忽略任何外部传入的组织标识；跨组织资源与不存在的资源统一返回 `code: 6`（数据不存在），不泄露其他组织数据。
-- **严格成员与当前负责人边界（无管理员代管放大）**：开放密钥仅代表密钥持有人作为**普通组织成员**与**企划当前负责人**的身份，不继承站内管理员角色或「企划代管」权限。所有企划级与项目级管理写操作仅限该企划当前负责人本人调用；工坊阻塞巡检固定只查询本人当前负责的企划。
+- **成员、负责人与「企划代管」权限边界**：开放接口不开放组织后台管理（成员启停、角色配置、删除审批等），但会**实时继承**密钥持有人在当前组织的「企划代管」权限（组织所有者默认拥有该权限，其他成员可通过自定义角色获得）。
+  - 企划级与项目级管理操作（编辑企划、删除或申请删除、转移负责人、配置默认流程与固定分工、管理附件、增删改排项目与任务流、分配任务、取消他人接取、代提交、跨阶段打回）允许**企划当前负责人或具备「企划代管」权限的成员**调用；权限授予或收回后实时生效。
+  - 拥有「企划代管」权限的成员（含组织所有者）其现有与新建密钥均自动继承跨企划代管能力，请妥善保管并在不再需要时及时吊销。
+  - 任务提交、重置与草稿管理仍严格仅限当前执行人本人；工坊阻塞巡检默认仅查本人负责的企划（`scope=MINE`），具备「企划代管」权限时可显式传入 `scope=ORG` 巡检全组织。
+  - 调用方可通过 `GET /open/v1/me` 的 `hasPlanningOverride`、企划列表与详情的 `canManage` 以及工坊阻塞的 `canViewOrg` 感知当前密钥的实际代管能力。
 - **仅暴露组织通用流程模板**：开放接口只返回并接受组织通用任务模板，不暴露或接受任何个人模板。
 
 ## 接口全景（共 63 个）
@@ -37,77 +41,77 @@ X-Api-Key: oa_xxxxxxxxxxxxxxxxxxxxxxxx
 
 在创建企划、编排工作流或指派任务前，可通过目录接口动态发现当前组织的可用元数据与成员列表：
 
-| 方法  | 路径                             | 说明                                                                 |
-| ----- | -------------------------------- | -------------------------------------------------------------------- |
-| `GET` | `/open/v1/me`                    | 查询当前密钥对应的用户与组织身份                                     |
-| `GET` | `/open/v1/members`               | 查询当前组织启用中的成员列表（用于指派执行人、配置预设或转移负责人） |
-| `GET` | `/open/v1/projects/types`        | 查询启用中的企划类型及各类型绑定的自定义字段规则（字段名、是否必填） |
-| `GET` | `/open/v1/preset-fields`         | 查询组织预设自定义字段字典                                           |
-| `GET` | `/open/v1/preset-tags`           | 查询组织预设标签字典（名称、颜色、优先级）                           |
-| `GET` | `/open/v1/base-tasks`            | 查询启用中的基础任务定义及动态提交表单字段结构（`submitFields`）     |
-| `GET` | `/open/v1/task-templates`        | 查询启用中的组织通用流程模板列表（含模板说明与阶段节点）             |
-| `GET` | `/open/v1/task-plaza/task-types` | 查询任务大厅当前有可接取任务的任务类型筛选项                         |
+| 方法  | 路径                             | 说明                                                                  |
+| ----- | -------------------------------- | --------------------------------------------------------------------- |
+| `GET` | `/open/v1/me`                    | 查询当前密钥对应的用户、组织身份及 `hasPlanningOverride` 代管权限标识 |
+| `GET` | `/open/v1/members`               | 查询当前组织启用中的成员列表（用于指派执行人、配置预设或转移负责人）  |
+| `GET` | `/open/v1/projects/types`        | 查询启用中的企划类型及各类型绑定的自定义字段规则（字段名、是否必填）  |
+| `GET` | `/open/v1/preset-fields`         | 查询组织预设自定义字段字典                                            |
+| `GET` | `/open/v1/preset-tags`           | 查询组织预设标签字典（名称、颜色、优先级）                            |
+| `GET` | `/open/v1/base-tasks`            | 查询启用中的基础任务定义及动态提交表单字段结构（`submitFields`）      |
+| `GET` | `/open/v1/task-templates`        | 查询启用中的组织通用流程模板列表（含模板说明与阶段节点）              |
+| `GET` | `/open/v1/task-plaza/task-types` | 查询任务大厅当前有可接取任务的任务类型筛选项                          |
 
 ### 2. 企划全生命周期（17 个）
 
 企划查询统一返回结构化的标签 `tags`（`[{key, value, color}]`）与自定义字段 `customFields`（`[{name, value}]`），并提供 `PUT` 全量覆盖与 `PATCH` 局部合并两种编辑方式：
 
-| 方法     | 路径                                                          | 说明                                                                        |
-| -------- | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `GET`    | `/open/v1/projects`                                           | 游标分页查询企划列表（支持 `keyword`、`status`、`typeId`、`updatedSince`）  |
-| `POST`   | `/open/v1/projects`                                           | 创建企划（支持结构化 `tags` 与 `customFields`，校验企划类型必填自定义字段） |
-| `GET`    | `/open/v1/projects/{projectId}`                               | 查询企划详情（含结构化标签、自定义字段、当前负责人及 `leader` 标识）        |
-| `PUT`    | `/open/v1/projects/{projectId}`                               | 全量编辑企划（当前负责人；全量替换核心字段、标签与自定义字段）              |
-| `PATCH`  | `/open/v1/projects/{projectId}`                               | 局部编辑企划（当前负责人；仅修改传入的非空字段，未传字段原样保留）          |
-| `DELETE` | `/open/v1/projects/{projectId}`                               | 直接删除无项目的空企划（当前负责人）                                        |
-| `POST`   | `/open/v1/projects/{projectId}/deletion-requests`             | 为已有项目的企划提交删除审核申请（当前负责人）                              |
-| `PUT`    | `/open/v1/projects/{projectId}/leader`                        | 将企划负责人转移给本组织其他启用成员（当前负责人）                          |
-| `POST`   | `/open/v1/projects/{projectId}/workshop`                      | 将企划加入个人工坊                                                          |
-| `DELETE` | `/open/v1/projects/{projectId}/workshop`                      | 将企划移出个人工坊（企划当前负责人不可退出）                                |
-| `GET`    | `/open/v1/projects/{projectId}/members`                       | 游标分页查询企划参与成员                                                    |
-| `GET`    | `/open/v1/projects/{projectId}/workflow-preset`               | 查询企划工作流预设（默认组织模板与按任务类型的默认执行人）                  |
-| `PUT`    | `/open/v1/projects/{projectId}/workflow-preset`               | 更新企划工作流预设（当前负责人；仅允许绑定组织通用模板）                    |
-| `GET`    | `/open/v1/projects/{projectId}/attachments`                   | 查询企划参考资料附件列表                                                    |
-| `POST`   | `/open/v1/projects/{projectId}/attachments`                   | 挂载已上传文件为企划附件（当前负责人，单企划上限 20 个）                    |
-| `DELETE` | `/open/v1/projects/{projectId}/attachments/{attachmentId}`    | 删除指定企划附件（当前负责人）                                              |
-| `GET`    | `/open/v1/projects/{projectId}/attachments/{fileId}/read-url` | 获取企划附件临时下载链接                                                    |
+| 方法     | 路径                                                          | 说明                                                                                       |
+| -------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `GET`    | `/open/v1/projects`                                           | 游标分页查询企划列表（支持 `keyword`、`status`、`typeId`、`updatedSince`，含 `canManage`） |
+| `POST`   | `/open/v1/projects`                                           | 创建企划（支持结构化 `tags` 与 `customFields`，校验企划类型必填自定义字段）                |
+| `GET`    | `/open/v1/projects/{projectId}`                               | 查询企划详情（含结构化标签、自定义字段、当前负责人、`leader` 与 `canManage` 标识）         |
+| `PUT`    | `/open/v1/projects/{projectId}`                               | 全量编辑企划（负责人或企划代管；全量替换核心字段、标签与自定义字段）                       |
+| `PATCH`  | `/open/v1/projects/{projectId}`                               | 局部编辑企划（负责人或企划代管；仅修改传入的非空字段，未传字段原样保留）                   |
+| `DELETE` | `/open/v1/projects/{projectId}`                               | 直接删除无项目的空企划（负责人或企划代管）                                                 |
+| `POST`   | `/open/v1/projects/{projectId}/deletion-requests`             | 为已有项目的企划提交删除审核申请（负责人或企划代管）                                       |
+| `PUT`    | `/open/v1/projects/{projectId}/leader`                        | 将企划负责人转移给本组织其他启用成员（负责人或企划代管）                                   |
+| `POST`   | `/open/v1/projects/{projectId}/workshop`                      | 将企划加入个人工坊                                                                         |
+| `DELETE` | `/open/v1/projects/{projectId}/workshop`                      | 将企划移出个人工坊（企划当前负责人不可退出）                                               |
+| `GET`    | `/open/v1/projects/{projectId}/members`                       | 游标分页查询企划参与成员                                                                   |
+| `GET`    | `/open/v1/projects/{projectId}/workflow-preset`               | 查询企划工作流预设（负责人或企划代管；默认组织模板与按任务类型的默认执行人）               |
+| `PUT`    | `/open/v1/projects/{projectId}/workflow-preset`               | 更新企划工作流预设（负责人或企划代管；仅允许绑定组织通用模板）                             |
+| `GET`    | `/open/v1/projects/{projectId}/attachments`                   | 查询企划参考资料附件列表                                                                   |
+| `POST`   | `/open/v1/projects/{projectId}/attachments`                   | 挂载已上传文件为企划附件（负责人或企划代管，单企划上限 20 个）                             |
+| `DELETE` | `/open/v1/projects/{projectId}/attachments/{attachmentId}`    | 删除指定企划附件（负责人或企划代管）                                                       |
+| `GET`    | `/open/v1/projects/{projectId}/attachments/{fileId}/read-url` | 获取企划附件临时下载链接                                                                   |
 
 ### 3. 项目与任务流编排（10 个）
 
-| 方法     | 路径                                                             | 说明                                                                     |
-| -------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `GET`    | `/open/v1/projects/{projectId}/items`                            | 游标分页查询企划下的项目列表（支持 `keyword`、`status`、`updatedSince`） |
-| `POST`   | `/open/v1/projects/{projectId}/items`                            | 创建项目并初始化任务流（当前负责人；支持组织通用模板或自定义节点）       |
-| `PUT`    | `/open/v1/projects/{projectId}/items/{itemId}`                   | 修改项目标题（当前负责人；自动同步待审核删除申请上的标题快照）           |
-| `DELETE` | `/open/v1/projects/{projectId}/items/{itemId}`                   | 直接删除无任何历史提交记录的项目（当前负责人）                           |
-| `POST`   | `/open/v1/projects/{projectId}/items/{itemId}/deletion-requests` | 为已有提交记录的项目提交删除审核申请（当前负责人）                       |
-| `POST`   | `/open/v1/projects/{projectId}/items/{itemId}/complete`          | 在所有节点完成后将项目标记为已完成（当前负责人）                         |
-| `GET`    | `/open/v1/projects/{projectId}/items/order`                      | 查询企划下全部项目的当前手动排序序列                                     |
-| `PUT`    | `/open/v1/projects/{projectId}/items/order`                      | 基于 `expectedItemIds` 乐观并发基线重排项目顺序（当前负责人）            |
-| `GET`    | `/open/v1/items/{itemId}/flow`                                   | 查询项目完整任务流拓扑、各槽位状态、动态表单结构与版本乐观锁 `revision`  |
-| `PUT`    | `/open/v1/items/{itemId}/flow`                                   | 在线增删改排项目任务流节点（当前负责人；已完成节点锁死保护历史产物）     |
+| 方法     | 路径                                                             | 说明                                                                       |
+| -------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `GET`    | `/open/v1/projects/{projectId}/items`                            | 游标分页查询企划下的项目列表（支持 `keyword`、`status`、`updatedSince`）   |
+| `POST`   | `/open/v1/projects/{projectId}/items`                            | 创建项目并初始化任务流（负责人或企划代管；支持组织通用模板或自定义节点）   |
+| `PUT`    | `/open/v1/projects/{projectId}/items/{itemId}`                   | 修改项目标题（负责人或企划代管；自动同步待审核删除申请上的标题快照）       |
+| `DELETE` | `/open/v1/projects/{projectId}/items/{itemId}`                   | 直接删除无任何历史提交记录的项目（负责人或企划代管）                       |
+| `POST`   | `/open/v1/projects/{projectId}/items/{itemId}/deletion-requests` | 为已有提交记录的项目提交删除审核申请（负责人或企划代管）                   |
+| `POST`   | `/open/v1/projects/{projectId}/items/{itemId}/complete`          | 在所有节点完成后将项目标记为已完成（负责人或企划代管）                     |
+| `GET`    | `/open/v1/projects/{projectId}/items/order`                      | 查询企划下全部项目的当前手动排序序列（负责人或企划代管）                   |
+| `PUT`    | `/open/v1/projects/{projectId}/items/order`                      | 基于 `expectedItemIds` 乐观并发基线重排项目顺序（负责人或企划代管）        |
+| `GET`    | `/open/v1/items/{itemId}/flow`                                   | 查询项目完整任务流拓扑、各槽位状态、动态表单结构与版本乐观锁 `revision`    |
+| `PUT`    | `/open/v1/items/{itemId}/flow`                                   | 在线增删改排项目任务流节点（负责人或企划代管；已完成节点锁死保护历史产物） |
 
 ### 4. 任务发现、执行与上下游协作（17 个）
 
-| 方法   | 路径                                                        | 说明                                                                                   |
-| ------ | ----------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `GET`  | `/open/v1/task-plaza`                                       | 游标分页查询任务大厅可接取任务（支持 `stageScope`、`typeId`、`baseTaskId`、`keyword`） |
-| `GET`  | `/open/v1/my-tasks`                                         | 游标分页查询我的待办任务（返回是否被打回 `rejected` 等信号）                           |
-| `GET`  | `/open/v1/my-submissions`                                   | 游标分页查询我的历史提交记录（支持 `keyword`、`updatedSince`）                         |
-| `GET`  | `/open/v1/tasks/{instanceId}/detail`                        | 查询任务实例详情、动态提交字段定义（`submitFields`）、生效提交与本人草稿               |
-| `GET`  | `/open/v1/tasks/{instanceId}/submissions`                   | 查询任务全部历史提交版本（含版本状态、打回原因、打回人与交接备注）                     |
-| `GET`  | `/open/v1/tasks/{instanceId}/handover-notes`                | 查询上一阶段各已完成并行槽位留给当前阶段的交接备注                                     |
-| `POST` | `/open/v1/tasks/{instanceId}/claim`                         | 接取待接取任务（不在企划工坊时自动加入企划）                                           |
-| `POST` | `/open/v1/tasks/{instanceId}/abandon`                       | 放弃任务或撤销指派（仅当前执行人本人或企划当前负责人，校验 `expectedRevision`）        |
-| `POST` | `/open/v1/tasks/{instanceId}/assign`                        | 将待接取任务指派给组织启用成员（当前负责人，校验 `expectedRevision`）                  |
-| `POST` | `/open/v1/tasks/{instanceId}/submit`                        | 正式提交已解锁任务（支持携带给下一阶段的 `handoverNote`）                              |
-| `POST` | `/open/v1/tasks/{instanceId}/proxy-submit`                  | 企划当前负责人代理成员提交已解锁任务（支持补录历史时间 `submittedAt`）                 |
-| `POST` | `/open/v1/tasks/{instanceId}/reset`                         | 执行人主动撤回本人已完成任务（下游阶段尚未完成时可用）                                 |
-| `POST` | `/open/v1/tasks/{instanceId}/reject`                        | 紧邻下一阶段执行人或企划当前负责人打回已完成任务（校验 `expectedRevision` 并必填原因） |
-| `GET`  | `/open/v1/tasks/{instanceId}/draft`                         | 读取当前执行人本人的暂存草稿与交接备注草稿                                             |
-| `PUT`  | `/open/v1/tasks/{instanceId}/draft`                         | 保存或更新已解锁任务的暂存草稿（不触发必填项完整度拦截）                               |
-| `POST` | `/open/v1/tasks/{instanceId}/draft/submit`                  | 将当前暂存草稿一键校验并转为正式提交版本                                               |
-| `GET`  | `/open/v1/tasks/{instanceId}/attachments/{fileId}/read-url` | 获取任务生效提交、历史版本或本人草稿中的附件临时下载链接                               |
+| 方法   | 路径                                                        | 说明                                                                                             |
+| ------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `GET`  | `/open/v1/task-plaza`                                       | 游标分页查询任务大厅可接取任务（支持 `stageScope`、`typeId`、`baseTaskId`、`keyword`）           |
+| `GET`  | `/open/v1/my-tasks`                                         | 游标分页查询我的待办任务（返回是否被打回 `rejected` 等信号）                                     |
+| `GET`  | `/open/v1/my-submissions`                                   | 游标分页查询我的历史提交记录（支持 `keyword`、`updatedSince`）                                   |
+| `GET`  | `/open/v1/tasks/{instanceId}/detail`                        | 查询任务实例详情、动态提交字段定义（`submitFields`）、生效提交与本人草稿                         |
+| `GET`  | `/open/v1/tasks/{instanceId}/submissions`                   | 查询任务全部历史提交版本（含版本状态、打回原因、打回人与交接备注）                               |
+| `GET`  | `/open/v1/tasks/{instanceId}/handover-notes`                | 查询上一阶段各已完成并行槽位留给当前阶段的交接备注                                               |
+| `POST` | `/open/v1/tasks/{instanceId}/claim`                         | 接取待接取任务（不在企划工坊时自动加入企划）                                                     |
+| `POST` | `/open/v1/tasks/{instanceId}/abandon`                       | 放弃任务或撤销指派（当前执行人本人、企划当前负责人或企划代管，校验 `expectedRevision`）          |
+| `POST` | `/open/v1/tasks/{instanceId}/assign`                        | 将待接取任务指派给组织启用成员（负责人或企划代管，校验 `expectedRevision`）                      |
+| `POST` | `/open/v1/tasks/{instanceId}/submit`                        | 正式提交已解锁任务（仅当前执行人本人；支持携带给下一阶段的 `handoverNote`）                      |
+| `POST` | `/open/v1/tasks/{instanceId}/proxy-submit`                  | 企划负责人或企划代管代理成员提交已解锁任务（支持补录历史时间 `submittedAt`）                     |
+| `POST` | `/open/v1/tasks/{instanceId}/reset`                         | 执行人主动撤回本人已完成任务（下游阶段尚未完成时可用）                                           |
+| `POST` | `/open/v1/tasks/{instanceId}/reject`                        | 紧邻下一阶段执行人、企划当前负责人或企划代管打回已完成任务（校验 `expectedRevision` 并必填原因） |
+| `GET`  | `/open/v1/tasks/{instanceId}/draft`                         | 读取当前执行人本人的暂存草稿与交接备注草稿                                                       |
+| `PUT`  | `/open/v1/tasks/{instanceId}/draft`                         | 保存或更新已解锁任务的暂存草稿（不触发必填项完整度拦截）                                         |
+| `POST` | `/open/v1/tasks/{instanceId}/draft/submit`                  | 将当前暂存草稿一键校验并转为正式提交版本                                                         |
+| `GET`  | `/open/v1/tasks/{instanceId}/attachments/{fileId}/read-url` | 获取任务生效提交、历史版本或本人草稿中的附件临时下载链接                                         |
 
 ### 5. 文件直传与大文件分块上传（5 个）
 
@@ -123,14 +127,14 @@ X-Api-Key: oa_xxxxxxxxxxxxxxxxxxxxxxxx
 
 ### 6. 个人工坊、阻塞巡检与站内通知（6 个）
 
-| 方法  | 路径                               | 说明                                                                                     |
-| ----- | ---------------------------------- | ---------------------------------------------------------------------------------------- |
-| `GET` | `/open/v1/workshop/projects`       | 游标分页查询当前用户已加入个人工坊的企划列表（含结构化标签与自定义字段）                 |
-| `GET` | `/open/v1/workshop/blockers`       | 分页巡检本人当前负责企划中的阻塞项目与卡点槽位（支持滞留天数、阻塞类型、仅看被打回筛选） |
-| `GET` | `/open/v1/notifications/status`    | 轻量轮询当前组织下是否存在未读站内通知（`hasUnread`）                                    |
-| `GET` | `/open/v1/notifications`           | 游标分页查询站内通知列表（支持 `unreadOnly` 筛选，附带当前总未读数 `unreadCount`）       |
-| `PUT` | `/open/v1/notifications/{id}/read` | 标记单条站内通知为已读                                                                   |
-| `PUT` | `/open/v1/notifications/read-all`  | 一键将当前组织下的未读通知全部标记为已读                                                 |
+| 方法  | 路径                               | 说明                                                                                                                                   |
+| ----- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET` | `/open/v1/workshop/projects`       | 游标分页查询当前用户已加入个人工坊的企划列表（含结构化标签、自定义字段与 `canManage`）                                                 |
+| `GET` | `/open/v1/workshop/blockers`       | 分页巡检阻塞项目与卡点槽位（默认 `scope=MINE` 查本人负责企划，具备企划代管权限可传 `scope=ORG` 查全组织；返回 `canViewOrg` 与 `mine`） |
+| `GET` | `/open/v1/notifications/status`    | 轻量轮询当前组织下是否存在未读站内通知（`hasUnread`）                                                                                  |
+| `GET` | `/open/v1/notifications`           | 游标分页查询站内通知列表（支持 `unreadOnly` 筛选，附带当前总未读数 `unreadCount`）                                                     |
+| `PUT` | `/open/v1/notifications/{id}/read` | 标记单条站内通知为已读                                                                                                                 |
+| `PUT` | `/open/v1/notifications/read-all`  | 一键将当前组织下的未读通知全部标记为已读                                                                                               |
 
 完整请求参数与响应 Schema 可在开启接口文档的环境访问 `/swagger-ui.html` 并选择「开放接口」分组（或直接拉取 `/v3/api-docs/开放接口`）。响应中的所有 64 位资源 ID（如 `id`、`projectId`、`itemId`、`taskInstanceId`、`fileId`、`userId`）统一序列化为字符串，避免 JavaScript 等客户端发生大整数精度丢失。
 
@@ -210,18 +214,18 @@ X-Idempotency-Key: 6f1c8b2a-1c3e-4f0a-9d2b-5e7f8a9b0c1d
 }
 ```
 
-| `code` | 含义                                                                                |
-| ------ | ----------------------------------------------------------------------------------- |
-| `0`    | 成功                                                                                |
-| `1`    | 密钥无效、已吊销、密码已变更或组织成员资格失效                                      |
-| `2`    | 参数错误、写请求缺少 `X-Idempotency-Key`、企划必填自定义字段缺失或传入了个人模板    |
-| `3`    | 无操作权限（如非企划当前负责人调用管理写接口，或携带了 `Authorization: Bearer` 头） |
-| `4`    | 请求路径不存在                                                                      |
-| `5`    | 业务状态冲突（如任务已被他人接取、前置阶段未解锁、`expectedRevision` 乐观锁过期）   |
-| `6`    | 资源不存在或不属于当前密钥所在组织                                                  |
-| `8`    | 服务内部错误                                                                        |
-| `12`   | 请求过于频繁，请按 `Retry-After` 等待限流窗口重置后重试                             |
-| `13`   | 幂等键冲突（同一幂等键复用于不同请求或前序请求仍在执行中）                          |
+| `code` | 含义                                                                                                                    |
+| ------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `0`    | 成功                                                                                                                    |
+| `1`    | 密钥无效、已吊销、密码已变更或组织成员资格失效                                                                          |
+| `2`    | 参数错误、写请求缺少 `X-Idempotency-Key`、企划必填自定义字段缺失或传入了个人模板                                        |
+| `3`    | 无操作权限（如非企划负责人且无企划代管权限调用管理接口、无代管权限传 `scope=ORG`，或携带了 `Authorization: Bearer` 头） |
+| `4`    | 请求路径不存在                                                                                                          |
+| `5`    | 业务状态冲突（如任务已被他人接取、前置阶段未解锁、`expectedRevision` 乐观锁过期）                                       |
+| `6`    | 资源不存在或不属于当前密钥所在组织                                                                                      |
+| `8`    | 服务内部错误                                                                                                            |
+| `12`   | 请求过于频繁，请按 `Retry-After` 等待限流窗口重置后重试                                                                 |
+| `13`   | 幂等键冲突（同一幂等键复用于不同请求或前序请求仍在执行中）                                                              |
 
 ## 典型串联示例：接取、读取交接备注、上传附件并提交任务
 
