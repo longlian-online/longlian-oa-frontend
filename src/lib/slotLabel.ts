@@ -25,10 +25,14 @@ export function formatSlotLabel(slot: SlotPosition): string {
   return named;
 }
 
-export function formatTaskTitle(itemTitle: string, slot: SlotPosition): string {
-  const label = formatSlotLabel(slot);
-  const title = itemTitle.trim();
-  return title ? `${title} · ${label}` : label;
+export function formatTaskTitle(
+  itemTitle: string,
+  slot: SlotPosition,
+  projectTitle?: string,
+): string {
+  return [projectTitle?.trim(), itemTitle.trim(), formatSlotLabel(slot)]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function slotPosition(node: SlotNode, nodes: SlotNode[]): SlotPosition {

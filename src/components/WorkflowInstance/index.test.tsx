@@ -138,7 +138,7 @@ afterEach(async () => {
 async function render(
   itemId = "item",
   canManage = true,
-  entry: { taskInstanceId?: string; projectId?: string } = {},
+  entry: { taskInstanceId?: string; projectId?: string; projectTitle?: string } = {},
 ): Promise<void> {
   await act(async () =>
     root?.render(
@@ -196,6 +196,22 @@ test.each([true, false])("本人已接取任务只显示放弃（canManage=%s）
     expectedRevision: "9007199254740993",
   });
   await vi.waitFor(() => expect(findButton("接取")).toBeDefined());
+});
+
+test("提交弹窗在企划名加载后将其补在话数前", async () => {
+  tasks = [task({ assigneeId: "creator" }), task({ id: "next", sort: 2, name: "校对" })];
+  await mount(false, "21");
+  await act(async () => findButton("提交")?.click());
+  const title = (): string | null | undefined =>
+    document.querySelector("[data-slot='dialog-title']")?.textContent;
+  const contextText = (): string | null | undefined =>
+    document.querySelector("[data-slot='task-submit-context']")?.textContent;
+  expect(title()).toBe("提交任务");
+  expect(contextText()).toBe("第一话翻译");
+
+  await render("item", false, { projectId: "21", projectTitle: "白箱" });
+  expect(title()).toBe("提交任务");
+  expect(contextText()).toBe("白箱第一话翻译");
 });
 
 test.each([true, false])("本人已完成任务只显示重置（canManage=%s）", async (canManage) => {
@@ -591,10 +607,15 @@ async function chooseSubmitTime(): Promise<string> {
 test("creator proxy-submits an unclaimed task under the selected member and time", async () => {
   tasks = [task({ status: "PENDING", assigneeId: undefined, assigneeNickname: undefined })];
   await mount();
+  await render("item", true, { projectTitle: "白箱" });
   expect(findButton("接取")).toBeDefined();
   expect(findButton("代提交")).toBeDefined();
   const beforeOpen = toDateTimeLocalValue(new Date());
   await act(async () => findButton("代提交")?.click());
+  expect(document.querySelector("[data-slot='dialog-title']")?.textContent).toBe("代提交");
+  expect(document.querySelector("[data-slot='task-submit-context']")?.textContent).toBe(
+    "白箱第一话翻译",
+  );
   const timeTrigger = await vi.waitFor(() => {
     const trigger = document.querySelector<HTMLButtonElement>("#proxy-submit-time");
     expect(trigger).not.toBeNull();
