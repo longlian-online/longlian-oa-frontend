@@ -333,6 +333,7 @@ export function useUploadFile(): UseUploadFileResult {
         previewUrl: session.fileMime.startsWith("image/")
           ? URL.createObjectURL(session.file)
           : undefined,
+        file: session.file,
       };
       $tip("文件上传成功", "success");
       return uploadedFile;
@@ -575,6 +576,7 @@ export function useUploadFile(): UseUploadFileResult {
           fileSize: file.size,
           fileMime,
           previewUrl: fileMime.startsWith("image/") ? URL.createObjectURL(file) : undefined,
+          file,
         };
         $tip("文件上传成功", "success");
         return uploadedFile;
@@ -603,6 +605,7 @@ export function useUploadFile(): UseUploadFileResult {
         fileSize: file.size,
         fileMime,
         previewUrl: fileMime.startsWith("image/") ? URL.createObjectURL(file) : undefined,
+        file,
       };
 
       $tip("文件上传成功", "success");

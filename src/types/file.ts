@@ -89,6 +89,8 @@ export interface UploadedFileInfo {
   fileSize: number;
   fileMime: string;
   previewUrl?: string;
+  /** 实际上传的文件对象（包含裁剪/压缩后的结果），仅本次会话前端预览使用。 */
+  file?: File;
 }
 
 export interface FileValidationOptions {

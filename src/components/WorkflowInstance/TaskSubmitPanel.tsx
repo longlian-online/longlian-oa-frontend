@@ -244,21 +244,21 @@ export default function TaskSubmitPanel({
         showCloseButton={false}
         className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-[540px]"
       >
-        <DialogHeader className="relative shrink-0 gap-1.5 px-6 pt-6 pb-4">
+        <DialogHeader className="relative shrink-0 gap-1.5 px-5 pt-5 pb-3.5 sm:px-6 sm:pt-6 sm:pb-4">
           <DialogTitle className="pr-10 text-lg leading-snug font-semibold tracking-tight text-foreground wrap-anywhere">
             {title ?? "提交任务"}
           </DialogTitle>
           {context ? (
             <div
               data-slot="task-submit-context"
-              className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] leading-5 text-muted-foreground"
+              className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden whitespace-nowrap text-[13px] leading-5 text-muted-foreground"
             >
               {(projectSegment || itemSegment) && (
                 <BookOpen className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
               )}
               {projectSegment && (
                 <>
-                  <span title={projectSegment} className="max-w-[40%] truncate">
+                  <span title={projectSegment} className="min-w-0 shrink-[100000] truncate">
                     {projectSegment}
                   </span>
                   <ChevronRight className="size-3 shrink-0 opacity-45" aria-hidden="true" />
@@ -266,7 +266,7 @@ export default function TaskSubmitPanel({
               )}
               {itemSegment && (
                 <>
-                  <span title={itemSegment} className="max-w-[35%] truncate">
+                  <span title={itemSegment} className="max-w-[35%] shrink-0 truncate">
                     {itemSegment}
                   </span>
                   <ChevronRight className="size-3 shrink-0 opacity-45" aria-hidden="true" />
@@ -274,7 +274,7 @@ export default function TaskSubmitPanel({
               )}
               <span
                 title={context.taskLabel}
-                className="inline-flex min-w-0 max-w-full items-center gap-1 font-medium text-foreground/85"
+                className="inline-flex min-w-0 shrink items-center gap-1 font-medium text-foreground/85"
               >
                 <WorkflowTaskIcon
                   taskName={context.taskBaseName ?? context.taskLabel}
@@ -282,14 +282,15 @@ export default function TaskSubmitPanel({
                   className="size-3.5 shrink-0 opacity-85"
                   aria-hidden="true"
                 />
-                <span className="truncate">{context.taskLabel}</span>
+                <span className="min-w-0 truncate">{context.taskLabel}</span>
               </span>
             </div>
           ) : (
             taskName && (
               <p
                 data-slot="task-submit-context"
-                className="min-w-0 text-[13px] leading-5 text-muted-foreground wrap-anywhere"
+                className="min-w-0 truncate text-[13px] leading-5 text-muted-foreground"
+                title={taskName}
               >
                 {taskName}
               </p>
@@ -303,7 +304,7 @@ export default function TaskSubmitPanel({
                 variant="ghost"
                 size="icon-sm"
                 disabled={closeBlocked}
-                className="absolute top-4 right-4 size-8 rounded-full text-muted-foreground hover:text-foreground"
+                className="absolute top-3.5 right-3.5 size-8 rounded-full text-muted-foreground hover:text-foreground sm:top-4 sm:right-4"
               />
             }
           >
@@ -312,7 +313,7 @@ export default function TaskSubmitPanel({
           </DialogClose>
         </DialogHeader>
 
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 pt-1 pb-5">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-5 pt-1 pb-5 sm:px-6">
           <div className="min-w-0 space-y-4">
             <PreviousStageHandoverNotes notes={previousNotes} />
 
@@ -508,7 +509,7 @@ export default function TaskSubmitPanel({
           </div>
         </div>
 
-        <DialogFooter className="mx-0 mb-0 shrink-0 flex-row items-center justify-end gap-2 border-t border-border/70 px-6 py-4">
+        <DialogFooter className="mx-0 mb-0 shrink-0 flex-col-reverse gap-2 border-t border-border/70 px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:px-6">
           <Button
             type="button"
             variant="ghost"

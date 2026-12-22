@@ -1,6 +1,16 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Check, Eye, FileUp, ImageOff, ImagePlus, Loader2, X } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  Eye,
+  FileUp,
+  ImageOff,
+  ImagePlus,
+  Loader2,
+  RefreshCw,
+  X,
+} from "lucide-react";
 
 import FileTypeIcon from "@/components/AttachmentPreview/FileTypeIcon";
 import {
@@ -72,7 +82,6 @@ export default function FileUpload({
   const { uploading, progress = null, uploadFile, retryUpload, cancelUpload } = useUploadFile();
   const [isDragging, setIsDragging] = useState(false);
   const [localFile, setLocalFile] = useState<File | null>(null);
-  const [localThumbUrl, setLocalThumbUrl] = useState<string | null>(null);
   const pendingFileRef = useRef<File | null>(null);
   const ownedBlobUrlRef = useRef<string | null>(null);
 
@@ -86,18 +95,6 @@ export default function FileUpload({
     }
     ownedBlobUrlRef.current = nextUrl;
   }, [value?.previewUrl]);
-
-  useEffect(() => {
-    if (!localFile || !localFile.type.startsWith("image/")) {
-      setLocalThumbUrl(null);
-      return;
-    }
-    const url = URL.createObjectURL(localFile);
-    setLocalThumbUrl(url);
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [localFile]);
 
   useEffect(
     () => () => {
@@ -137,7 +134,7 @@ export default function FileUpload({
         accept,
         maxSize,
       });
-      if (bizType === "task_submit") setLocalFile(file);
+      if (bizType === "task_submit") setLocalFile(uploadedFile.file ?? file);
       pendingFileRef.current = null;
       onChange(uploadedFile);
     } catch {
@@ -150,8 +147,8 @@ export default function FileUpload({
     try {
       const uploadedFile = await retryUpload();
       if (!uploadedFile) return;
-      if (bizType === "task_submit" && pendingFileRef.current) {
-        setLocalFile(pendingFileRef.current);
+      if (bizType === "task_submit") {
+        setLocalFile(uploadedFile.file ?? pendingFileRef.current);
       }
       pendingFileRef.current = null;
       onChange(uploadedFile);
@@ -200,8 +197,10 @@ export default function FileUpload({
     onChange(null);
   };
 
-  const thumbUrl =
-    localThumbUrl ?? (value?.fileMime?.startsWith("image/") ? value.previewUrl : null);
+  const thumbUrl = value?.fileMime?.startsWith("image/") ? (value.previewUrl ?? null) : null;
+  const previewFile = value?.file ?? localFile;
+  const canPreviewTaskSubmit =
+    bizType === "task_submit" && Boolean(previewFile || (thumbUrl && value));
 
   return (
     <div
@@ -404,30 +403,62 @@ export default function FileUpload({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            {bizType === "task_submit" && localFile && (
+            {canPreviewTaskSubmit && (
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
+                disabled={isBusy}
                 className="rounded-full text-muted-foreground hover:text-foreground"
-                aria-label={`预览 ${localFile.name}`}
+                aria-label={`预览 ${value.fileName}`}
                 title="预览"
-                onClick={() =>
-                  openAttachmentPreview({
-                    owner: previewOwner.current,
-                    source: "file_upload",
-                    fileName: localFile.name,
-                    file: localFile,
-                  })
-                }
+                onClick={() => {
+                  if (previewFile) {
+                    openAttachmentPreview({
+                      owner: previewOwner.current,
+                      source: "file_upload",
+                      fileName: value.fileName,
+                      fileSize: value.fileSize || previewFile.size,
+                      file: previewFile,
+                    });
+                    return;
+                  }
+                  if (thumbUrl) {
+                    openAttachmentPreview({
+                      owner: previewOwner.current,
+                      source: "file_upload",
+                      fileName: value.fileName,
+                      fileSize: value.fileSize || undefined,
+                      resolveUrl: async () => thumbUrl,
+                    });
+                  }
+                }}
               >
                 <Eye className="size-4" />
               </Button>
             )}
             <Button
+              id={id}
               type="button"
               variant="ghost"
               size="icon-sm"
+              disabled={isBusy}
+              className="rounded-full text-muted-foreground hover:text-foreground"
+              aria-label="更换文件"
+              title="更换文件"
+              onClick={() => inputRef.current?.click()}
+            >
+              {uploading ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <RefreshCw className="size-3.5" aria-hidden="true" />
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              disabled={isBusy}
               className="rounded-full text-muted-foreground hover:text-foreground"
               aria-label="移除文件"
               title="移除"

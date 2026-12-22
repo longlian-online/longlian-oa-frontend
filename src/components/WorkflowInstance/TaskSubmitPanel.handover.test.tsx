@@ -298,4 +298,38 @@ describe("TaskSubmitPanel handover notes", () => {
     );
     expect(submitButton?.disabled).toBe(true);
   });
+
+  test("keeps context breadcrumb single-line and allows narrow footer stacking in draft mode", async () => {
+    await renderPanel(
+      <TaskSubmitPanel
+        open
+        taskInstanceId="101"
+        taskName="很长的作品名 · 第9话 · 尾页追加发布"
+        context={{
+          projectTitle: "这是一个非常非常长用于验证省略优先级的漫画作品名称",
+          itemTitle: "第9话",
+          taskLabel: "尾页追加发布",
+        }}
+        submitFields={[]}
+        submitting={false}
+        title="暂存任务"
+        confirmLabel="暂存"
+        skipRequired
+        onSecondary={vi.fn(async () => true)}
+        secondaryLabel="提交这份暂存"
+        showHandoverNoteInput={false}
+        loadHandoverNotes={false}
+        onOpenChange={vi.fn()}
+        onSubmit={vi.fn(async () => true)}
+      />,
+    );
+
+    const contextBar = document.querySelector("[data-slot='task-submit-context']");
+    expect(contextBar?.className).toContain("flex-nowrap");
+    expect(contextBar?.className).not.toContain("flex-wrap");
+
+    const footer = document.querySelector("[data-slot='dialog-footer']");
+    expect(footer?.className).toContain("flex-col-reverse");
+    expect(footer?.className).toContain("sm:flex-row");
+  });
 });
