@@ -228,6 +228,19 @@ export default function TaskSubmitPanel({
 
   const projectSegment = context?.projectTitle?.trim();
   const itemSegment = context?.itemTitle?.trim();
+  const longProjectSegment = Boolean(projectSegment && projectSegment.length > 4);
+  const contextGridColumnsClass =
+    projectSegment && itemSegment
+      ? longProjectSegment
+        ? "grid-cols-[auto_minmax(4em,1fr)_auto_auto_auto_minmax(0,max-content)]"
+        : "grid-cols-[auto_auto_auto_auto_auto_minmax(0,max-content)]"
+      : projectSegment
+        ? longProjectSegment
+          ? "grid-cols-[auto_minmax(4em,1fr)_auto_minmax(0,max-content)]"
+          : "grid-cols-[auto_auto_auto_minmax(0,max-content)]"
+        : itemSegment
+          ? "grid-cols-[auto_auto_auto_minmax(0,max-content)]"
+          : "grid-cols-[minmax(0,max-content)]";
 
   return (
     <Dialog
@@ -251,19 +264,17 @@ export default function TaskSubmitPanel({
           {context ? (
             <div
               data-slot="task-submit-context"
-              className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden whitespace-nowrap text-[13px] leading-5 text-muted-foreground"
+              className={cn(
+                "grid w-fit max-w-full items-center gap-x-1.5 overflow-hidden whitespace-nowrap text-[13px] leading-5 text-muted-foreground",
+                contextGridColumnsClass,
+              )}
             >
               {(projectSegment || itemSegment) && (
                 <BookOpen className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
               )}
               {projectSegment && (
                 <>
-                  <span
-                    title={projectSegment}
-                    className={
-                      projectSegment.length > 4 ? "min-w-[4em] shrink-[2] truncate" : "shrink-0"
-                    }
-                  >
+                  <span title={projectSegment} className="min-w-0 truncate">
                     {projectSegment}
                   </span>
                   <ChevronRight className="size-3 shrink-0 opacity-45" aria-hidden="true" />
@@ -271,7 +282,7 @@ export default function TaskSubmitPanel({
               )}
               {itemSegment && (
                 <>
-                  <span title={itemSegment} className="max-w-[35%] shrink-0 truncate">
+                  <span title={itemSegment} className="min-w-0 max-w-[8.5em] truncate">
                     {itemSegment}
                   </span>
                   <ChevronRight className="size-3 shrink-0 opacity-45" aria-hidden="true" />
@@ -279,7 +290,7 @@ export default function TaskSubmitPanel({
               )}
               <span
                 title={context.taskLabel}
-                className="inline-flex min-w-0 shrink items-center gap-1 font-medium text-foreground/85"
+                className="inline-flex min-w-0 max-w-full items-center gap-1 font-medium text-foreground/85"
               >
                 <WorkflowTaskIcon
                   taskName={context.taskBaseName ?? context.taskLabel}

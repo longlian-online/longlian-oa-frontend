@@ -325,13 +325,12 @@ describe("TaskSubmitPanel handover notes", () => {
     );
 
     const contextBar = document.querySelector("[data-slot='task-submit-context']");
-    expect(contextBar?.className).toContain("flex-nowrap");
-    expect(contextBar?.className).not.toContain("flex-wrap");
-    const projectSpan = contextBar?.querySelector(
-      "span[title='这是一个非常非常长用于验证省略优先级的漫画作品名称']",
+    expect(contextBar?.className).toContain("grid");
+    expect(contextBar?.className).toContain(
+      "grid-cols-[auto_minmax(4em,1fr)_auto_auto_auto_minmax(0,max-content)]",
     );
-    expect(projectSpan?.className).toContain("min-w-[4em]");
-    expect(projectSpan?.className).not.toContain("shrink-[100000]");
+    expect(contextBar?.className).toContain("whitespace-nowrap");
+    expect(contextBar?.className).not.toContain("flex-wrap");
 
     const footer = document.querySelector("[data-slot='dialog-footer']");
     expect(footer?.className).toContain("flex-col-reverse");
