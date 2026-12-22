@@ -40,7 +40,7 @@ import { canReset, canReject, canOwnerCancel, canAssign, canProxySubmit } from "
 import AssignTaskDialog from "./AssignTaskDialog";
 import OwnerTaskActionDialog from "./OwnerTaskActionDialog";
 import TaskFlowViewer from "./TaskFlowViewer";
-import TaskSubmitPanel from "./TaskSubmitPanel";
+import TaskSubmitPanel, { type TaskSubmitContext } from "./TaskSubmitPanel";
 import ProxySubmitDialog from "./ProxySubmitDialog";
 import { useApiQuery, useApiMutation } from "@/hooks/queries/useApiQuery";
 
@@ -754,6 +754,17 @@ function ItemWorkflowInstance({
     );
   }
 
+  const currentFlow = taskFlow;
+  function buildSubmitContext(node: ItemTaskNodeVO): TaskSubmitContext {
+    return {
+      projectTitle,
+      itemTitle: currentFlow.itemTitle,
+      taskLabel: formatSlotLabel(slotPosition(node, currentFlow.nodes)),
+      taskBaseName: node.name,
+      taskIcon: node.baseTaskIcon,
+    };
+  }
+
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 @min-[62rem]:grid-cols-[minmax(0,1fr)_22rem] @min-[76rem]:grid-cols-[minmax(0,1fr)_24rem] @min-[88rem]:grid-cols-[minmax(0,1fr)_26rem]">
       <header className="flex min-w-0 flex-wrap items-start justify-between gap-4 @min-[62rem]:col-span-2">
@@ -965,13 +976,7 @@ function ItemWorkflowInstance({
             slotPosition(draftTarget.node, taskFlow.nodes),
             projectTitle,
           )}
-          context={{
-            projectTitle,
-            itemTitle: taskFlow.itemTitle,
-            taskLabel: formatSlotLabel(slotPosition(draftTarget.node, taskFlow.nodes)),
-            taskBaseName: draftTarget.node.name,
-            taskIcon: draftTarget.node.baseTaskIcon,
-          }}
+          context={buildSubmitContext(draftTarget.node)}
           submitFields={draftTarget.node.submitFields}
           showHandoverNoteInput={hasNextStage(draftTarget.node, taskFlow.nodes)}
           loadHandoverNotes={hasPreviousStage(draftTarget.node, taskFlow.nodes)}
@@ -1002,13 +1007,7 @@ function ItemWorkflowInstance({
             slotPosition(submitTarget.node, taskFlow.nodes),
             projectTitle,
           )}
-          context={{
-            projectTitle,
-            itemTitle: taskFlow.itemTitle,
-            taskLabel: formatSlotLabel(slotPosition(submitTarget.node, taskFlow.nodes)),
-            taskBaseName: submitTarget.node.name,
-            taskIcon: submitTarget.node.baseTaskIcon,
-          }}
+          context={buildSubmitContext(submitTarget.node)}
           submitFields={submitTarget.node.submitFields}
           showHandoverNoteInput={hasNextStage(submitTarget.node, taskFlow.nodes)}
           loadHandoverNotes={hasPreviousStage(submitTarget.node, taskFlow.nodes)}
@@ -1035,13 +1034,7 @@ function ItemWorkflowInstance({
             slotPosition(proxyTarget.node, taskFlow.nodes),
             projectTitle,
           )}
-          context={{
-            projectTitle,
-            itemTitle: taskFlow.itemTitle,
-            taskLabel: formatSlotLabel(slotPosition(proxyTarget.node, taskFlow.nodes)),
-            taskBaseName: proxyTarget.node.name,
-            taskIcon: proxyTarget.node.baseTaskIcon,
-          }}
+          context={buildSubmitContext(proxyTarget.node)}
           expectedRevision={proxyTarget.instance.revision}
           submitFields={proxyTarget.node.submitFields}
           showHandoverNoteInput={hasNextStage(proxyTarget.node, taskFlow.nodes)}

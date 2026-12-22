@@ -81,8 +81,6 @@ export default function FileUpload({
   const previewOwner = useRef(Symbol("task-submit-preview"));
   const { uploading, progress = null, uploadFile, retryUpload, cancelUpload } = useUploadFile();
   const [isDragging, setIsDragging] = useState(false);
-  const [localFile, setLocalFile] = useState<File | null>(null);
-  const pendingFileRef = useRef<File | null>(null);
   const ownedBlobUrlRef = useRef<string | null>(null);
 
   const isInterrupted = progress?.phase === "interrupted";
@@ -125,7 +123,6 @@ export default function FileUpload({
 
   const handleUpload = async (file: File): Promise<void> => {
     if (!file) return;
-    pendingFileRef.current = file;
 
     try {
       const uploadedFile = await uploadFile(file, {
@@ -134,8 +131,6 @@ export default function FileUpload({
         accept,
         maxSize,
       });
-      if (bizType === "task_submit") setLocalFile(uploadedFile.file ?? file);
-      pendingFileRef.current = null;
       onChange(uploadedFile);
     } catch {
       // 失败提示由接口层或预签名上传逻辑显示。
@@ -147,10 +142,6 @@ export default function FileUpload({
     try {
       const uploadedFile = await retryUpload();
       if (!uploadedFile) return;
-      if (bizType === "task_submit") {
-        setLocalFile(uploadedFile.file ?? pendingFileRef.current);
-      }
-      pendingFileRef.current = null;
       onChange(uploadedFile);
     } catch {
       // 失败提示由上传逻辑显示。
@@ -158,7 +149,6 @@ export default function FileUpload({
   };
 
   const handleCancel = (): void => {
-    pendingFileRef.current = null;
     cancelUpload?.();
   };
 
@@ -192,13 +182,12 @@ export default function FileUpload({
   };
 
   const handleRemove = (): void => {
-    setLocalFile(null);
     closeAttachmentPreview(previewOwner.current);
     onChange(null);
   };
 
   const thumbUrl = value?.fileMime?.startsWith("image/") ? (value.previewUrl ?? null) : null;
-  const previewFile = value?.file ?? localFile;
+  const previewFile = value?.file ?? null;
   const canPreviewTaskSubmit =
     bizType === "task_submit" && Boolean(previewFile || (thumbUrl && value));
 
@@ -368,104 +357,113 @@ export default function FileUpload({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           className={cn(
-            "flex w-full min-w-0 items-center gap-3 rounded-xl border border-border bg-muted/25 px-3.5 py-3 transition-colors",
+            "@container w-full min-w-0 rounded-xl border border-border bg-muted/25 transition-colors",
             isDragging && "border-primary/60 bg-primary/[0.04]",
           )}
         >
-          {thumbUrl ? (
-            <div className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-muted after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:ring-1 after:ring-inset after:ring-foreground/8">
-              <img src={thumbUrl} alt={value.fileName} className="size-full object-cover" />
-            </div>
-          ) : (
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground/80">
-              <FileTypeIcon fileName={value.fileName} className="size-4.5" />
-            </div>
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-foreground" title={value.fileName}>
-              {middleTruncateFileName(value.fileName, 44)}
-            </p>
-            <div className="mt-0.5 flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
-              {value.fileSize > 0 ? (
-                <>
-                  <span>{formatBytes(value.fileSize)}</span>
-                  <span aria-hidden="true" className="opacity-50">
-                    ·
-                  </span>
-                  <span className="inline-flex items-center gap-0.5 font-medium text-status-success">
-                    <Check className="size-3" aria-hidden="true" />
-                    已上传
-                  </span>
-                </>
+          <div className="flex min-w-0 flex-col gap-2 p-3 @min-[22rem]:flex-row @min-[22rem]:items-center @min-[22rem]:gap-3 @min-[22rem]:px-3.5 @min-[22rem]:py-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 @min-[22rem]:gap-3">
+              {thumbUrl ? (
+                <div className="relative size-9 shrink-0 overflow-hidden rounded-lg bg-muted after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:ring-1 after:ring-inset after:ring-foreground/8 @min-[22rem]:size-10">
+                  <img src={thumbUrl} alt={value.fileName} className="size-full object-cover" />
+                </div>
               ) : (
-                <span>已暂存</span>
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground/80 @min-[22rem]:size-10">
+                  <FileTypeIcon
+                    fileName={value.fileName}
+                    className="size-4 @min-[22rem]:size-4.5"
+                  />
+                </div>
               )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-foreground" title={value.fileName}>
+                  {middleTruncateFileName(value.fileName, 44)}
+                </p>
+                <div className="mt-0.5 flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                  {value.fileSize > 0 ? (
+                    <>
+                      <span className="shrink-0 whitespace-nowrap">
+                        {formatBytes(value.fileSize)}
+                      </span>
+                      <span aria-hidden="true" className="shrink-0 opacity-50">
+                        ·
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap font-medium text-status-success">
+                        <Check className="size-3 shrink-0" aria-hidden="true" />
+                        已上传
+                      </span>
+                    </>
+                  ) : (
+                    <span className="shrink-0 whitespace-nowrap">已暂存</span>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {canPreviewTaskSubmit && (
+            <div className="flex shrink-0 items-center justify-end gap-1 border-t border-border/60 pt-2 @min-[22rem]:border-t-0 @min-[22rem]:pt-0">
+              {canPreviewTaskSubmit && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={isBusy}
+                  className="rounded-full text-muted-foreground hover:text-foreground"
+                  aria-label={`预览 ${value.fileName}`}
+                  title="预览"
+                  onClick={() => {
+                    if (previewFile) {
+                      openAttachmentPreview({
+                        owner: previewOwner.current,
+                        source: "file_upload",
+                        fileName: value.fileName,
+                        fileSize: value.fileSize || previewFile.size,
+                        file: previewFile,
+                      });
+                      return;
+                    }
+                    if (thumbUrl) {
+                      openAttachmentPreview({
+                        owner: previewOwner.current,
+                        source: "file_upload",
+                        fileName: value.fileName,
+                        fileSize: value.fileSize || undefined,
+                        resolveUrl: async () => thumbUrl,
+                      });
+                    }
+                  }}
+                >
+                  <Eye className="size-4" />
+                </Button>
+              )}
+              <Button
+                id={id}
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                disabled={isBusy}
+                className="rounded-full text-muted-foreground hover:text-foreground"
+                aria-label="更换文件"
+                title="更换文件"
+                onClick={() => inputRef.current?.click()}
+              >
+                {uploading ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <RefreshCw className="size-3.5" aria-hidden="true" />
+                )}
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
                 disabled={isBusy}
                 className="rounded-full text-muted-foreground hover:text-foreground"
-                aria-label={`预览 ${value.fileName}`}
-                title="预览"
-                onClick={() => {
-                  if (previewFile) {
-                    openAttachmentPreview({
-                      owner: previewOwner.current,
-                      source: "file_upload",
-                      fileName: value.fileName,
-                      fileSize: value.fileSize || previewFile.size,
-                      file: previewFile,
-                    });
-                    return;
-                  }
-                  if (thumbUrl) {
-                    openAttachmentPreview({
-                      owner: previewOwner.current,
-                      source: "file_upload",
-                      fileName: value.fileName,
-                      fileSize: value.fileSize || undefined,
-                      resolveUrl: async () => thumbUrl,
-                    });
-                  }
-                }}
+                aria-label="移除文件"
+                title="移除"
+                onClick={handleRemove}
               >
-                <Eye className="size-4" />
+                <X className="size-4" />
               </Button>
-            )}
-            <Button
-              id={id}
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              disabled={isBusy}
-              className="rounded-full text-muted-foreground hover:text-foreground"
-              aria-label="更换文件"
-              title="更换文件"
-              onClick={() => inputRef.current?.click()}
-            >
-              {uploading ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <RefreshCw className="size-3.5" aria-hidden="true" />
-              )}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              disabled={isBusy}
-              className="rounded-full text-muted-foreground hover:text-foreground"
-              aria-label="移除文件"
-              title="移除"
-              onClick={handleRemove}
-            >
-              <X className="size-4" />
-            </Button>
+            </div>
           </div>
         </div>
       ) : (

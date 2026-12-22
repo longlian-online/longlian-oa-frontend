@@ -188,4 +188,30 @@ describe("FileUpload task_submit card", () => {
     expect(container?.textContent).toContain("second.zip");
     expect(container?.textContent).not.toContain("first.zip");
   });
+
+  test("uses container query stacking and nowrap status badges for narrow uploaded cards", async () => {
+    const sampleFile = new File(["x".repeat(2048)], "红发精灵_第9话_嵌字终稿.zip", {
+      type: "application/zip",
+    });
+    await act(async () => {
+      root?.render(
+        <ControlledFileUpload
+          initialValue={{
+            fileId: "3001",
+            fileName: sampleFile.name,
+            fileSize: 18.6 * 1024 * 1024,
+            fileMime: "application/zip",
+            file: sampleFile,
+          }}
+        />,
+      );
+    });
+
+    const card = container?.querySelector(".\\@container");
+    expect(card).not.toBeNull();
+    const uploadedBadge = Array.from(container?.querySelectorAll("span") ?? []).find((el) =>
+      el.textContent?.includes("已上传"),
+    );
+    expect(uploadedBadge?.className).toContain("whitespace-nowrap");
+  });
 });

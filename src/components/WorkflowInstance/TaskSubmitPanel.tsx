@@ -258,7 +258,12 @@ export default function TaskSubmitPanel({
               )}
               {projectSegment && (
                 <>
-                  <span title={projectSegment} className="min-w-0 shrink-[100000] truncate">
+                  <span
+                    title={projectSegment}
+                    className={
+                      projectSegment.length > 4 ? "min-w-[4em] shrink-[2] truncate" : "shrink-0"
+                    }
+                  >
                     {projectSegment}
                   </span>
                   <ChevronRight className="size-3 shrink-0 opacity-45" aria-hidden="true" />
