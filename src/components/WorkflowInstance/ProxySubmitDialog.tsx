@@ -2,18 +2,23 @@ import { useState } from "react";
 
 import DateTimeField from "@/components/DateTimeField";
 import FieldError from "@/components/FieldError";
-import { DOC_FIELD_LABEL_CLASS, DOC_TRIGGER_BUTTON_CLASS } from "@/lib/formStyles";
+import {
+  DOC_FIELD_LABEL_CLASS,
+  DOC_SUB_PANEL_CLASS,
+  DOC_TRIGGER_BUTTON_CLASS,
+} from "@/lib/formStyles";
 import type { TaskFormField } from "@/types/task";
 import type { TaskProxySubmitDTO } from "@/types/workflowInstance";
 
 import MemberOptionField from "./MemberOptionField";
-import TaskSubmitPanel from "./TaskSubmitPanel";
+import TaskSubmitPanel, { type TaskSubmitContext } from "./TaskSubmitPanel";
 import { toDateTimeLocalValue, toSubmitTimestamp } from "./proxySubmitTime";
 
 interface ProxySubmitDialogProps {
   projectId?: string;
   taskInstanceId: string;
   taskName: string;
+  context?: TaskSubmitContext;
   expectedRevision: string;
   submitFields: TaskFormField[];
   showHandoverNoteInput?: boolean;
@@ -27,6 +32,7 @@ export default function ProxySubmitDialog({
   projectId,
   taskInstanceId,
   taskName,
+  context,
   expectedRevision,
   submitFields,
   showHandoverNoteInput = true,
@@ -45,11 +51,12 @@ export default function ProxySubmitDialog({
       open
       taskInstanceId={taskInstanceId}
       taskName={taskName}
+      context={context}
       submitFields={submitFields}
       showHandoverNoteInput={showHandoverNoteInput}
       loadHandoverNotes={loadHandoverNotes}
       submitting={submitting}
-      title={`代提交：${taskName}`}
+      title="代提交"
       confirmLabel="确认代提交"
       extraValid={ready}
       onOpenChange={(open) => {
@@ -66,8 +73,8 @@ export default function ProxySubmitDialog({
         });
       }}
       extra={
-        <>
-          <p className="text-sm text-muted-foreground">
+        <div className={`${DOC_SUB_PANEL_CLASS} space-y-3`}>
+          <p className="text-xs leading-5 text-muted-foreground">
             记录归所选组员，提交时间使用这里设定的时间，而不是当前时间。
           </p>
           <div className="@container">
@@ -98,7 +105,7 @@ export default function ProxySubmitDialog({
               </div>
             </div>
           </div>
-        </>
+        </div>
       }
     />
   );

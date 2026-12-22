@@ -211,6 +211,7 @@ function TaskSlotOverviewPanel({
 interface WorkflowInstanceProps {
   itemId: string;
   projectId?: string;
+  projectTitle?: string;
   /** 企划详情的 canManage：创建者，或本组织启用中的组织所有者、组织管理员。 */
   canManage: boolean;
   taskInstanceId?: string;
@@ -247,6 +248,7 @@ export default function WorkflowInstance(props: WorkflowInstanceProps) {
 function ItemWorkflowInstance({
   itemId,
   projectId,
+  projectTitle,
   canManage,
   taskInstanceId,
 }: WorkflowInstanceProps) {
@@ -961,7 +963,15 @@ function ItemWorkflowInstance({
           taskName={formatTaskTitle(
             taskFlow.itemTitle,
             slotPosition(draftTarget.node, taskFlow.nodes),
+            projectTitle,
           )}
+          context={{
+            projectTitle,
+            itemTitle: taskFlow.itemTitle,
+            taskLabel: formatSlotLabel(slotPosition(draftTarget.node, taskFlow.nodes)),
+            taskBaseName: draftTarget.node.name,
+            taskIcon: draftTarget.node.baseTaskIcon,
+          }}
           submitFields={draftTarget.node.submitFields}
           showHandoverNoteInput={hasNextStage(draftTarget.node, taskFlow.nodes)}
           loadHandoverNotes={hasPreviousStage(draftTarget.node, taskFlow.nodes)}
@@ -990,7 +1000,15 @@ function ItemWorkflowInstance({
           taskName={formatTaskTitle(
             taskFlow.itemTitle,
             slotPosition(submitTarget.node, taskFlow.nodes),
+            projectTitle,
           )}
+          context={{
+            projectTitle,
+            itemTitle: taskFlow.itemTitle,
+            taskLabel: formatSlotLabel(slotPosition(submitTarget.node, taskFlow.nodes)),
+            taskBaseName: submitTarget.node.name,
+            taskIcon: submitTarget.node.baseTaskIcon,
+          }}
           submitFields={submitTarget.node.submitFields}
           showHandoverNoteInput={hasNextStage(submitTarget.node, taskFlow.nodes)}
           loadHandoverNotes={hasPreviousStage(submitTarget.node, taskFlow.nodes)}
@@ -1015,7 +1033,15 @@ function ItemWorkflowInstance({
           taskName={formatTaskTitle(
             taskFlow.itemTitle,
             slotPosition(proxyTarget.node, taskFlow.nodes),
+            projectTitle,
           )}
+          context={{
+            projectTitle,
+            itemTitle: taskFlow.itemTitle,
+            taskLabel: formatSlotLabel(slotPosition(proxyTarget.node, taskFlow.nodes)),
+            taskBaseName: proxyTarget.node.name,
+            taskIcon: proxyTarget.node.baseTaskIcon,
+          }}
           expectedRevision={proxyTarget.instance.revision}
           submitFields={proxyTarget.node.submitFields}
           showHandoverNoteInput={hasNextStage(proxyTarget.node, taskFlow.nodes)}
