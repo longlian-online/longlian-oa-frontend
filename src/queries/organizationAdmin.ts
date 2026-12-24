@@ -32,6 +32,9 @@ import type {
   OrganizationPageResult,
   OrganizationProjectVO,
   OrgFileEntriesVO,
+  OrgFileProjectOption,
+  OrgFileProjectQuery,
+  OrgFileSortParams,
   OrganizationTaskTemplateDetailVO,
   OrganizationTaskTemplateVO,
   OrganizationPresetFieldVO,
@@ -231,6 +234,16 @@ export function organizationTemplateQuery(
 
 export const ORGANIZATION_FILE_PAGE_SIZE = 50;
 
+export function organizationFileProjectsQuery(
+  query: OrgFileProjectQuery,
+): ApiQueryOptions<OrganizationPageResult<OrgFileProjectOption>> {
+  return {
+    key: ["orgFileProjects", query],
+    queryFn: () => orgAdminApi.getOrganizationFileProjects(query),
+    keepPreviousData: true,
+  };
+}
+
 export function organizationFilesQuery(
   location: {
     view: "item" | "task";
@@ -240,18 +253,32 @@ export function organizationFilesQuery(
     taskId?: string;
   },
   page = 1,
+  sort?: OrgFileSortParams,
 ): ApiQueryOptions<OrgFileEntriesVO> {
+  const hasCustomSort = Boolean(sort && sort.sortBy !== "DEFAULT");
   return {
-    key: [
-      "orgFiles",
-      location.view,
-      location.typeId ?? "",
-      location.projectId ?? "",
-      location.itemId ?? "",
-      location.taskId ?? "",
-      page,
-    ],
-    queryFn: () => getOrganizationFiles(location, page),
+    key: hasCustomSort
+      ? [
+          "orgFiles",
+          location.view,
+          location.typeId ?? "",
+          location.projectId ?? "",
+          location.itemId ?? "",
+          location.taskId ?? "",
+          page,
+          sort!.sortBy,
+          sort!.orderDir,
+        ]
+      : [
+          "orgFiles",
+          location.view,
+          location.typeId ?? "",
+          location.projectId ?? "",
+          location.itemId ?? "",
+          location.taskId ?? "",
+          page,
+        ],
+    queryFn: () => getOrganizationFiles(location, page, sort),
   };
 }
 

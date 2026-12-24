@@ -29,6 +29,9 @@ import type {
   OrganizationTaskTemplateVO,
   OrganizationUpdateDTO,
   OrgFileEntriesVO,
+  OrgFileProjectOption,
+  OrgFileProjectQuery,
+  OrgFileSortParams,
   OrgFileExpansionVO,
   OrgFileExpansionTarget,
   ProjectTypeCreateDTO,
@@ -323,6 +326,12 @@ export async function deleteOrganizationPresetField(fieldId: string): Promise<vo
   });
 }
 
+export function getOrganizationFileProjects(
+  query: OrgFileProjectQuery,
+): Promise<OrganizationPageResult<OrgFileProjectOption>> {
+  return orgAdminRequest(withQuery("/orgadmin/files/projects", { ...query }));
+}
+
 export async function getOrganizationFiles(
   location: {
     view: "item" | "task";
@@ -332,6 +341,7 @@ export async function getOrganizationFiles(
     taskId?: string;
   },
   page = 1,
+  sort?: OrgFileSortParams,
 ): Promise<OrgFileEntriesVO> {
   const params = new URLSearchParams();
   if (location.view === "task") params.set("view", "task");
@@ -339,6 +349,10 @@ export async function getOrganizationFiles(
   if (location.projectId) params.set("projectId", location.projectId);
   if (location.itemId) params.set("itemId", location.itemId);
   if (location.taskId) params.set("taskId", location.taskId);
+  if (sort && sort.sortBy !== "DEFAULT") {
+    params.set("sortBy", sort.sortBy);
+    params.set("orderDir", sort.orderDir);
+  }
   if (page > 1) params.set("pageNum", String(page));
   const search = params.toString();
   return orgAdminRequest(`/orgadmin/files${search ? `?${search}` : ""}`);

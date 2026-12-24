@@ -389,6 +389,14 @@ export interface OrganizationTaskTemplateDetailVO extends Omit<
 
 export type OrgFileEntryKind = "FOLDER" | "FILE";
 
+export type OrgFileSortBy = "DEFAULT" | "NAME" | "CREATED_AT" | "RECENT_SUBMISSION";
+export type OrgFileSortDirection = "ASC" | "DESC";
+
+export interface OrgFileSortParams {
+  sortBy: OrgFileSortBy;
+  orderDir: OrgFileSortDirection;
+}
+
 export interface OrgFileEntryVO {
   id: string;
   kind: OrgFileEntryKind;
@@ -405,6 +413,22 @@ export interface OrgFileEntryVO {
   submitterName?: string;
   submittedAt?: string;
   versionNo?: number | null;
+}
+
+export interface OrgFileProjectOption {
+  projectId: string;
+  projectTitle: string;
+  typeId: string;
+  typeName: string;
+  sortTime?: string | null;
+}
+
+export interface OrgFileProjectQuery {
+  keyword: string;
+  sortBy: "NAME" | "RECENT_SUBMISSION" | "CREATED_AT";
+  orderDir: OrgFileSortDirection;
+  pageNum: number;
+  pageSize: number;
 }
 
 export interface OrgFileEntriesVO {

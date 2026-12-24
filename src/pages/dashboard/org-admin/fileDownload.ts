@@ -20,7 +20,11 @@ export function downloadTarget(
     "id" | "kind" | "taskInstanceId" | "fileId" | "fieldKey" | "availability"
   >,
   location: OrgFileLocation,
+  searchMode = false,
 ): OrgFileExpansionTarget | null {
+  if (searchMode) {
+    return entry.kind === "FOLDER" ? { kind: "PROJECT", projectId: entry.id } : null;
+  }
   if (entry.kind === "FILE") {
     if (
       entry.availability !== "available" ||
