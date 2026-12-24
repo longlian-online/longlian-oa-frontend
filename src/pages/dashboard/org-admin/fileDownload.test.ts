@@ -64,6 +64,24 @@ test("文件夹按当前分层展开，文件只认可用的提交", () => {
       { view: "item", typeId: "4", projectId: "2", itemId: "10" },
     ),
   ).toBeNull();
+  expect(
+    downloadTarget(
+      { id: "11", kind: "FOLDER" },
+      { view: "item", typeId: "4", projectId: "2", itemId: "10" },
+      true,
+    ),
+  ).toEqual({ kind: "PROJECT", projectId: "11" });
+});
+
+test("跨类型搜索批量下载保留类型目录，避免同名企划落盘冲突", () => {
+  const files: OrgFileBatchFileVO[] = [
+    { ...FILE, fileId: "101", typeName: "漫画", projectTitle: "魔女", itemTitle: "第一话" },
+    { ...FILE, fileId: "102", typeName: "动画", projectTitle: "魔女", itemTitle: "第一话" },
+  ];
+  expect(downloadRelativePaths(files, { view: "item" }, "item")).toEqual([
+    "漫画/魔女/第一话/成果.pdf",
+    "动画/魔女/第一话/成果.pdf",
+  ]);
 });
 
 test.each([
