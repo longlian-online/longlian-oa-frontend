@@ -29,6 +29,8 @@ import type {
   OrganizationTaskTemplateVO,
   OrganizationUpdateDTO,
   OrgFileEntriesVO,
+  OrgFileProjectOption,
+  OrgFileProjectQuery,
   OrgFileExpansionVO,
   OrgFileExpansionTarget,
   ProjectTypeCreateDTO,
@@ -321,6 +323,12 @@ export async function deleteOrganizationPresetField(fieldId: string): Promise<vo
   return orgAdminRequest(`/orgadmin/preset-fields/${fieldId}`, {
     method: "DELETE",
   });
+}
+
+export function getOrganizationFileProjects(
+  query: OrgFileProjectQuery,
+): Promise<OrganizationPageResult<OrgFileProjectOption>> {
+  return orgAdminRequest(withQuery("/orgadmin/files/projects", { ...query }));
 }
 
 export async function getOrganizationFiles(

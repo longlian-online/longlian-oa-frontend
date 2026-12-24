@@ -32,6 +32,8 @@ import type {
   OrganizationPageResult,
   OrganizationProjectVO,
   OrgFileEntriesVO,
+  OrgFileProjectOption,
+  OrgFileProjectQuery,
   OrganizationTaskTemplateDetailVO,
   OrganizationTaskTemplateVO,
   OrganizationPresetFieldVO,
@@ -230,6 +232,15 @@ export function organizationTemplateQuery(
 }
 
 export const ORGANIZATION_FILE_PAGE_SIZE = 50;
+
+export function organizationFileProjectsQuery(
+  query: OrgFileProjectQuery,
+): ApiQueryOptions<OrganizationPageResult<OrgFileProjectOption>> {
+  return {
+    key: ["orgFileProjects", query],
+    queryFn: () => orgAdminApi.getOrganizationFileProjects(query),
+  };
+}
 
 export function organizationFilesQuery(
   location: {

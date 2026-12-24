@@ -47,6 +47,7 @@ import CenteredLoading from "@/components/CenteredLoading";
 import EmptyState from "@/components/EmptyState";
 import PaginationBar from "@/components/PaginationBar";
 import OrganizationAdminGuard from "@/components/OrganizationAdminGuard";
+import OrgFileProjectPicker from "@/components/OrgFileProjectPicker";
 import { $tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import {
@@ -833,6 +834,9 @@ function OrganizationFilesContent(): ReactElement {
               </>
             )}
           </nav>
+          <OrgFileProjectPicker
+            onSelect={({ typeId, projectId }) => go({ view: "item", typeId, projectId })}
+          />
           {location.projectId && (
             <div className="flex shrink-0 items-center gap-1.5">
               <span className="shrink-0 text-sm text-muted-foreground">视图：</span>

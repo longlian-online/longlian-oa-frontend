@@ -407,6 +407,22 @@ export interface OrgFileEntryVO {
   versionNo?: number | null;
 }
 
+export interface OrgFileProjectOption {
+  projectId: string;
+  projectTitle: string;
+  typeId: string;
+  typeName: string;
+  sortTime?: string | null;
+}
+
+export interface OrgFileProjectQuery {
+  keyword: string;
+  sortBy: "RECENT_SUBMISSION" | "CREATED_AT";
+  orderDir: "ASC" | "DESC";
+  pageNum: number;
+  pageSize: number;
+}
+
 export interface OrgFileEntriesVO {
   typeId?: string | null;
   typeName?: string | null;
