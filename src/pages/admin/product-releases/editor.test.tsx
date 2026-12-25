@@ -13,11 +13,13 @@ import { APP_VERSION } from "@/release";
 import CreateProductReleasePage from "./create";
 import EditProductReleasePage from "./[id]";
 
-const { getProductReleaseBaseline, getAdminProductRelease, getSystemInfo } = vi.hoisted(() => ({
-  getProductReleaseBaseline: vi.fn(),
-  getAdminProductRelease: vi.fn(),
-  getSystemInfo: vi.fn(),
-}));
+const { getProductReleaseBaseline, getAdminProductRelease, getSystemInfo, updateProductRelease } =
+  vi.hoisted(() => ({
+    getProductReleaseBaseline: vi.fn(),
+    getAdminProductRelease: vi.fn(),
+    getSystemInfo: vi.fn(),
+    updateProductRelease: vi.fn(),
+  }));
 
 vi.mock("@/api/system", () => ({ getSystemInfo }));
 
@@ -25,7 +27,7 @@ vi.mock("@/api/adminProductRelease", () => ({
   getProductReleaseBaseline,
   getAdminProductRelease,
   createProductRelease: vi.fn(),
-  updateProductRelease: vi.fn(),
+  updateProductRelease,
   publishProductRelease: vi.fn(),
   withdrawProductRelease: vi.fn(),
 }));
@@ -62,6 +64,7 @@ beforeEach(() => {
   getProductReleaseBaseline.mockReset();
   getAdminProductRelease.mockReset();
   getSystemInfo.mockReset();
+  updateProductRelease.mockReset();
   saveAdminSession({ adminId: "1", username: "root", role: "ADMIN", token: "admin-token" });
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -139,24 +142,68 @@ describe("product release editor", () => {
     );
     expect(inputValue("后端版本")).toBe("1.0.53");
     expect(inputValue("产品版本")).toBe("");
+    expect(inputValue("发版人")).toBe("");
   });
 
-  test("locks the version binding after publish", async () => {
+  test("locks the version binding after publish but allows editing publisher", async () => {
     getAdminProductRelease.mockResolvedValue({
       id: "9",
       version: "1.3.0",
       frontendVersion: "0.0.18",
       backendVersion: "1.0.52",
+      publisher: "张三",
       title: "任务大厅",
       summary: "摘要",
       content: "一条",
       status: "PUBLISHED",
     });
+    updateProductRelease.mockResolvedValue(undefined);
     await render(<EditProductReleasePage />);
     await vi.waitFor(() => expect(inputValue("产品版本")).toBe("1.3.0"));
     expect(inputDisabled("产品版本")).toBe(true);
     expect(inputDisabled("前端版本")).toBe(true);
     expect(inputDisabled("后端版本")).toBe(true);
+    expect(inputDisabled("发版人")).toBe(false);
+    expect(inputValue("发版人")).toBe("张三");
     expect(inputDisabled("标题")).toBe(false);
+
+    const publisherInput = container?.querySelector("#release-publisher");
+    expect(publisherInput).toBeInstanceOf(HTMLInputElement);
+    await act(async () => {
+      Reflect.set(
+        HTMLInputElement.prototype,
+        "value",
+        " 李四 ",
+        publisherInput as HTMLInputElement,
+      );
+      publisherInput?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const saveButton = [...(container?.querySelectorAll("button") ?? [])].find(
+      (item) => item.textContent === "保存",
+    );
+    await act(async () => saveButton?.click());
+    await vi.waitFor(() =>
+      expect(updateProductRelease).toHaveBeenCalledWith(
+        "9",
+        expect.objectContaining({ publisher: "李四" }),
+      ),
+    );
+  });
+
+  test("disables publisher when release is withdrawn", async () => {
+    getAdminProductRelease.mockResolvedValue({
+      id: "9",
+      version: "1.3.0",
+      frontendVersion: "0.0.18",
+      backendVersion: "1.0.52",
+      publisher: "张三",
+      title: "任务大厅",
+      summary: "摘要",
+      content: "一条",
+      status: "WITHDRAWN",
+    });
+    await render(<EditProductReleasePage />);
+    await vi.waitFor(() => expect(inputValue("发版人")).toBe("张三"));
+    expect(inputDisabled("发版人")).toBe(true);
   });
 });

@@ -21,7 +21,12 @@ function statusOf(value: unknown): ProductReleaseStatus {
 }
 
 function listItem(raw: ProductReleaseListItem): ProductReleaseListItem {
-  return { ...raw, id: asId(raw.id), status: statusOf(raw.status) };
+  return {
+    ...raw,
+    id: asId(raw.id),
+    publisher: raw.publisher ?? "",
+    status: statusOf(raw.status),
+  };
 }
 
 function detail(raw: ProductReleaseDetail): ProductReleaseDetail {

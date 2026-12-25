@@ -101,6 +101,7 @@ export default function ProductReleaseListPage(): ReactElement {
                 const versionText = formatProductVersion(release.version) || "未填版本";
                 const frontendVersionText = release.frontendVersion?.trim() || "—";
                 const backendVersionText = release.backendVersion?.trim() || "—";
+                const publisherText = release.publisher?.trim() ?? "";
                 const timeText = formatReleaseTime(release.publishedAt || release.updatedAt) || "—";
                 return (
                   <Link
@@ -127,6 +128,7 @@ export default function ProductReleaseListPage(): ReactElement {
                     </div>
                     <p className="min-w-0 text-sm text-muted-foreground tabular-nums wrap-anywhere">
                       前端 {frontendVersionText} · 后端 {backendVersionText}
+                      {publisherText ? ` · 发版人 ${publisherText}` : ""}
                     </p>
                     {release.title?.trim() ? (
                       <p className="min-w-0 text-sm font-medium text-foreground wrap-anywhere">
