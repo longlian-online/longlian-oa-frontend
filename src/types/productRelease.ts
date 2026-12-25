@@ -19,6 +19,7 @@ export interface ProductReleaseListItem {
   version: string;
   frontendVersion: string;
   backendVersion: string;
+  publisher?: string | null;
   title: string;
   status: ProductReleaseStatus;
   publishedAt?: string | null;
@@ -46,6 +47,7 @@ export interface ProductReleaseSaveDTO {
   version: string;
   frontendVersion: string;
   backendVersion: string;
+  publisher?: string;
   title: string;
   summary: string;
   content: string;
@@ -56,6 +58,7 @@ export interface ProductReleaseFormValues {
   version: string;
   frontendVersion: string;
   backendVersion: string;
+  publisher: string;
   title: string;
   summary: string;
   content: string;

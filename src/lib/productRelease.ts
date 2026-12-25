@@ -68,6 +68,7 @@ export function validateProductRelease(
     if (!normalized) return `${label}不能为空`;
     if (!VERSION.test(normalized)) return "版本格式不正确";
   }
+  if (values.publisher.trim().length > 50) return "发版人最多 50 字";
   if (values.title.trim().length > 40) return "标题最多 40 字";
   if (values.summary.trim().length > 120) return "摘要最多 120 字";
   if (values.content.trim().length > 4000) return "更新说明最多 4000 字";
@@ -86,6 +87,7 @@ export function toProductReleasePayload(
     version: normalizeVersionInput(values.version),
     frontendVersion: normalizeVersionInput(values.frontendVersion),
     backendVersion: normalizeVersionInput(values.backendVersion),
+    publisher: values.publisher.trim(),
     title: values.title.trim(),
     summary: values.summary.trim(),
     content: values.content.trim(),

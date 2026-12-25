@@ -80,3 +80,37 @@ test("filter change resets page atomically and preserves unrelated search parame
     }),
   );
 });
+
+test("displays publisher on list cards only when provided", async () => {
+  listAdminProductReleases.mockResolvedValue({
+    total: 2,
+    list: [
+      {
+        id: "1",
+        version: "1.1.0",
+        frontendVersion: "0.4.5",
+        backendVersion: "1.3.4",
+        publisher: "小白",
+        title: "带发版人",
+        status: "PUBLISHED",
+        publishedAt: "2026-12-25 12:00:00",
+      },
+      {
+        id: "2",
+        version: "1.0.0",
+        frontendVersion: "0.4.4",
+        backendVersion: "1.3.3",
+        publisher: "",
+        title: "无发版人",
+        status: "DRAFT",
+        updatedAt: "2026-12-25 11:00:00",
+      },
+    ],
+  });
+  await renderPage("/admin/product-releases");
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain("前端 0.4.5 · 后端 1.3.4 · 发版人 小白"),
+  );
+  expect(container.textContent).toContain("前端 0.4.4 · 后端 1.3.3");
+  expect(container.textContent).not.toContain("前端 0.4.4 · 后端 1.3.3 · 发版人");
+});

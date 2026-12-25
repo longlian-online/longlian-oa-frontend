@@ -30,6 +30,7 @@ function formFromDetail(detail: ProductReleaseDetail): ProductReleaseFormValues 
     version: detail.version,
     frontendVersion: detail.frontendVersion,
     backendVersion: detail.backendVersion,
+    publisher: detail.publisher ?? "",
     title: detail.title,
     summary: detail.summary,
     content: detail.content,

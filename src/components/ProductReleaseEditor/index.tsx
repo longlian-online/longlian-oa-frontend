@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
-import { Monitor, Server, Tag } from "lucide-react";
+import { Monitor, Server, Tag, UserRound } from "lucide-react";
 
 import { DocFieldRow, DocTitleField } from "@/components/DocForm";
 import FieldError from "@/components/FieldError";
@@ -44,6 +44,7 @@ export function emptyProductReleaseForm(
     version: "",
     frontendVersion: componentVersionFromBuild(current?.frontendVersion),
     backendVersion: componentVersionFromBuild(current?.backendVersion),
+    publisher: "",
     title: "",
     summary: "",
     content: "",
@@ -125,6 +126,20 @@ export default function ProductReleaseEditor({
             disabled={locked || pending}
             onChange={(backendVersion) => patch({ backendVersion })}
           />
+          <DocFieldRow
+            label="发版人"
+            htmlFor="release-publisher"
+            icon={<UserRound className="size-3.5" />}
+          >
+            <Input
+              id="release-publisher"
+              value={values.publisher}
+              maxLength={50}
+              disabled={readOnly || pending}
+              className={DOC_INPUT_CLASS}
+              onChange={(event) => patch({ publisher: event.target.value })}
+            />
+          </DocFieldRow>
         </div>
       </section>
 
