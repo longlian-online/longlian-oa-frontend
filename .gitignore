@@ -27,3 +27,5 @@ public/flyfish-viewer-assets.json
 *.sw?
 .codeflicker/
 .react-router/
+playwright-report/
+test-results/

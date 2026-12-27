@@ -64,7 +64,9 @@ function ignoreUnknownRequests(): Plugin {
 export function isAdminApiPath(pathname: string): boolean {
   return (
     pathname === "/admin/session" ||
-    /^\/admin\/(?:admins|organizations|scheduled-tasks|storage-stats|captcha)\//.test(pathname)
+    /^\/admin\/(?:admins|organizations|scheduled-tasks|storage-stats|product-releases|captcha)\//.test(
+      pathname,
+    )
   );
 }
 
@@ -79,6 +81,15 @@ const apiProxy: ProxyOptions = {
   },
 };
 
+const proxyRoutes = {
+  "/app": apiProxy,
+  "/common": apiProxy,
+  "^/admin/session$": apiProxy,
+  "^/admin/(?:admins|organizations|scheduled-tasks|storage-stats|product-releases|captcha)/":
+    apiProxy,
+  "/orgadmin": apiProxy,
+};
+
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(version),
@@ -86,6 +97,9 @@ export default defineConfig({
   },
   fmt: {
     ignorePatterns: [".agents/skills/**"],
+  },
+  test: {
+    include: ["src/**/*.test.{ts,tsx}"],
   },
   plugins: [
     fumadocsMdx({ macro: { include: ["src/lib/docs.ts"] } }),
@@ -131,14 +145,12 @@ export default defineConfig({
     watch: {
       usePolling: process.env.CHOKIDAR_USEPOLLING === "true",
     },
-    proxy: {
-      "/app": apiProxy,
-      "/common": apiProxy,
-      "^/admin/session$": apiProxy,
-      "^/admin/(?:admins|organizations|scheduled-tasks|storage-stats|product-releases|captcha)/":
-        apiProxy,
-      "/orgadmin": apiProxy,
-    },
+    proxy: proxyRoutes,
+  },
+  preview: {
+    port: 4173,
+    strictPort: true,
+    proxy: proxyRoutes,
   },
   staged: {
     "*": "vp check --fix",

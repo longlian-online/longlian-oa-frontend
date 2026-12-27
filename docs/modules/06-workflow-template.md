@@ -40,14 +40,14 @@ src/
 
 ## 接口
 
-| 方法    | 路径                                        | 用途                       |
-| ------- | ------------------------------------------- | -------------------------- |
-| `POST`  | `/orgadmin/task/template/list`              | 分页查询组织通用模板列表   |
-| `GET`   | `/orgadmin/task/template/{templateId}`      | 查询组织通用模板详情       |
-| `POST`  | `/orgadmin/task/template`                   | 创建组织通用模板           |
-| `PUT`   | `/orgadmin/task/template/{templateId}`      | 更新组织通用模板           |
+| 方法    | 路径                                          | 用途                     |
+| ------- | --------------------------------------------- | ------------------------ |
+| `POST`  | `/orgadmin/task/template/list`                | 分页查询组织通用模板列表 |
+| `GET`   | `/orgadmin/task/template/{templateId}`        | 查询组织通用模板详情     |
+| `POST`  | `/orgadmin/task/template`                     | 创建组织通用模板         |
+| `PUT`   | `/orgadmin/task/template/{templateId}`        | 更新组织通用模板         |
 | `PATCH` | `/orgadmin/task/template/{templateId}/status` | 启用/禁用组织通用模板    |
-| `GET`   | `/app/task-template/options`                | 获取可选组织通用流程模板   |
+| `GET`   | `/app/task-template/options`                  | 获取可选组织通用流程模板 |
 
 ## 数据结构
 

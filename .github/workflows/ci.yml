@@ -1,0 +1,102 @@
+name: Frontend CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "可选：直接对已部署 SIT 前端地址执行 PC 浏览器黑盒验收（留空则构建当前分支并验收生产产物）"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Check, Test, Build & PC Blackbox E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Resolve E2E target mode
+        id: target
+        env:
+          RAW_TARGET_URL: ${{ inputs.target_url }}
+        run: |
+          trimmed="$(printf '%s' "${RAW_TARGET_URL}" | xargs)"
+          echo "url=${trimmed}" >> "$GITHUB_OUTPUT"
+          if [ -n "${trimmed}" ]; then
+            echo "live=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "live=0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@6eb3ef76e48ad5aca2d217e4ee277786b3865699 # v0.3.1
+        with:
+          node-version: "24.21.0"
+          version: "0.1.14"
+          cache: true
+          run-install: false
+
+      - name: Install dependencies
+        run: vp install --frozen-lockfile --ignore-scripts
+
+      - name: Format, lint, and type check
+        run: vp check
+
+      - name: Run unit and component integration tests
+        run: vp test --run
+
+      - name: Build production bundle
+        if: ${{ steps.target.outputs.live == '0' }}
+        env:
+          VITE_API_BASE_URL: ""
+        run: vp run --no-cache build
+
+      - name: Install Playwright headless Chromium
+        run: vp exec playwright install --with-deps --only-shell chromium
+
+      - name: Run PC browser blackbox E2E
+        env:
+          CI: "true"
+          E2E_BASE_URL: ${{ steps.target.outputs.url }}
+          E2E_LIVE_BACKEND: ${{ steps.target.outputs.live }}
+          E2E_USER_USERNAME: ${{ vars.E2E_USER_USERNAME }}
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_ADMIN_USERNAME: ${{ vars.E2E_ADMIN_USERNAME }}
+          E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+        run: vp run test:e2e
+
+      - name: Write verification summary
+        if: always()
+        run: |
+          {
+            echo "## 前端自动化门禁汇总"
+            echo ""
+            echo "| 检查项 | 说明 |"
+            echo "| --- | --- |"
+            echo "| \`vp check\` | 格式（oxfmt）+ 静态检查（oxlint）+ 类型检查（含 E2E） |"
+            echo "| \`vp test --run\` | 单元测试与页面/组件集成测试（Vitest） |"
+            echo "| \`vp run build\` | 实际生产构建（\`tsc -b && vp build\`） |"
+            echo "| \`vp run test:e2e\` | PC 端 Chromium（1440×900）黑盒黄金链路验收 |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-failure-artifacts
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
