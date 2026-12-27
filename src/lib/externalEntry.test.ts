@@ -97,6 +97,54 @@ test("generic target parameter works for any dashboard path without type-specifi
   );
 });
 
+test("group email target links parse kind and sourceId when notificationId is absent", (): void => {
+  const entry = parseExternalEntry(
+    "orgId=8&kind=DELETION_REQUEST&sourceId=56&target=%2Fdashboard%2Forg-admin%2Fdeletion-requests",
+  );
+  expect(entry).toEqual({
+    type: "TARGET",
+    orgId: "8",
+    source: { kind: "DELETION_REQUEST", sourceId: "56" },
+    target: "/dashboard/org-admin/deletion-requests",
+  });
+  expect(
+    loginResumePath(
+      "/go?orgId=8&kind=DELETION_REQUEST&sourceId=56&target=%2Fdashboard%2Forg-admin%2Fdeletion-requests",
+    ),
+  ).toBe(
+    "/go?orgId=8&kind=DELETION_REQUEST&sourceId=56&target=%2Fdashboard%2Forg-admin%2Fdeletion-requests",
+  );
+});
+
+test("target links prefer personal notificationId and ignore malformed source markers without blocking navigation", (): void => {
+  expect(
+    parseExternalEntry(
+      "orgId=8&notificationId=9&kind=DELETION_REQUEST&sourceId=56&target=%2Fdashboard%2Forg-admin%2Fdeletion-requests",
+    ),
+  ).toEqual({
+    type: "TARGET",
+    orgId: "8",
+    notificationId: "9",
+    target: "/dashboard/org-admin/deletion-requests",
+  });
+
+  for (const invalidSource of [
+    "kind=deletion_request&sourceId=56",
+    "kind=DELETION-REQUEST&sourceId=56",
+    "kind=DELETION_REQUEST&sourceId=0",
+    "kind=DELETION_REQUEST",
+    "sourceId=56",
+  ]) {
+    expect(
+      parseExternalEntry(`orgId=8&${invalidSource}&target=%2Fdashboard%2Forg-admin%2Fapplications`),
+    ).toEqual({
+      type: "TARGET",
+      orgId: "8",
+      target: "/dashboard/org-admin/applications",
+    });
+  }
+});
+
 test.each([
   "orgId=8&target=%2Flogin",
   "orgId=8&target=https%3A%2F%2Fevil.example%2Fdashboard%2F1",

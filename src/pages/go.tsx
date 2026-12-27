@@ -3,7 +3,10 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import { switchOrganization } from "@/api/user";
 import { trackEvent, type EmailNotificationLandResult } from "@/lib/analytics";
-import { acknowledgeEmailNotification } from "@/lib/emailNotificationRead";
+import {
+  acknowledgeEmailNotification,
+  acknowledgeEmailNotificationBySource,
+} from "@/lib/emailNotificationRead";
 import { AuthExpiredError } from "@/lib/authError";
 import { externalEntryPath, parseExternalEntry } from "@/lib/externalEntry";
 import { getCurrentOrgId, getToken, saveCurrentOrganization } from "@/lib/session";
@@ -47,6 +50,12 @@ export default function ExternalEntryPage(): ReactElement {
         if (entry.notificationId) {
           try {
             await acknowledgeEmailNotification(entry.notificationId);
+          } catch (error) {
+            if (cancelled || error instanceof AuthExpiredError) return;
+          }
+        } else if (entry.type === "TARGET" && entry.source) {
+          try {
+            await acknowledgeEmailNotificationBySource(entry.source);
           } catch (error) {
             if (cancelled || error instanceof AuthExpiredError) return;
           }

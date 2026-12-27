@@ -64,3 +64,12 @@ export interface NotificationReadVO {
 export interface NotificationReadAllVO {
   readAt: string;
 }
+
+export interface NotificationReadBySourceParams {
+  kind: string;
+  sourceId: string;
+}
+
+export interface NotificationReadBySourceVO {
+  readAt: string;
+}

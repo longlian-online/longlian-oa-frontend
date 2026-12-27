@@ -5,6 +5,8 @@ import type {
   NotificationPageVO,
   NotificationReadVO,
   NotificationReadAllVO,
+  NotificationReadBySourceParams,
+  NotificationReadBySourceVO,
   NotificationStatusVO,
 } from "@/types/notifications";
 
@@ -37,4 +39,13 @@ export async function markNotificationRead(id: string): Promise<NotificationRead
 
 export async function markAllNotificationsRead(): Promise<NotificationReadAllVO> {
   return request("/notifications/read-all", { method: "PUT" });
+}
+
+export async function markNotificationReadBySource(
+  params: NotificationReadBySourceParams,
+): Promise<NotificationReadBySourceVO> {
+  return request("/notifications/read-by-source", {
+    method: "PUT",
+    body: JSON.stringify(params),
+  });
 }
