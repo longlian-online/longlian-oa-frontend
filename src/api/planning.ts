@@ -6,6 +6,7 @@ import type {
   ProjectDetailInfoVO,
   ProjectInfoVO,
   ProjectListDTO,
+  ProjectMaintainerListVO,
   ProjectMemberVO,
   ProjectTypeInfoVO,
   PresetFieldVO,
@@ -102,6 +103,31 @@ export async function transferProjectLeader(
   return request(`/projects/${projectId}/leader`, {
     method: "PUT",
     body: JSON.stringify({ leaderId }),
+  });
+}
+
+export async function getProjectMaintainers(
+  projectId: number | string,
+): Promise<ProjectMaintainerListVO> {
+  return request(`/projects/${projectId}/maintainers`);
+}
+
+export async function addProjectMaintainer(
+  projectId: number | string,
+  userId: string,
+): Promise<void> {
+  return request(`/projects/${projectId}/maintainers`, {
+    method: "POST",
+    body: JSON.stringify({ userId }),
+  });
+}
+
+export async function removeProjectMaintainer(
+  projectId: number | string,
+  userId: string,
+): Promise<void> {
+  return request(`/projects/${projectId}/maintainers/${userId}`, {
+    method: "DELETE",
   });
 }
 

@@ -168,6 +168,46 @@ test("空列表不展示分页或假成员", async (): Promise<void> => {
   expect(container.querySelector("nav")).toBeNull();
 });
 
+test("展示维护者徽标并在拥有主权权限时显示管理维护者入口", async (): Promise<void> => {
+  vi.stubGlobal("fetch", async (): Promise<Response> => {
+    return json({
+      list: [
+        { userId: "1", nickname: "负责人甲", isCreator: true, isLeader: true, isMaintainer: false },
+        {
+          userId: "2",
+          nickname: "维护者乙",
+          isCreator: false,
+          isLeader: false,
+          isMaintainer: true,
+        },
+        { userId: "3", nickname: "成员丙", isCreator: false, isLeader: false, isMaintainer: false },
+      ],
+      total: 3,
+    });
+  });
+  const onManage = vi.fn();
+  await act(async (): Promise<void> => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <ProjectMembers projectId="21" canAdminister onManageMaintainers={onManage} />
+      </QueryClientProvider>,
+    );
+  });
+  await waitFor(() => expect(container.textContent).toContain("维护者乙"));
+  const rows = [...container.querySelectorAll("li")];
+  expect(rows[0]?.textContent).toContain("负责人");
+  expect(rows[1]?.textContent).toContain("维护者");
+  expect(rows[2]?.textContent).not.toContain("维护者");
+  const manageBtn = [...container.querySelectorAll("button")].find(
+    (btn) => btn.textContent?.trim() === "管理维护者",
+  );
+  expect(manageBtn).not.toBeUndefined();
+  await act(async () => {
+    manageBtn?.click();
+  });
+  expect(onManage).toHaveBeenCalledTimes(1);
+});
+
 test("加载失败明确提示且可重试，不误报空成员", async (): Promise<void> => {
   fail = true;
   await mount();

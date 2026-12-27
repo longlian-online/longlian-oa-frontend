@@ -12,6 +12,7 @@ import {
   Plus,
   Share2,
   Trash2,
+  UserCog,
   X,
 } from "lucide-react";
 
@@ -26,6 +27,7 @@ import {
 import { projectDetailQuery } from "@/queries/planning";
 import PageLoading from "@/components/PageLoading";
 import ProjectItemSection from "@/components/ProjectItem";
+import ProjectMaintainersDialog from "@/components/ProjectMaintainersDialog";
 import ProjectMembers from "@/components/ProjectMembers";
 import ProjectWorkflowPreset from "@/components/ProjectWorkflowPreset";
 import ProjectAttachments from "@/components/ProjectAttachments";
@@ -89,6 +91,7 @@ export default function ProjectDetail() {
     invalidate: [["projects"], ["workshop"]],
   });
   const [transferOpen, setTransferOpen] = useState(false);
+  const [maintainersOpen, setMaintainersOpen] = useState(false);
   const [targetLeaderId, setTargetLeaderId] = useState("");
   const transferLock = useRef(false);
   const [expandedDescProjectId, setExpandedDescProjectId] = useState<string | null>(null);
@@ -116,9 +119,12 @@ export default function ProjectDetail() {
     if (!project || !projectId) return;
 
     if (project.inWorkshop) {
+      const isMaintainerMember = !project.isLeader && project.isMaintainer === true;
       const confirmed = await confirm({
         title: "退出企划？",
-        description: "退出后可以在企划详情里重新加入。",
+        description: isMaintainerMember
+          ? "退出企划将同步撤销你的维护者权限，退出后可以在企划详情里重新加入。"
+          : "退出后可以在企划详情里重新加入。",
         confirmText: "退出企划",
       });
       if (!confirmed) return;
@@ -229,7 +235,9 @@ export default function ProjectDetail() {
   }
 
   const isLeader = project.isLeader ?? project.isCreator;
-  const canManage = project.canManage ?? isLeader;
+  const isMaintainer = !isLeader && project.isMaintainer === true;
+  const canManage = project.canManage ?? (isLeader || isMaintainer);
+  const canAdminister = project.canAdminister ?? (isMaintainer ? false : canManage);
   const tags = parseProjectMetadataTags(project.metadata);
   const customFields = parseProjectCustomFields(project.metadata);
   const statusLabel = getStatusLabel(project.status);
@@ -285,7 +293,9 @@ export default function ProjectDetail() {
             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
               <span className="wrap-anywhere">{project.typeName}</span>
               {distinctAlias && <span className="wrap-anywhere">· {distinctAlias}</span>}
-              {(isLeader || project.inWorkshop) && <span>· {isLeader ? "负责人" : "已加入"}</span>}
+              {(isLeader || isMaintainer || project.inWorkshop) && (
+                <span>· {isLeader ? "负责人" : isMaintainer ? "维护者" : "已加入"}</span>
+              )}
             </p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-0.5 text-xs text-muted-foreground">
               <div className="flex items-center gap-2">
@@ -381,10 +391,17 @@ export default function ProjectDetail() {
                       </Menu.Item>
                     )}
                   </Menu.Group>
-                  {canManage && (
+                  {canAdminister && (
                     <>
                       <Menu.Separator className="my-1 h-px bg-border" />
                       <Menu.Group>
+                        <Menu.Item
+                          className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-highlighted:bg-muted"
+                          onClick={() => setMaintainersOpen(true)}
+                        >
+                          <UserCog className="size-4" />
+                          管理维护者
+                        </Menu.Item>
                         <Menu.Item
                           disabled={transferMutation.isPending}
                           className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-disabled:opacity-50 data-highlighted:bg-muted"
@@ -588,15 +605,28 @@ export default function ProjectDetail() {
           </section>
 
           {canManage && <ProjectWorkflowPreset projectId={projectId!} />}
-          <ProjectMembers projectId={projectId!} />
+          <ProjectMembers
+            projectId={projectId!}
+            canAdminister={canAdminister}
+            onManageMaintainers={() => setMaintainersOpen(true)}
+          />
         </aside>
       </div>
+
+      <ProjectMaintainersDialog
+        projectId={projectId!}
+        leaderId={project.leaderId}
+        open={maintainersOpen}
+        onOpenChange={setMaintainersOpen}
+      />
 
       <Dialog open={transferOpen} onOpenChange={setTransferOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>转移企划负责人</DialogTitle>
-            <DialogDescription>选择本组织启用中的成员作为新的企划负责人</DialogDescription>
+            <DialogDescription>
+              选择本组织启用中的成员作为新的企划负责人。转移后原负责人不保留维护者权限。
+            </DialogDescription>
           </DialogHeader>
           <MemberOptionField
             id="transfer-leader-member"

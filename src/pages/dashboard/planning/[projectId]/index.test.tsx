@@ -16,7 +16,9 @@ let container: HTMLDivElement;
 let client: QueryClient;
 let isCreator: boolean;
 let isLeader: boolean | undefined;
+let isMaintainer: boolean | undefined;
 let canManage: boolean | undefined;
+let canAdminister: boolean | undefined;
 let attachments: unknown[];
 const calls: string[] = [];
 
@@ -25,7 +27,9 @@ beforeEach((): void => {
   saveSession({ token: "test-token", userId: "1", defaultOrgId: "11" });
   isCreator = false;
   isLeader = undefined;
+  isMaintainer = undefined;
   canManage = undefined;
+  canAdminister = undefined;
   attachments = [];
   calls.length = 0;
   vi.stubGlobal("fetch", async (input: string, init?: RequestInit): Promise<Response> => {
@@ -55,7 +59,9 @@ beforeEach((): void => {
         leaderId: "1",
         isCreator,
         isLeader: isLeader ?? isCreator,
+        isMaintainer: isMaintainer ?? false,
         canManage: canManage ?? isLeader ?? isCreator,
+        canAdminister,
         hasItems: false,
         createdAt: "2026-10-01 10:00:00",
       });
@@ -68,6 +74,18 @@ beforeEach((): void => {
     }
     if (url.pathname === "/app/projects/21/attachments") {
       return json(attachments);
+    }
+    if (url.pathname === "/app/projects/21/maintainers") {
+      if (init?.method === "POST") return json(null);
+      return json({
+        list: [
+          { userId: "2", nickname: "新负责人", avatarUrl: null, createdAt: "2026-10-02 10:00:00" },
+        ],
+        maxCount: 10,
+      });
+    }
+    if (init?.method === "DELETE" && url.pathname.startsWith("/app/projects/21/maintainers/")) {
+      return json(null);
     }
     if (url.pathname === "/app/projects/21/workflow-preset") {
       return json({
@@ -419,5 +437,45 @@ test("企划负责人或代管用户在右侧栏关于作品与企划成员之�
   );
   expect(preset.compareDocumentPosition(members) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+});
+
+test("企划维护者可日常维护但不可管理维护者、转移负责人或删除企划，退出企划时提示撤销权限", async (): Promise<void> => {
+  isCreator = false;
+  isLeader = false;
+  isMaintainer = true;
+  canManage = true;
+  canAdminister = false;
+  await mount("/dashboard/planning/21");
+  await waitFor(() => expect(container.querySelector("h1")?.textContent).toBe("春季企划"));
+
+  const subtitle = container.querySelector("h1")?.parentElement?.nextElementSibling;
+  expect(subtitle?.textContent).toContain("维护者");
+  expect(container.querySelector("#project-workflow-preset")).not.toBeNull();
+  expect(
+    [...container.querySelectorAll("button")].some((btn) => btn.textContent?.includes("编辑资料")),
+  ).toBe(true);
+  expect(
+    [...container.querySelectorAll("button")].some((btn) =>
+      btn.textContent?.includes("管理维护者"),
+    ),
+  ).toBe(false);
+
+  await act(async () =>
+    [...document.querySelectorAll("button")]
+      .find((button) => button.textContent?.includes("更多"))
+      ?.click(),
+  );
+  const items = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")];
+  expect(items.some((item) => item.textContent?.trim() === "退出企划")).toBe(true);
+  expect(items.some((item) => item.textContent?.trim() === "管理维护者")).toBe(false);
+  expect(items.some((item) => item.textContent?.trim() === "转移负责人")).toBe(false);
+  expect(items.some((item) => item.textContent?.trim() === "删除企划")).toBe(false);
+
+  await act(async () => {
+    items.find((item) => item.textContent?.trim() === "退出企划")?.click();
+  });
+  await waitFor(() =>
+    expect(document.body.textContent).toContain("退出企划将同步撤销你的维护者权限"),
   );
 });

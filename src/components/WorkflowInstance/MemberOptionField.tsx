@@ -18,6 +18,7 @@ interface MemberOptionFieldProps {
   label?: string;
   hideLabel?: boolean;
   excludeUserId?: string;
+  excludeUserIds?: string[];
   placeholder?: string;
   className?: string;
   inputClassName?: string;
@@ -118,6 +119,7 @@ export default function MemberOptionField({
   label = "组员",
   hideLabel = false,
   excludeUserId,
+  excludeUserIds,
   placeholder = "搜索组员昵称",
   className,
   inputClassName,
@@ -133,8 +135,11 @@ export default function MemberOptionField({
     staleTime: 0,
   });
 
+  const excludedSet = excludeUserIds?.length ? new Set(excludeUserIds) : null;
   const candidates = (membersQuery.data ?? []).filter(
-    (candidate) => !excludeUserId || candidate.userId !== excludeUserId,
+    (candidate) =>
+      (!excludeUserId || candidate.userId !== excludeUserId) &&
+      (!excludedSet || !excludedSet.has(candidate.userId)),
   );
   const selectedMember = candidates.find((candidate) => candidate.userId === value) ?? null;
   const normalizedQuery = memberQuery.trim().toLocaleLowerCase();
