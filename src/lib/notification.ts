@@ -16,6 +16,8 @@ const NOTIFICATION_LABELS: Record<string, string> = {
   JOIN_APPLICATION: "入组申请",
   DELETION_REQUEST: "删除申请",
   PROJECT_LEADER_TRANSFERRED: "负责人转移",
+  PROJECT_MAINTAINER_GRANTED: "企划维护者任命",
+  PROJECT_MAINTAINER_REVOKED: "企划维护者移除",
 };
 
 export function notificationPresentation(notification: NotificationVO): NotificationPresentation {
@@ -86,6 +88,18 @@ export function notificationPresentation(notification: NotificationVO): Notifica
       return {
         label,
         message: `你已成为企划「${source.projectTitle ?? ""}」的负责人。`,
+        targetPath: source.projectId ? `/dashboard/planning/${source.projectId}` : null,
+      };
+    case "PROJECT_MAINTAINER_GRANTED":
+      return {
+        label,
+        message: `你已被任命为企划「${source.projectTitle ?? ""}」的维护者。`,
+        targetPath: source.projectId ? `/dashboard/planning/${source.projectId}` : null,
+      };
+    case "PROJECT_MAINTAINER_REVOKED":
+      return {
+        label,
+        message: `你在企划「${source.projectTitle ?? ""}」的维护者权限已被移除。`,
         targetPath: source.projectId ? `/dashboard/planning/${source.projectId}` : null,
       };
     default:

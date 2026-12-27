@@ -4,6 +4,7 @@ import {
   getProjectAttachments,
   getProjectDetail,
   getProjectList,
+  getProjectMaintainers,
   getProjectMembers,
   getProjectTypes,
   getProjectWorkflowPreset,
@@ -20,6 +21,7 @@ import type {
   ProjectDetailInfoVO,
   ProjectInfoVO,
   ProjectListDTO,
+  ProjectMaintainerListVO,
   ProjectMemberVO,
   PresetFieldVO,
   ProjectTypeInfoVO,
@@ -144,6 +146,17 @@ export function projectMembersQuery(
     queryFn: () => getProjectMembers(projectId, pageNum, PROJECT_MEMBERS_PAGE_SIZE),
     enabled: Boolean(projectId),
     keepPreviousData: true,
+  };
+}
+
+export function projectMaintainersQuery(
+  projectId: string | undefined,
+  enabled = true,
+): ApiQueryOptions<ProjectMaintainerListVO> {
+  return {
+    key: ["projects", "maintainers", projectId],
+    queryFn: () => getProjectMaintainers(projectId!),
+    enabled: Boolean(projectId) && enabled,
   };
 }
 

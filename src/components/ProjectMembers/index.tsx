@@ -11,9 +11,15 @@ import { PROJECT_MEMBERS_PAGE_SIZE, projectMembersQuery } from "@/queries/planni
 
 interface ProjectMembersProps {
   projectId: string;
+  canAdminister?: boolean;
+  onManageMaintainers?: () => void;
 }
 
-function MemberList({ projectId }: ProjectMembersProps): ReactElement {
+function MemberList({
+  projectId,
+  canAdminister = false,
+  onManageMaintainers,
+}: ProjectMembersProps): ReactElement {
   const [pageNum, setPageNum] = useState(1);
   const membersQuery = useApiQuery(projectMembersQuery(projectId, pageNum));
   const data = membersQuery.data;
@@ -40,14 +46,26 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
           <Users className="size-4 text-muted-foreground" />
           企划成员
         </h2>
-        {data && (
-          <Badge
-            variant="secondary"
-            className="rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums"
-          >
-            {formatNumber(data.total)} 人
-          </Badge>
-        )}
+        <div className="flex items-center gap-2">
+          {data && (
+            <Badge
+              variant="secondary"
+              className="rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums"
+            >
+              {formatNumber(data.total)} 人
+            </Badge>
+          )}
+          {canAdminister && onManageMaintainers && (
+            <Button
+              variant="outline"
+              size="xs"
+              className="rounded-full"
+              onClick={onManageMaintainers}
+            >
+              管理维护者
+            </Button>
+          )}
+        </div>
       </div>
       {membersQuery.isError && (
         <div
@@ -119,14 +137,21 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
                   <span className="min-w-0 truncate text-sm font-medium" title={member.nickname}>
                     {member.nickname}
                   </span>
-                  {(member.isLeader ?? member.isCreator) && (
+                  {(member.isLeader ?? member.isCreator) ? (
                     <Badge
                       variant="outline"
                       className="h-4 shrink-0 rounded-full px-1.5 text-[11px] font-normal"
                     >
                       负责人
                     </Badge>
-                  )}
+                  ) : member.isMaintainer ? (
+                    <Badge
+                      variant="secondary"
+                      className="h-4 shrink-0 rounded-full px-1.5 text-[11px] font-normal"
+                    >
+                      维护者
+                    </Badge>
+                  ) : null}
                 </div>
                 <dl className="col-start-3 row-span-2 row-start-1 shrink-0 text-right text-xs text-muted-foreground">
                   <dt className="inline">完成</dt>
@@ -167,9 +192,18 @@ function MemberList({ projectId }: ProjectMembersProps): ReactElement {
   );
 }
 
-export default function ProjectMembers({ projectId }: ProjectMembersProps): ReactElement {
+export default function ProjectMembers({
+  projectId,
+  canAdminister,
+  onManageMaintainers,
+}: ProjectMembersProps): ReactElement {
   const session = useSessionSnapshot();
   return (
-    <MemberList key={`${session.userId}:${session.orgId}:${projectId}`} projectId={projectId} />
+    <MemberList
+      key={`${session.userId}:${session.orgId}:${projectId}`}
+      projectId={projectId}
+      canAdminister={canAdminister}
+      onManageMaintainers={onManageMaintainers}
+    />
   );
 }

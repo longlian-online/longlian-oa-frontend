@@ -320,7 +320,7 @@ export default function WorkshopBlockersPage() {
           >
             {(
               [
-                { value: "MINE", label: "我负责的" },
+                { value: "MINE", label: "我管理的" },
                 { value: "ORG", label: "全组织" },
               ] as const
             ).map((option) => {

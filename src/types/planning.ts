@@ -59,8 +59,11 @@ export interface ProjectDetailInfoVO {
   leaderId?: string;
   isCreator: boolean;
   isLeader?: boolean;
-  /** 可执行负责人操作。组织所有者和组织管理员对本组织企划为 true，不表示其为创建者。旧接口没有该字段时按 isLeader / isCreator。 */
+  isMaintainer?: boolean;
+  /** 可执行企划日常维护操作（负责人、维护者或具备企划代管权限的成员）。旧接口没有该字段时按 isLeader / isCreator。 */
   canManage?: boolean;
+  /** 可执行企划主权管理操作（删除企划、转移负责人、管理维护者）。仅负责人或具备企划代管权限的成员为 true。 */
+  canAdminister?: boolean;
   hasItems: boolean;
   createdAt?: string;
 }
@@ -71,10 +74,23 @@ export interface ProjectMemberVO {
   avatarUrl?: string | null;
   isCreator: boolean;
   isLeader?: boolean;
+  isMaintainer?: boolean;
   /** 当前仍有效的提交里最晚的时间。没有有效提交时为空。 */
   lastSubmittedAt?: string | null;
   /** 当前仍有效的提交所对应的任务数，同一任务只计一次。 */
   completedCount?: number;
+}
+
+export interface ProjectMaintainerVO {
+  userId: string;
+  nickname: string;
+  avatarUrl?: string | null;
+  createdAt?: string | null;
+}
+
+export interface ProjectMaintainerListVO {
+  list: ProjectMaintainerVO[];
+  maxCount: number;
 }
 
 export interface ProjectTaskAssigneeVO {

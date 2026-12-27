@@ -242,7 +242,7 @@ export default function WorkshopPage() {
                 updateView({ mine: isMyCreated ? null : "1", page: 1 });
               }}
             >
-              我负责的
+              我管理的
             </button>
             <div className="hidden h-4 w-px shrink-0 bg-border/80 sm:block" aria-hidden="true" />
             <form
@@ -318,7 +318,7 @@ export default function WorkshopPage() {
             title={hasFilters ? "没有符合筛选的企划" : "还没有加入的企划"}
             description={
               hasFilters
-                ? "换个类型或关键词，或关掉「我负责的」。"
+                ? "换个类型或关键词，或关掉「我管理的」。"
                 : "在企划详情里加入后，这里会列出可以浏览的企划。"
             }
             action={
