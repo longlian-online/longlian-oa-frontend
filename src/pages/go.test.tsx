@@ -226,74 +226,6 @@ test("tracks email_notification_land on invalid link", async (): Promise<void> =
   }
 });
 
-test("group email target link marks matching source read after switching organization", async (): Promise<void> => {
-  saveCurrentOrganization("1", "ORG_USER");
-  const order: string[] = [];
-  switchOrganization.mockImplementation(async () => {
-    order.push("switch");
-    expect(markNotificationReadBySource).not.toHaveBeenCalled();
-    return { id: "8", name: "组", role: "ORG_ADMIN" };
-  });
-  markNotificationReadBySource.mockImplementation(
-    async (params: { kind: string; sourceId: string }) => {
-      order.push("readBySource");
-      expect(params).toEqual({ kind: "DELETION_REQUEST", sourceId: "56" });
-      expect(getCurrentOrgId()).toBe("8");
-      queryClient.setQueryData(scopedKey(["notifications"], "org"), {
-        pages: [{ list: [], unreadCount: 1, hasNext: false }],
-        pageParams: [null],
-      });
-      return { readAt: "2026-11-03 02:00:00" };
-    },
-  );
-  getNotificationStatus.mockImplementation(async () => {
-    order.push("status");
-    return { hasUnread: false };
-  });
-
-  await open(
-    "/go?orgId=8&kind=DELETION_REQUEST&sourceId=56&target=%2Fdashboard%2Forg-admin%2Fdeletion-requests",
-  );
-
-  await vi.waitFor(() =>
-    expect(container?.textContent).toBe("/dashboard/org-admin/deletion-requests"),
-  );
-  expect(order).toEqual(["switch", "readBySource", "status"]);
-  expect(markNotificationRead).not.toHaveBeenCalled();
-  expect(queryClient.getQueryData(scopedKey(["notificationStatus"], "org"))).toEqual({
-    hasUnread: false,
-  });
-  expect(queryClient.getQueryData(scopedKey(["notifications"], "org"))).toBeUndefined();
-});
-
-test("group email source read failure does not block navigation unless session expired", async (): Promise<void> => {
-  const messages: string[] = [];
-  const unsubscribe = notificationService.subscribe((notification) => {
-    messages.push(notification.message);
-  });
-  markNotificationReadBySource.mockRejectedValueOnce(new ApiError("接口尚未部署"));
-
-  await open(
-    "/go?orgId=8&kind=JOIN_APPLICATION&sourceId=77&target=%2Fdashboard%2Forg-admin%2Fapplications",
-  );
-  await vi.waitFor(() => expect(container?.textContent).toBe("/dashboard/org-admin/applications"));
-  expect(messages).toEqual([]);
-  expect(getNotificationStatus).not.toHaveBeenCalled();
-  unsubscribe();
-});
-
-test("expired session during source read stops navigation", async (): Promise<void> => {
-  markNotificationReadBySource.mockRejectedValueOnce(new AuthExpiredError());
-  await open(
-    "/go?orgId=8&kind=JOIN_APPLICATION&sourceId=77&target=%2Fdashboard%2Forg-admin%2Fapplications",
-  );
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-  expect(container?.textContent).toBe("正在打开…");
-  expect(getNotificationStatus).not.toHaveBeenCalled();
-});
-
 test("tracks email_notification_land on switched_org success", async (): Promise<void> => {
   const track = vi.fn();
   window.umami = { track };
@@ -312,74 +244,6 @@ test("tracks email_notification_land on switched_org success", async (): Promise
   } finally {
     delete window.umami;
   }
-});
-
-test("group email target link marks matching source read after switching organization", async (): Promise<void> => {
-  saveCurrentOrganization("1", "ORG_USER");
-  const order: string[] = [];
-  switchOrganization.mockImplementation(async () => {
-    order.push("switch");
-    expect(markNotificationReadBySource).not.toHaveBeenCalled();
-    return { id: "8", name: "组", role: "ORG_ADMIN" };
-  });
-  markNotificationReadBySource.mockImplementation(
-    async (params: { kind: string; sourceId: string }) => {
-      order.push("readBySource");
-      expect(params).toEqual({ kind: "DELETION_REQUEST", sourceId: "56" });
-      expect(getCurrentOrgId()).toBe("8");
-      queryClient.setQueryData(scopedKey(["notifications"], "org"), {
-        pages: [{ list: [], unreadCount: 1, hasNext: false }],
-        pageParams: [null],
-      });
-      return { readAt: "2026-11-03 02:00:00" };
-    },
-  );
-  getNotificationStatus.mockImplementation(async () => {
-    order.push("status");
-    return { hasUnread: false };
-  });
-
-  await open(
-    "/go?orgId=8&kind=DELETION_REQUEST&sourceId=56&target=%2Fdashboard%2Forg-admin%2Fdeletion-requests",
-  );
-
-  await vi.waitFor(() =>
-    expect(container?.textContent).toBe("/dashboard/org-admin/deletion-requests"),
-  );
-  expect(order).toEqual(["switch", "readBySource", "status"]);
-  expect(markNotificationRead).not.toHaveBeenCalled();
-  expect(queryClient.getQueryData(scopedKey(["notificationStatus"], "org"))).toEqual({
-    hasUnread: false,
-  });
-  expect(queryClient.getQueryData(scopedKey(["notifications"], "org"))).toBeUndefined();
-});
-
-test("group email source read failure does not block navigation unless session expired", async (): Promise<void> => {
-  const messages: string[] = [];
-  const unsubscribe = notificationService.subscribe((notification) => {
-    messages.push(notification.message);
-  });
-  markNotificationReadBySource.mockRejectedValueOnce(new ApiError("接口尚未部署"));
-
-  await open(
-    "/go?orgId=8&kind=JOIN_APPLICATION&sourceId=77&target=%2Fdashboard%2Forg-admin%2Fapplications",
-  );
-  await vi.waitFor(() => expect(container?.textContent).toBe("/dashboard/org-admin/applications"));
-  expect(messages).toEqual([]);
-  expect(getNotificationStatus).not.toHaveBeenCalled();
-  unsubscribe();
-});
-
-test("expired session during source read stops navigation", async (): Promise<void> => {
-  markNotificationReadBySource.mockRejectedValueOnce(new AuthExpiredError());
-  await open(
-    "/go?orgId=8&kind=JOIN_APPLICATION&sourceId=77&target=%2Fdashboard%2Forg-admin%2Fapplications",
-  );
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-  expect(container?.textContent).toBe("正在打开…");
-  expect(getNotificationStatus).not.toHaveBeenCalled();
 });
 
 test("tracks email_notification_land on switch_failed", async (): Promise<void> => {
@@ -441,7 +305,31 @@ test("group email target link marks matching source read after switching organiz
   expect(queryClient.getQueryData(scopedKey(["notifications"], "org"))).toBeUndefined();
 });
 
-test("group email source read failure does not block navigation unless session expired", async (): Promise<void> => {
+test("same-organization group email marks source read without switching organization", async (): Promise<void> => {
+  await open(
+    "/go?orgId=8&kind=JOIN_APPLICATION&sourceId=77&target=%2Fdashboard%2Forg-admin%2Fapplications",
+  );
+  await vi.waitFor(() => expect(container?.textContent).toBe("/dashboard/org-admin/applications"));
+  expect(switchOrganization).not.toHaveBeenCalled();
+  expect(markNotificationReadBySource).toHaveBeenCalledWith({
+    kind: "JOIN_APPLICATION",
+    sourceId: "77",
+  });
+  expect(markNotificationRead).not.toHaveBeenCalled();
+});
+
+test("target link with both personal notificationId and source markers only marks personal notificationId", async (): Promise<void> => {
+  await open(
+    "/go?orgId=8&notificationId=9&kind=DELETION_REQUEST&sourceId=56&target=%2Fdashboard%2Forg-admin%2Fdeletion-requests",
+  );
+  await vi.waitFor(() =>
+    expect(container?.textContent).toBe("/dashboard/org-admin/deletion-requests"),
+  );
+  expect(markNotificationRead).toHaveBeenCalledWith("9");
+  expect(markNotificationReadBySource).not.toHaveBeenCalled();
+});
+
+test("group email source read ApiError silences error without blocking navigation", async (): Promise<void> => {
   const messages: string[] = [];
   const unsubscribe = notificationService.subscribe((notification) => {
     messages.push(notification.message);
@@ -452,8 +340,33 @@ test("group email source read failure does not block navigation unless session e
     "/go?orgId=8&kind=JOIN_APPLICATION&sourceId=77&target=%2Fdashboard%2Forg-admin%2Fapplications",
   );
   await vi.waitFor(() => expect(container?.textContent).toBe("/dashboard/org-admin/applications"));
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
   expect(messages).toEqual([]);
   expect(getNotificationStatus).not.toHaveBeenCalled();
+  unsubscribe();
+});
+
+test("status refresh ApiError after source read silences error and clears stale status cache", async (): Promise<void> => {
+  const messages: string[] = [];
+  const unsubscribe = notificationService.subscribe((notification) => {
+    messages.push(notification.message);
+  });
+  queryClient.setQueryData(scopedKey(["notificationStatus"], "org"), { hasUnread: true });
+  getNotificationStatus.mockRejectedValueOnce(new ApiError("状态刷新失败"));
+
+  await open(
+    "/go?orgId=8&kind=DELETION_REQUEST&sourceId=56&target=%2Fdashboard%2Forg-admin%2Fdeletion-requests",
+  );
+  await vi.waitFor(() =>
+    expect(container?.textContent).toBe("/dashboard/org-admin/deletion-requests"),
+  );
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(messages).toEqual([]);
+  expect(queryClient.getQueryData(scopedKey(["notificationStatus"], "org"))).toBeUndefined();
   unsubscribe();
 });
 
@@ -467,4 +380,15 @@ test("expired session during source read stops navigation", async (): Promise<vo
   });
   expect(container?.textContent).toBe("正在打开…");
   expect(getNotificationStatus).not.toHaveBeenCalled();
+});
+
+test("expired session during status refresh after source read stops navigation", async (): Promise<void> => {
+  getNotificationStatus.mockRejectedValueOnce(new AuthExpiredError());
+  await open(
+    "/go?orgId=8&kind=DELETION_REQUEST&sourceId=56&target=%2Fdashboard%2Forg-admin%2Fdeletion-requests",
+  );
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(container?.textContent).toBe("正在打开…");
 });
