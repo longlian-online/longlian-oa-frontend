@@ -47,14 +47,14 @@
 
 ## 技术栈
 
-| 类别 | 技术选型 |
-| --- | --- |
-| 工具链 | [Vite Plus](https://viteplus.dev/)（`vp`，内置构建、测试、oxlint 与 oxfmt） |
-| 前端框架 | React 19、TypeScript 5.9 |
-| 样式与组件 | Tailwind CSS v4、shadcn/ui（`@base-ui/react`）、Lucide Icons |
-| 路由与数据 | React Router 7（文件路由）、TanStack Query v5 |
-| 表单与校验 | React Hook Form、Zod |
-| 专业视图 | `@xyflow/react`（工作流画布）、`@file-viewer/react`（多格式文件预览）、Fumadocs MDX（内置文档） |
+| 类别       | 技术选型                                                                                        |
+| ---------- | ----------------------------------------------------------------------------------------------- |
+| 工具链     | [Vite Plus](https://viteplus.dev/)（`vp`，内置构建、测试、oxlint 与 oxfmt）                     |
+| 前端框架   | React 19、TypeScript 5.9                                                                        |
+| 样式与组件 | Tailwind CSS v4、shadcn/ui（`@base-ui/react`）、Lucide Icons                                    |
+| 路由与数据 | React Router 7（文件路由）、TanStack Query v5                                                   |
+| 表单与校验 | React Hook Form、Zod                                                                            |
+| 专业视图   | `@xyflow/react`（工作流画布）、`@file-viewer/react`（多格式文件预览）、Fumadocs MDX（内置文档） |
 
 ## 目录结构
 
@@ -103,23 +103,23 @@ VITE_API_PROXY_TARGET=http://127.0.0.1:10003 vp dev
 
 ### 常用命令
 
-| 命令 | 说明 |
-| --- | --- |
-| `vp dev` | 启动本地开发服务器 |
-| `vp check` | 一键执行格式检查、oxlint 与 TypeScript 类型检查 |
-| `vp test` | 运行单元测试与组件测试 |
-| `vp run build` | 执行 `tsc` 类型校验并构建生产产物（`dist/`） |
-| `vp run preview` | 本地预览生产构建产物 |
+| 命令             | 说明                                            |
+| ---------------- | ----------------------------------------------- |
+| `vp dev`         | 启动本地开发服务器                              |
+| `vp check`       | 一键执行格式检查、oxlint 与 TypeScript 类型检查 |
+| `vp test`        | 运行单元测试与组件测试                          |
+| `vp run build`   | 执行 `tsc` 类型校验并构建生产产物（`dist/`）    |
+| `vp run preview` | 本地预览生产构建产物                            |
 
 ## 白箱生态仓库
 
-| 仓库 / 站点 | 说明 |
-| --- | --- |
-| [longlian-oa-frontend](https://github.com/longlian-online/longlian-oa-frontend) | 白箱 Web 前端应用与在线使用手册（本仓库） |
-| [longlian-oa-backend](https://github.com/longlian-online/longlian-oa-backend) | 白箱后端服务（Spring Boot 3 + Java 21） |
-| [shirohako-site](https://github.com/longlian-online/shirohako-site) | 白箱产品官网 |
-| [ShiroHakoWebHook](https://github.com/longlian-online/ShiroHakoWebHook) | 组织级 Webhook 接收示例（Go Gin + EdgeOne Makers） |
-| [OpenAPI 在线文档](https://app.shirohako.cn/docs/openapi) | 开放接口与自动化接入文档 |
+| 仓库 / 站点                                                                     | 说明                                               |
+| ------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [longlian-oa-frontend](https://github.com/longlian-online/longlian-oa-frontend) | 白箱 Web 前端应用与在线使用手册（本仓库）          |
+| [longlian-oa-backend](https://github.com/longlian-online/longlian-oa-backend)   | 白箱后端服务（Spring Boot 3 + Java 21）            |
+| [shirohako-site](https://github.com/longlian-online/shirohako-site)             | 白箱产品官网                                       |
+| [ShiroHakoWebHook](https://github.com/longlian-online/ShiroHakoWebHook)         | 组织级 Webhook 接收示例（Go Gin + EdgeOne Makers） |
+| [OpenAPI 在线文档](https://app.shirohako.cn/docs/openapi)                       | 开放接口与自动化接入文档                           |
 
 ## 联系与接入
 
