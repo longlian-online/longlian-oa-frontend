@@ -1,7 +1,16 @@
+import type { NotificationReadBySourceParams } from "@/types/notifications";
+
 const ID = /^[1-9]\d*$/;
+const NOTIFICATION_KIND = /^[A-Z][A-Z0-9_]*$/;
 
 export type ExternalEntry =
-  | { type: "TARGET"; orgId: string; target: string; notificationId?: string }
+  | {
+      type: "TARGET";
+      orgId: string;
+      target: string;
+      notificationId?: string;
+      source?: NotificationReadBySourceParams;
+    }
   | {
       type: "TASK_READY" | "TASK_ASSIGNED" | "TASK_REJECTED" | "ITEM_COMPLETED";
       orgId: string;
@@ -16,6 +25,14 @@ export type ExternalEntry =
 function notificationIdOf(params: URLSearchParams): { notificationId: string } | undefined {
   const notificationId = params.get("notificationId");
   return notificationId && ID.test(notificationId) ? { notificationId } : undefined;
+}
+
+function sourceOf(params: URLSearchParams): { source: NotificationReadBySourceParams } | undefined {
+  const kind = params.get("kind");
+  const sourceId = params.get("sourceId");
+  return kind && NOTIFICATION_KIND.test(kind) && sourceId && ID.test(sourceId)
+    ? { source: { kind, sourceId } }
+    : undefined;
 }
 
 function safeDashboardTarget(value: string | null): string | null {
@@ -38,7 +55,8 @@ export function parseExternalEntry(search: string): ExternalEntry | null {
   const notification = notificationIdOf(params);
   if (params.has("target")) {
     const target = safeDashboardTarget(params.get("target"));
-    return target ? { type: "TARGET", orgId, target, ...notification } : null;
+    const source = notification ? undefined : sourceOf(params);
+    return target ? { type: "TARGET", orgId, target, ...notification, ...source } : null;
   }
   const type = params.get("type");
   if (type === "JOIN_APPLICATION") {
