@@ -101,15 +101,34 @@ vp dev
 VITE_API_PROXY_TARGET=http://127.0.0.1:10003 vp dev
 ```
 
+### 构建环境配置（正式 / 测试）
+
+构建阶段通过 `VITE_APP_ENV` 显式区分环境，**未传入或值非法时直接终止构建**，避免误发到错误环境：
+
+| 环境 | 环境标识 (`VITE_APP_ENV`) | 命令                | 部署渠道       | API 与 Umami 配置                                                                                                                  | 页面标题 / 图标                                                                |
+| ---- | ------------------------- | ------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| 正式 | `prod`                    | `vp run build:prod` | GitHub Actions | 在仓库 Actions Variables 配置正式服 `VITE_API_BASE_URL`（必填）与正式服专用 `VITE_UMAMI_WEBSITE_ID`（及可选 `VITE_UMAMI_DOMAINS`） | `白箱` / 白色方块（`/logo.webp`）                                              |
+| 测试 | `test`                    | `vp run build:test` | EdgeOne Pages  | 在部署平台环境变量中单独配置测试服 `VITE_API_BASE_URL` 与测试服专用 `VITE_UMAMI_WEBSITE_ID`（严禁复用正式服配置）                  | `【测试】白箱` / 橙色方块（`/logo-test.webp`），使用手册同步带 `【测试】` 前缀 |
+| 本地 | 默认 `dev`                | `vp dev`            | 本地开发       | 默认不配置 `VITE_API_BASE_URL`（同源请求由 `VITE_API_PROXY_TARGET` 代理），默认不配置 `VITE_UMAMI_WEBSITE_ID`（不注入统计脚本）    | `白箱` / 白色方块（如需本地预览测试态可传 `VITE_APP_ENV=test`）                |
+
+> **环境隔离说明**：
+>
+> - `build:prod` 与 `build:test` 只负责注入和校验 `VITE_APP_ENV`，仍会继承当前执行环境中的 `VITE_API_BASE_URL`、`VITE_UMAMI_WEBSITE_ID` 与 `VITE_UMAMI_DOMAINS`。本地构建或配置部署平台时，务必确认后端接口地址与统计站点标识与目标环境一致，避免出现测试版页面请求正式服后端或埋点混用。
+> - 未配置 `VITE_API_BASE_URL`（或为空）时，前端接口请求使用空前缀（同源相对路径，如 `/app/...`、`/common/...`），仅适用于与后端同域反代部署或本地 `vp dev` / `vp preview` 代理场景。
+
+构建产物会在根目录生成 `version.json`（含 `version`、`buildTime`、`environment` 字段），便于部署核验与排查。正式发布打包（`vp run release:package`）会强制校验 `dist/version.json` 的 `environment` 为 `prod`，禁止将测试包作为正式包发布。
+
 ### 常用命令
 
-| 命令             | 说明                                            |
-| ---------------- | ----------------------------------------------- |
-| `vp dev`         | 启动本地开发服务器                              |
-| `vp check`       | 一键执行格式检查、oxlint 与 TypeScript 类型检查 |
-| `vp test`        | 运行单元测试与组件测试                          |
-| `vp run build`   | 执行 `tsc` 类型校验并构建生产产物（`dist/`）    |
-| `vp run preview` | 本地预览生产构建产物                            |
+| 命令                | 说明                                                                |
+| ------------------- | ------------------------------------------------------------------- |
+| `vp dev`            | 启动本地开发服务器                                                  |
+| `vp check`          | 一键执行格式检查、oxlint 与 TypeScript 类型检查                     |
+| `vp test --run`     | 运行单元测试与组件测试                                              |
+| `vp run build:prod` | 执行 `tsc` 类型校验并构建正式环境产物（`VITE_APP_ENV=prod`）        |
+| `vp run build:test` | 执行 `tsc` 类型校验并构建测试环境产物（`VITE_APP_ENV=test`）        |
+| `vp run build`      | 按当前 `VITE_APP_ENV`（`prod` 或 `test`）构建，缺少或非法时报错中止 |
+| `vp run preview`    | 本地预览构建产物                                                    |
 
 ## 白箱生态仓库
 

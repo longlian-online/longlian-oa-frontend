@@ -31,11 +31,16 @@ function memoryStorage(): ReleaseStorage & { data: Map<string, string> } {
 }
 
 describe("release manifest", () => {
-  test("writes version and the same build time", () => {
-    expect(releaseManifestAsset("0.0.13", LOCAL)).toEqual({
+  test("writes version, build time, and environment for prod and test", () => {
+    expect(releaseManifestAsset("0.4.6", LOCAL, "prod")).toEqual({
       type: "asset",
       fileName: "version.json",
-      source: `{"version":"0.0.13","buildTime":"${LOCAL}"}\n`,
+      source: `{"version":"0.4.6","buildTime":"${LOCAL}","environment":"prod"}\n`,
+    });
+    expect(releaseManifestAsset("0.4.6", LOCAL, "test")).toEqual({
+      type: "asset",
+      fileName: "version.json",
+      source: `{"version":"0.4.6","buildTime":"${LOCAL}","environment":"test"}\n`,
     });
   });
 });

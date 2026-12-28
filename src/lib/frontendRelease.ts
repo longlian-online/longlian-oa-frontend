@@ -1,3 +1,5 @@
+import type { BuildAppEnv } from "./appEnv.ts";
+
 export const STALE_ASSET_RELOAD_KEY = "oa:release-reload";
 export const DISMISSED_RELEASE_KEY = "oa:release-dismissed";
 
@@ -18,11 +20,15 @@ export interface ReleaseCheck {
   clearReload: boolean;
 }
 
-export function releaseManifestAsset(version: string, buildTime: string): ReleaseManifestAsset {
+export function releaseManifestAsset(
+  version: string,
+  buildTime: string,
+  environment: BuildAppEnv,
+): ReleaseManifestAsset {
   return {
     type: "asset",
     fileName: "version.json",
-    source: `${JSON.stringify({ version, buildTime })}\n`,
+    source: `${JSON.stringify({ version, buildTime, environment })}\n`,
   };
 }
 

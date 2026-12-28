@@ -8,6 +8,13 @@ import { fileURLToPath } from "url";
 import { dirname, resolve } from "path";
 import type { Plugin, ProxyOptions } from "vite-plus";
 import { readFileSync } from "node:fs";
+import {
+  injectAppEnvHtml,
+  resolveBuildAppEnv,
+  resolveViteAppEnv,
+  type AppEnv,
+  type BuildAppEnv,
+} from "./src/lib/appEnv.ts";
 import { releaseManifestAsset } from "./src/lib/frontendRelease.ts";
 import { injectUmamiScript } from "./src/lib/umami.ts";
 
@@ -21,12 +28,51 @@ const { version } = JSON.parse(
 };
 const buildTime = new Date().toISOString();
 
-export function frontendReleaseManifest(appVersion: string, appBuildTime: string): Plugin {
+export function appEnvironment(
+  appVersion: string,
+  appBuildTime: string,
+  getRawEnv: () => string | undefined = () => process.env.VITE_APP_ENV,
+): Plugin {
+  let resolvedEnv: AppEnv = "dev";
+  let buildEnv: BuildAppEnv | null = null;
+  let buildError: Error | null = null;
   return {
-    name: "frontend-release-manifest",
-    apply: "build",
+    name: "app-environment",
+    config(_config, { command }) {
+      buildEnv = null;
+      buildError = null;
+      if (command === "build") {
+        try {
+          buildEnv = resolveBuildAppEnv(getRawEnv());
+          resolvedEnv = buildEnv;
+        } catch (error) {
+          // vp check / fmt / lint / run 在解析通用配置时会以 build 模式调用 resolveConfig，
+          // 将构建环境校验错误延迟到实际构建开始（buildStart）再抛出，避免误阻断非构建命令。
+          resolvedEnv = "dev";
+          buildError = error instanceof Error ? error : new Error(String(error));
+        }
+      } else {
+        resolvedEnv = resolveViteAppEnv("serve", getRawEnv());
+      }
+      return {
+        define: {
+          __APP_ENV__: JSON.stringify(resolvedEnv),
+        },
+      };
+    },
+    buildStart() {
+      if (buildError !== null) {
+        throw buildError;
+      }
+    },
+    transformIndexHtml(html) {
+      return injectAppEnvHtml(html, resolvedEnv);
+    },
     generateBundle() {
-      this.emitFile(releaseManifestAsset(appVersion, appBuildTime));
+      if (buildEnv === null) {
+        throw buildError ?? new Error("构建缺少环境变量 VITE_APP_ENV");
+      }
+      this.emitFile(releaseManifestAsset(appVersion, appBuildTime, buildEnv));
     },
   };
 }
@@ -99,11 +145,11 @@ export default defineConfig({
     ignorePatterns: [".agents/skills/**"],
   },
   test: {
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "vite.config.test.ts"],
   },
   plugins: [
     fumadocsMdx({ macro: { include: ["src/lib/docs.ts"] } }),
-    frontendReleaseManifest(version, buildTime),
+    appEnvironment(version, buildTime),
     umamiAnalytics(),
     ignoreUnknownRequests(),
     fileRoutes(),

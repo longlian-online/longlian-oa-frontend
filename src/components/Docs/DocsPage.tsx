@@ -8,7 +8,9 @@ import DocsArticle from "@/components/Docs/DocsArticle";
 import DocsSearchDialog from "@/components/Docs/DocsSearchDialog";
 import PageLoading from "@/components/PageLoading";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import { formatDocumentTitle } from "@/lib/appEnv";
 import { docsSource } from "@/lib/docs";
+import { APP_ENV } from "@/release";
 
 const translations = {
   "Search(search trigger)": "搜索手册",
@@ -47,7 +49,7 @@ export default function DocsPage(): ReactElement {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = `${title} | 白箱使用手册`;
+    document.title = formatDocumentTitle(`${title} | 白箱使用手册`, APP_ENV);
     return () => {
       document.title = previousTitle;
     };

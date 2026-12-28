@@ -37,6 +37,41 @@ if (!entry?.isFile()) {
   throw new Error("dist 根目录缺少 index.html。");
 }
 
+const manifestPath = join(DIST_DIR, "version.json");
+const manifestEntry = await lstat(manifestPath).catch((error) => {
+  if (error.code === "ENOENT") return undefined;
+  throw error;
+});
+if (!manifestEntry?.isFile()) {
+  throw new Error("dist 根目录缺少 version.json。");
+}
+let manifest;
+try {
+  manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+} catch {
+  throw new Error("dist/version.json 不是合法的 JSON。");
+}
+if (typeof manifest !== "object" || manifest === null || Array.isArray(manifest)) {
+  throw new Error("dist/version.json 格式无效。");
+}
+if (manifest.environment !== "prod") {
+  const actualEnv =
+    typeof manifest.environment === "string" && manifest.environment.trim() !== ""
+      ? manifest.environment
+      : "未声明";
+  throw new Error(
+    `禁止将非正式环境构建产物作为正式包发布：dist/version.json environment 为 ${actualEnv}，要求为 prod。`,
+  );
+}
+if (manifest.version !== version) {
+  throw new Error(
+    `dist/version.json version (${String(manifest.version ?? "未声明")}) 与 package.json version (${version}) 不一致。`,
+  );
+}
+if (typeof manifest.buildTime !== "string" || manifest.buildTime.trim() === "") {
+  throw new Error("dist/version.json 缺少有效的 buildTime。");
+}
+
 await rm(OUTPUT_DIR, { recursive: true, force: true });
 await mkdir(OUTPUT_DIR);
 await execFileAsync("zip", ["-X", "-q", "-r", join("..", archivePath), "."], {
