@@ -1,10 +1,12 @@
-# 推送稳定版本 tag 后构建一次前端，并发布同一份 ZIP 到 GitHub 与 CNB。
+# 推送稳定版本 tag 后构建一次正式环境前端（VITE_APP_ENV=prod），并发布同一份 ZIP 到 GitHub 与 CNB。
 # 仓库级 Secret：
 #   GIT_PASSWORD       CNB 代码同步令牌，用户名固定为 cnb，需仓库读写权限。
 #   CNB_RELEASE_TOKEN  CNB Release 与附件令牌，需 repo-release:rw。
 # 仓库级 Variable：
 #   VITE_API_BASE_URL      构建时写入前端的后端接口地址。
 #   VITE_UMAMI_WEBSITE_ID  正式服 Umami 站点标识。与测试服不同；未配置则不注入统计脚本。
+#   VITE_UMAMI_DOMAINS     可选，正式服 Umami 上报域名白名单（逗号分隔）；未配置则不限制域名。
+# 打包前由 tools/release-package.mjs 校验 dist/version.json 的 environment 为 prod。
 name: Publish frontend package
 
 on:
@@ -57,15 +59,17 @@ jobs:
 
       - name: Build
         env:
+          VITE_APP_ENV: prod
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           VITE_UMAMI_WEBSITE_ID: ${{ vars.VITE_UMAMI_WEBSITE_ID }}
+          VITE_UMAMI_DOMAINS: ${{ vars.VITE_UMAMI_DOMAINS }}
         run: |
           set -euo pipefail
           if [[ -z "$VITE_API_BASE_URL" ]]; then
             echo "需要在 Actions Variables 配置 VITE_API_BASE_URL"
             exit 1
           fi
-          vp run --no-cache build
+          vp run --no-cache build:prod
 
       - name: Package
         id: names

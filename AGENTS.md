@@ -65,16 +65,18 @@ src/
 
 ## 开发命令
 
-| 命令                 | 说明                                              |
-| -------------------- | ------------------------------------------------- |
-| `vp dev`             | 启动开发服务器                                    |
-| `vp run build`       | 完整生产构建（`tsc && vp build`，交付前必跑）     |
-| `vp check`           | 格式 + lint + 类型检查（三合一）                  |
-| `vp test --run`      | 运行全量单元测试与组件/页面集成测试               |
-| `vp run test:e2e`    | 运行 Playwright PC 浏览器（1440×900）黑盒黄金链路 |
-| `vp lint src`        | 仅 lint                                           |
-| `vp fmt src --write` | 仅格式化并写入                                    |
-| `vp install <pkg>`   | 安装依赖（替代 pnpm add）                         |
+| 命令                 | 说明                                                      |
+| -------------------- | --------------------------------------------------------- |
+| `vp dev`             | 启动开发服务器                                            |
+| `vp run build:prod`  | 正式环境构建（`VITE_APP_ENV=prod`，交付前必跑）           |
+| `vp run build:test`  | 测试环境构建（`VITE_APP_ENV=test`，用于测试环境/EdgeOne） |
+| `vp run build`       | 按显式 `VITE_APP_ENV` 构建，缺少或非法时直接报错中止      |
+| `vp check`           | 格式 + lint + 类型检查（三合一）                          |
+| `vp test --run`      | 运行全量单元测试与组件/页面集成测试                       |
+| `vp run test:e2e`    | 运行 Playwright PC 浏览器（1440×900）黑盒黄金链路         |
+| `vp lint src`        | 仅 lint                                                   |
+| `vp fmt src --write` | 仅格式化并写入                                            |
+| `vp install <pkg>`   | 安装依赖（替代 pnpm add）                                 |
 
 **重要：** 禁止直接使用 `pnpm`/`npm`/`npx`，统一用 `vp`。  
 禁止单独安装 `vitest`、`oxlint`、`oxfmt`，它们已内置于 vp。
@@ -153,7 +155,7 @@ Merge commit 自动跳过校验。
    ```bash
    vp check
    vp test --run
-   vp run build
+   vp run build:prod
    vp run test:e2e
    ```
 

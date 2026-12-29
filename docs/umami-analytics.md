@@ -68,9 +68,9 @@ flowchart LR
   - **隐私保护**：防止 `/go?orgId=...&notificationId=...` 邮件跳转参数以及任务大厅、阻塞追踪、文件库等列表页的 `?keyword=...` 搜索词被原样写入统计库。
   - **报表聚合**：确保带筛选/分页参数的同一路由在 Umami Pages 报表中聚合为同一页面路径。
 - **分环境隔离**：
-  - **本地开发**：默认不配置 `VITE_UMAMI_WEBSITE_ID`，零网络请求。
-  - **测试服（SIT）**：在 EdgeOne Pages 构建环境变量中配置测试服专用站点 ID。
-  - **正式服（Prod）**：在 GitHub Actions 仓库级 Variable 中配置正式服专用 `VITE_UMAMI_WEBSITE_ID`（见 [.github/workflows/publish-frontend.yml](../.github/workflows/publish-frontend.yml)），严禁与测试服混用。
+  - **本地开发**：执行 `vp dev`，默认不配置 `VITE_UMAMI_WEBSITE_ID`，零网络请求。
+  - **测试服（SIT）**：在 EdgeOne Pages 使用 `vp run build:test`（`VITE_APP_ENV=test`）并在构建环境变量中配置测试服专用站点 ID。
+  - **正式服（Prod）**：在 GitHub Actions 使用 `vp run build:prod`（`VITE_APP_ENV=prod`），并在仓库级 Variable 中配置正式服专用 `VITE_UMAMI_WEBSITE_ID`（见 [.github/workflows/publish-frontend.yml](../.github/workflows/publish-frontend.yml)），严禁与测试服混用。
 
 ---
 

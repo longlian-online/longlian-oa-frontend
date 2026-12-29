@@ -59,8 +59,9 @@ jobs:
       - name: Build production bundle
         if: ${{ steps.target.outputs.live == '0' }}
         env:
+          VITE_APP_ENV: prod
           VITE_API_BASE_URL: ""
-        run: vp run --no-cache build
+        run: vp run --no-cache build:prod
 
       - name: Install Playwright headless Chromium
         run: vp exec playwright install --with-deps --only-shell chromium
@@ -86,7 +87,7 @@ jobs:
             echo "| --- | --- |"
             echo "| \`vp check\` | 格式（oxfmt）+ 静态检查（oxlint）+ 类型检查（含 E2E） |"
             echo "| \`vp test --run\` | 单元测试与页面/组件集成测试（Vitest） |"
-            echo "| \`vp run build\` | 实际生产构建（\`tsc -b && vp build\`） |"
+            echo "| \`vp run build:prod\` | 实际正式环境构建（\`tsc && vp build\`，注入 \`VITE_APP_ENV=prod\`） |"
             echo "| \`vp run test:e2e\` | PC 端 Chromium（1440×900）黑盒黄金链路验收 |"
           } >> "$GITHUB_STEP_SUMMARY"
 

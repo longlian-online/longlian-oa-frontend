@@ -21,6 +21,6 @@
 
 - [ ] `vp check`（全仓格式 + oxlint + 类型检查）：
 - [ ] `vp test --run`（全量单元与组件/页面测试，点名本次新增/修改的测试文件）：
-- [ ] `vp run build`（实际生产构建 `tsc && vp build`）：
+- [ ] `vp run build:prod`（实际正式环境构建，验证 `VITE_APP_ENV=prod` 与类型检查）：
 - [ ] `vp run test:e2e`（Playwright PC 1440×900 黑盒黄金链路）：
 - [ ] PC 浏览器视觉走查与 Impeccable 自检（涉及布局/UI 改动必填）：
