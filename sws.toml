@@ -32,29 +32,9 @@ destination = "/index.html"
 # /assets/* 沿用内置 cache-control-headers（200/304 为 max-age=31536000，404 为 no-cache）
 # 入口 HTML、清单、/vendor/* 与无哈希静态资源强制协商缓存（no-cache）
 [[advanced.headers]]
-source = "/index.html"
+source = "/{index.html,version.json,flyfish-viewer-assets.json,logo.webp,logo-test.webp,logo-full.webp,favicon.ico,favicon.svg,icons.svg}"
 headers = { Cache-Control = "no-cache" }
 
 [[advanced.headers]]
-source = "/version.json"
-headers = { Cache-Control = "no-cache" }
-
-[[advanced.headers]]
-source = "/flyfish-viewer-assets.json"
-headers = { Cache-Control = "no-cache" }
-
-[[advanced.headers]]
-source = "/vendor/**"
-headers = { Cache-Control = "no-cache" }
-
-[[advanced.headers]]
-source = "/docs/screenshots/**"
-headers = { Cache-Control = "no-cache" }
-
-[[advanced.headers]]
-source = "/{logo,logo-test,logo-full}.webp"
-headers = { Cache-Control = "no-cache" }
-
-[[advanced.headers]]
-source = "/{favicon.ico,favicon.svg,icons.svg}"
+source = "/{vendor,docs/screenshots}/**"
 headers = { Cache-Control = "no-cache" }

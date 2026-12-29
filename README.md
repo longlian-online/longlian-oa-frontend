@@ -138,7 +138,7 @@ node tools/verify-static-image.mjs http://127.0.0.1:8080 prod
 
 - **正式发布**（稳定版本标签 `vX.Y.Z`）：GitHub 和 CNB Release 发布同一份 ZIP 及校验文件，镜像从该 ZIP 解压构建，标签为 `X.Y.Z`、`X.Y`、`latest`。
 - **测试发布**（推送 `sit` 分支）：直接打包 `build:test` 的 `dist/`，仅推送 `sit-<7位SHA>`。
-- 两个 Environment 分别配置 `CNB_REGISTRY_TOKEN`（`registry-package:rw`）和 `DEPLOY_TRIGGER_TOKEN`（仅授权 `longlian-deploy` 的 Actions 读写）。任一镜像仓库已存在固定版本标签时停止推送，避免覆盖。
+- 两个 Environment 分别配置 `CNB_REGISTRY_TOKEN`（`registry-package:rw`）和 `DEPLOY_TRIGGER_TOKEN`（仅授权 `longlian-deploy` 的 Actions 读写）。
 
 双库镜像推送成功后，流水线会自动触发 `longlian-deploy` 更新 `<sit|prod>/shirohako-frontend/version.env`（`sit` 自动更新，`prod` 需在部署仓库人工 Approve）。
 

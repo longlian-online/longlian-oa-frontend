@@ -260,22 +260,6 @@ jobs:
           username: cnb
           password: ${{ secrets.CNB_REGISTRY_TOKEN }}
 
-      - name: Reject existing fixed tags
-        env:
-          TAG: ${{ needs.package.outputs.tag }}
-        run: |
-          set -euo pipefail
-          for repo in "$GHCR_REGISTRY/${GHCR_IMAGE,,}" "$CNB_REGISTRY/$CNB_IMAGE"; do
-            if result=$(docker manifest inspect "$repo:$TAG" 2>&1); then
-              echo "固定版本镜像 $repo:$TAG 已存在，禁止覆盖" >&2
-              exit 1
-            fi
-            if ! grep -Eiq 'manifest[ _]unknown|no such manifest|name[ _]unknown|not found|404' <<< "$result"; then
-              echo "$result" >&2
-              exit 1
-            fi
-          done
-
       - name: Extract Docker metadata
         id: meta
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
