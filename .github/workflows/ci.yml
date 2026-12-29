@@ -73,7 +73,7 @@ jobs:
           container=$(docker run -d -p 127.0.0.1:18080:8080 shirohako-frontend:ci)
           trap 'docker rm -f "$container" >/dev/null' EXIT
           base_url=http://127.0.0.1:18080
-          curl -fsS --retry 5 --retry-connrefused --retry-delay 1 "$base_url/healthz"
+          curl -fsS --retry 5 --retry-all-errors --retry-delay 1 "$base_url/healthz" >/dev/null
           node tools/verify-static-image.mjs "$base_url" prod
 
       - name: Install Playwright headless Chromium
