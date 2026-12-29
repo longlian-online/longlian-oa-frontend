@@ -17,9 +17,8 @@ function cache(response) {
   return response.headers.get("cache-control") ?? "";
 }
 
-const health = await request("/healthz");
-assert.equal((await health.text()).trim(), "ok");
-assert.match(cache(health), /\bno-store\b/i);
+const health = await request("/health");
+assert.equal((await health.text()).trim(), "OK");
 
 const version = await request("/version.json");
 assert.match(cache(version), /\bno-cache\b/i);
@@ -43,12 +42,13 @@ const script = index.toString().match(/<script\b[^>]*\bsrc=["'](\/assets\/[^"']+
 assert(script, "首页缺少 /assets/*.js 脚本");
 const asset = await request(script, 200, "HEAD");
 assert.match(asset.headers.get("content-type") ?? "", /javascript/i);
-assert.match(cache(asset), /\bimmutable\b/i);
 assert.match(cache(asset), /\bmax-age=31536000\b/i);
 
 const missing = await request("/assets/__missing_smoke_check__.js", 404);
-assert.doesNotMatch(cache(missing), /\bimmutable\b/i);
-await request("/vendor/__missing_smoke_check__.js", 404);
+assert.match(cache(missing), /\bno-cache\b/i);
+assert.doesNotMatch(cache(missing), /\bmax-age=31536000\b/i);
+const missingVendor = await request("/vendor/__missing_smoke_check__.js", 404);
+assert.match(cache(missingVendor), /\bno-cache\b/i);
 
 for (const [path, mime] of [
   ["/vendor/pdf/pdf.worker.mjs", /javascript/i],
@@ -65,6 +65,7 @@ for (const path of [
 ]) {
   const response = await request(path, 200, "HEAD");
   assert.match(response.headers.get("content-type") ?? "", /^image\/webp/i, path);
+  assert.match(cache(response), /\bno-cache\b/i, path);
 }
 
 console.log(`静态镜像冒烟校验通过：${env} ${manifest.version}`);

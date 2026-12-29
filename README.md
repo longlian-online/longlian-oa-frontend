@@ -120,7 +120,7 @@ VITE_API_PROXY_TARGET=http://127.0.0.1:10003 vp dev
 
 ### 生产静态容器镜像与自动发布
 
-仓库提供基于 Caddy（`caddy:2-alpine`）的非 root 生产静态镜像（[Dockerfile](./Dockerfile)、[Caddyfile](./Caddyfile)），监听 `:8080` 并提供 `/healthz` 探针、SPA 路由回退及分路径缓存策略：
+仓库提供基于 Static Web Server（`joseluisq/static-web-server:2`，`scratch` 极简镜像）的非 root 生产静态镜像（[Dockerfile](./Dockerfile)、[sws.toml](./sws.toml)），监听 `:8080` 并提供 `/health` 探针、SPA 路由重写及分路径缓存策略：
 
 ```bash
 # 1. 先构建静态产物（正式环境 build:prod，测试环境 build:test）
@@ -130,7 +130,7 @@ VITE_API_BASE_URL=https://api.example.com vp run build:prod
 docker build -t longlian-oa-frontend:local .
 docker run -d --rm --name shirohako-web -p 127.0.0.1:8080:8080 longlian-oa-frontend:local
 
-# 3. 执行静态镜像冒烟校验（/healthz、/version.json、缓存头、SPA 回退、MIME）
+# 3. 执行静态镜像冒烟校验（/health、/version.json、缓存头、SPA 回退、MIME）
 node tools/verify-static-image.mjs http://127.0.0.1:8080 prod
 ```
 
