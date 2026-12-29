@@ -1,6 +1,5 @@
-# prod / sit 的 VITE_* 与 CNB_REGISTRY_TOKEN 分别配置在对应 Environment。
+# prod / sit 的 VITE_*、CNB_REGISTRY_TOKEN 与 DEPLOY_TRIGGER_TOKEN 分别配置在对应 Environment。
 # GIT_PASSWORD 和 CNB_RELEASE_TOKEN 仅用于原有 CNB 代码同步及 Release 发布。
-# 部署仓库接入后再设置仓库级 Variable ENABLE_AUTO_DEPLOY=true 和 Environment Secret DEPLOY_TRIGGER_TOKEN。
 name: Publish and deploy frontend
 
 on:
@@ -306,7 +305,6 @@ jobs:
   notify-deploy:
     name: Notify deploy repo (${{ needs.package.outputs.env }})
     needs: [package, docker-image]
-    if: vars.ENABLE_AUTO_DEPLOY == 'true'
     environment: ${{ needs.package.outputs.env }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
