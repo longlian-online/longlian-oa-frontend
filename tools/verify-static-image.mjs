@@ -275,22 +275,8 @@ export async function verifyStaticServer({
   }
 
   // 4. / 与 SPA 深链（含与 public/docs 同名的 /docs、/docs/，确保不触发 301 重定向）
-  const rootRes = await requestPath(normalizedBaseUrl, "/", fetchImpl);
-  if (rootRes.status !== 200) {
-    throw new Error(`/ 返回 HTTP ${rootRes.status}，期望 200。`);
-  }
-  const rootContentType = rootRes.headers.get("content-type") ?? "";
-  if (!rootContentType.toLowerCase().includes("text/html")) {
-    throw new Error(`/ Content-Type 异常："${rootContentType}"。`);
-  }
-  const rootCache = rootRes.headers.get("cache-control");
-  if (!hasCacheDirective(rootCache, "no-cache")) {
-    throw new Error(`/ 缺少 Cache-Control: no-cache，实际 "${String(rootCache)}"。`);
-  }
-  const rootHtml = await rootRes.text();
-  assertSpaHtmlForEnv(rootHtml, expectedEnv, "/");
-
-  for (const spaPath of ["/dashboard/task-plaza", "/docs", "/docs/"]) {
+  let rootHtml = "";
+  for (const spaPath of ["/", "/dashboard/task-plaza", "/docs", "/docs/"]) {
     const spaRes = await requestPath(normalizedBaseUrl, spaPath, fetchImpl);
     if (spaRes.status !== 200) {
       throw new Error(`SPA 路由 ${spaPath} 返回 HTTP ${spaRes.status}，期望 200（禁止重定向）。`);
@@ -307,6 +293,9 @@ export async function verifyStaticServer({
     }
     const spaHtml = await spaRes.text();
     assertSpaHtmlForEnv(spaHtml, expectedEnv, spaPath);
+    if (spaPath === "/") {
+      rootHtml = spaHtml;
+    }
   }
 
   // 5. 已存在的哈希静态资源应长缓存 immutable

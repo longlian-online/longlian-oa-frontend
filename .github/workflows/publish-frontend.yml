@@ -450,18 +450,13 @@ jobs:
           username: cnb
           password: ${{ secrets.CNB_REGISTRY_TOKEN }}
 
-      - name: Check prod fixed tag immutability
+      - name: Check fixed tag immutability
         id: immutability
         env:
           TARGET_ENV: ${{ needs.prepare.outputs.env }}
           TARGET_TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           set -Eeuo pipefail
-          if [[ "$TARGET_ENV" != "prod" ]]; then
-            echo "mode=build-and-push-both" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
           ghcr_repo="${GHCR_IMAGE,,}"
           ghcr_fixed="${GHCR_REGISTRY}/${ghcr_repo}:${TARGET_TAG}"
           cnb_fixed="${CNB_REGISTRY}/${CNB_IMAGE}:${TARGET_TAG}"
@@ -485,6 +480,15 @@ jobs:
           ghcr_state=$(inspect_image "$ghcr_fixed")
           cnb_state=$(inspect_image "$cnb_fixed")
 
+          if [[ "$TARGET_ENV" == "sit" ]]; then
+            if [[ "$ghcr_state" == "exists" || "$cnb_state" == "exists" ]]; then
+              echo "测试镜像不可变标签 :${TARGET_TAG} 已存在（GHCR=${ghcr_state}，CNB=${cnb_state}），禁止覆盖已有 sit-<SHA> 镜像；如需重新发布请推送新提交生成新的 SHA 标签。" >&2
+              exit 1
+            fi
+            echo "mode=build-and-push-both" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           if [[ "$ghcr_state" == "exists" && "$cnb_state" == "exists" ]]; then
             echo "固定版本镜像 :${TARGET_TAG} 已在 GHCR 和 CNB 发布，禁止覆盖已发布的正式版本镜像；如需修复请发新补丁版本。" >&2
             exit 1
@@ -504,25 +508,12 @@ jobs:
             echo "mode=build-and-push-both" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Extract Docker metadata (GHCR)
-        id: meta_ghcr
+      - name: Extract Docker metadata
+        id: meta
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         with:
-          images: |
-            ${{ env.GHCR_REGISTRY }}/${{ env.GHCR_IMAGE }}
+          images: shirohako-frontend
           # sit 与预发布标签不能带上 latest，避免覆盖生产浮动标签。
-          flavor: |
-            latest=${{ needs.prepare.outputs.env == 'prod' && !contains(github.ref_name, '-') }}
-          tags: |
-            type=raw,value=${{ needs.prepare.outputs.tag }}
-            type=semver,pattern={{major}}.{{minor}},enable=${{ needs.prepare.outputs.env == 'prod' }}
-
-      - name: Extract Docker metadata (CNB)
-        id: meta_cnb
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
-        with:
-          images: |
-            ${{ env.CNB_REGISTRY }}/${{ env.CNB_IMAGE }}
           flavor: |
             latest=${{ needs.prepare.outputs.env == 'prod' && !contains(github.ref_name, '-') }}
           tags: |
@@ -542,7 +533,7 @@ jobs:
           load: true
           push: false
           tags: shirohako-frontend:verified
-          labels: ${{ steps.meta_ghcr.outputs.labels }}
+          labels: ${{ steps.meta.outputs.labels }}
 
       - name: Pull existing immutable image for partial-push recovery
         if: steps.immutability.outputs.mode == 'sync-from-ghcr' || steps.immutability.outputs.mode == 'sync-from-cnb'
@@ -574,29 +565,28 @@ jobs:
             exit 1
           fi
 
-      - name: Push verified image to GHCR
-        if: steps.immutability.outputs.mode != 'sync-from-ghcr'
+      - name: Push verified image to GHCR and CNB
         env:
-          TAGS: ${{ steps.meta_ghcr.outputs.tags }}
+          MODE: ${{ steps.immutability.outputs.mode }}
+          RAW_TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           set -Eeuo pipefail
-          while IFS= read -r tag; do
-            [[ -n "$tag" ]] || continue
-            docker tag shirohako-frontend:verified "$tag"
-            docker push "$tag"
-          done <<< "$TAGS"
+          push_registry() {
+            local repo="$1"
+            while IFS= read -r entry; do
+              [[ -n "$entry" ]] || continue
+              local tag="${entry#*:}"
+              docker tag shirohako-frontend:verified "${repo}:${tag}"
+              docker push "${repo}:${tag}"
+            done <<< "$RAW_TAGS"
+          }
 
-      - name: Push verified image to CNB
-        if: steps.immutability.outputs.mode != 'sync-from-cnb'
-        env:
-          TAGS: ${{ steps.meta_cnb.outputs.tags }}
-        run: |
-          set -Eeuo pipefail
-          while IFS= read -r tag; do
-            [[ -n "$tag" ]] || continue
-            docker tag shirohako-frontend:verified "$tag"
-            docker push "$tag"
-          done <<< "$TAGS"
+          if [[ "$MODE" != "sync-from-ghcr" ]]; then
+            push_registry "${GHCR_REGISTRY}/${GHCR_IMAGE,,}"
+          fi
+          if [[ "$MODE" != "sync-from-cnb" ]]; then
+            push_registry "${CNB_REGISTRY}/${CNB_IMAGE}"
+          fi
 
   notify-deploy:
     name: Notify deploy repo (${{ needs.prepare.outputs.env }})
