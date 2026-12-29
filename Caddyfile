@@ -29,35 +29,23 @@
 	}
 
 	handle /vendor/* {
+		header Cache-Control "no-cache"
 		file_server
 	}
 
 	handle {
-		route {
-			@spa_entry {
-				path / /index.html
-			}
-			handle @spa_entry {
-				rewrite * /index.html
-				header Cache-Control "no-cache"
-				file_server
-			}
+		@static_file {
+			not path */ /index.html
+			file {path}
+		}
+		handle @static_file {
+			file_server
+		}
 
-			@static_file {
-				not path */
-				file {
-					try_files {path}
-				}
-			}
-			handle @static_file {
-				file_server
-			}
-
-			handle {
-				rewrite * /index.html
-				header Cache-Control "no-cache"
-				file_server
-			}
+		handle {
+			rewrite * /index.html
+			header Cache-Control "no-cache"
+			file_server
 		}
 	}
 }

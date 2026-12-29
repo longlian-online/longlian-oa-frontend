@@ -56,6 +56,15 @@ for (const [path, mime] of [
 ]) {
   const response = await request(path, 200, "HEAD");
   assert.match(response.headers.get("content-type") ?? "", mime, path);
+  assert.match(cache(response), /\bno-cache\b/i, path);
+}
+
+for (const path of [
+  env === "test" ? "/logo-test.webp" : "/logo.webp",
+  "/docs/screenshots/base-tasks.webp",
+]) {
+  const response = await request(path, 200, "HEAD");
+  assert.match(response.headers.get("content-type") ?? "", /^image\/webp/i, path);
 }
 
 console.log(`静态镜像冒烟校验通过：${env} ${manifest.version}`);
