@@ -1,33 +1,109 @@
-# 推送稳定版本 tag 后构建一次正式环境前端（VITE_APP_ENV=prod），并发布同一份 ZIP 到 GitHub 与 CNB。
-# 仓库级 Secret：
+# 两种发布，互不覆盖对方的标签，构建并推送完成后按需通知 longlian-online/longlian-deploy：
+# 1. 推送稳定语义版本 tag（v*.*.*）：
+#    - 使用 prod Environment 变量执行 build:prod（VITE_APP_ENV=prod），产出一份 Release ZIP；
+#    - 发布 ZIP 到 GitHub Release 与 CNB Release；
+#    - 复用同一份 Release ZIP 打包 Caddy 静态镜像（linux/amd64），经冒烟校验后推送到 GHCR 与 CNB：
+#      :<version> :<major>.<minor> :latest（禁止覆盖已发布的固定版本镜像）
+#    - 若仓库 Variable ENABLE_AUTO_DEPLOY=true，通知部署仓库 prod 环境（创建/更新独立发布 PR）。
+# 2. 推送到 sit 分支（含合并）：
+#    - 使用 sit Environment 变量执行 build:test（VITE_APP_ENV=test）；
+#    - 打包 Caddy 静态镜像（linux/amd64），经冒烟校验后推送不可变 SHA 标签到 GHCR 与 CNB：
+#      :sit-<7位SHA>（不打 :sit 或 :latest，不发布 Release ZIP）
+#    - 若仓库 Variable ENABLE_AUTO_DEPLOY=true，通知部署仓库 sit 环境自动更新。
+#
+# 镜像（linux/amd64）：
+#   ghcr.io/<owner>/<repo>
+#   docker.cnb.cool/longlian.online/longlian-oa-frontend
+#
+# 仓库级 Secret（Settings → Secrets and variables → Actions）：
 #   GIT_PASSWORD       CNB 代码同步令牌，用户名固定为 cnb，需仓库读写权限。
 #   CNB_RELEASE_TOKEN  CNB Release 与附件令牌，需 repo-release:rw。
 # 仓库级 Variable：
-#   VITE_API_BASE_URL      构建时写入前端的后端接口地址。
-#   VITE_UMAMI_WEBSITE_ID  正式服 Umami 站点标识。与测试服不同；未配置则不注入统计脚本。
-#   VITE_UMAMI_DOMAINS     可选，正式服 Umami 上报域名白名单（逗号分隔）；未配置则不限制域名。
-# 打包前由 tools/release-package.mjs 校验 dist/version.json 的 environment 为 prod。
-name: Publish frontend package
+#   ENABLE_AUTO_DEPLOY 设为 true 时启用向 longlian-deploy 发送 workflow_dispatch；未配置或 false 时跳过（过渡期）。
+# Environment（prod 仅允许 v*.*.* tag；sit 仅允许 sit 分支；务必删除仓库级 VITE_* 防静默回落）：
+#   Environment Secrets：
+#     CNB_REGISTRY_TOKEN    CNB Docker 制品库令牌（用户名固定 cnb；最小权限 registry-package:rw）
+#     DEPLOY_TRIGGER_TOKEN  GitHub Fine-grained PAT（仅 longlian-online/longlian-deploy 的 Actions: Read and write）
+#   Environment Variables：
+#     VITE_API_BASE_URL      必填，构建时写入前端的后端接口地址（prod / sit 各自独立）
+#     VITE_UMAMI_WEBSITE_ID  可选，对应环境专用的 Umami 站点标识；未配置则不注入统计脚本
+#     VITE_UMAMI_DOMAINS     可选，对应环境专用的 Umami 上报域名白名单（逗号分隔）
+#
+# 安全约束：仅监听受保护的 push（sit 分支与 v*.*.* 标签），严禁使用 pull_request_target。
+name: Publish and deploy frontend
 
 on:
   push:
-    tags: ["v*.*.*"]
+    tags:
+      - "v*.*.*"
+    branches:
+      - sit
 
 permissions:
   contents: read
 
 concurrency:
-  group: frontend-release-${{ github.ref }}
+  group: frontend-publish-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  GHCR_REGISTRY: ghcr.io
+  CNB_REGISTRY: docker.cnb.cool
+  GHCR_IMAGE: ${{ github.repository }}
+  CNB_IMAGE: longlian.online/longlian-oa-frontend
+  PROJECT_NAME: shirohako-frontend
+  DEPLOY_REPO: longlian-online/longlian-deploy
+
 jobs:
-  package:
-    name: Build package
+  prepare:
+    name: Resolve target env and tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      env: ${{ steps.target.outputs.env }}
+      app_env: ${{ steps.target.outputs.app_env }}
+      tag: ${{ steps.target.outputs.tag }}
+    steps:
+      - name: Determine target env and tag
+        id: target
+        run: |
+          set -Eeuo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              echo "正式发布标签必须为稳定语义版本（如 v1.2.3），实际：${GITHUB_REF_NAME}" >&2
+              exit 1
+            fi
+            target_env="prod"
+            app_env="prod"
+            target_tag="${GITHUB_REF_NAME#v}"
+          elif [[ "$GITHUB_REF" == "refs/heads/sit" ]]; then
+            target_env="sit"
+            app_env="test"
+            target_tag="sit-${GITHUB_SHA:0:7}"
+          else
+            echo "Unsupported ref: ${GITHUB_REF}" >&2
+            exit 1
+          fi
+          if [[ ! "$target_tag" =~ ^[a-zA-Z0-9._-]+$ ]]; then
+            echo "Invalid image tag: ${target_tag}" >&2
+            exit 1
+          fi
+          {
+            echo "env=${target_env}"
+            echo "app_env=${app_env}"
+            echo "tag=${target_tag}"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ needs.prepare.outputs.env }})
+    needs: prepare
+    environment: ${{ needs.prepare.outputs.env }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
       archive: ${{ steps.names.outputs.archive }}
       checksum: ${{ steps.names.outputs.checksum }}
+      reused_release: ${{ steps.existing_release.outputs.reused }}
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -35,7 +111,8 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: Validate release tag
+      - name: Validate prod release tag
+        if: needs.prepare.outputs.env == 'prod'
         env:
           TAG: ${{ github.ref_name }}
         run: |
@@ -46,7 +123,73 @@ jobs:
           git fetch origin main
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
 
+      - name: Reuse existing published GitHub Release ZIP if present
+        id: existing_release
+        if: needs.prepare.outputs.env == 'prod'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          archive="longlian-oa-frontend-${TAG}.zip"
+          checksum="${archive}.sha256"
+
+          if ! meta=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish,assets 2>&1); then
+            if grep -Eiq 'release not found|HTTP 404|not found' <<< "$meta"; then
+              echo "reused=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "查询 GitHub Release ${TAG} 状态失败（非 404，拒绝误判为未发布）：" >&2
+            echo "$meta" >&2
+            exit 1
+          fi
+
+          is_draft=$(jq -r '.isDraft' <<< "$meta")
+          if [[ "$is_draft" == "true" ]]; then
+            echo "reused=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          commitish=$(jq -r '.targetCommitish // ""' <<< "$meta")
+          if [[ "$commitish" =~ ^[0-9a-f]{40}$ && "$commitish" != "$GITHUB_SHA" ]]; then
+            echo "已发布的 GitHub Release ${TAG} 指向提交 ${commitish}，与当前 ${GITHUB_SHA} 不一致，拒绝继续。" >&2
+            exit 1
+          fi
+
+          has_archive=$(jq -r --arg name "$archive" '[.assets[].name] | index($name) != null' <<< "$meta")
+          has_checksum=$(jq -r --arg name "$checksum" '[.assets[].name] | index($name) != null' <<< "$meta")
+          if [[ "$has_archive" != "true" || "$has_checksum" != "true" ]]; then
+            echo "已发布的 GitHub Release ${TAG} 缺少完整的 ZIP 或校验文件，请人工核查后再重试。" >&2
+            exit 1
+          fi
+
+          rm -rf release
+          mkdir -p release
+          gh release download "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "$archive" \
+            --pattern "$checksum" \
+            --dir release
+          (cd release && sha256sum --check --strict "$checksum")
+
+          verify_dir=$(mktemp -d)
+          trap 'rm -rf "$verify_dir"' EXIT
+          unzip -q "release/${archive}" -d "$verify_dir"
+          node -e '
+            const fs = require("node:fs");
+            const manifest = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const expectedVersion = process.argv[2];
+            if (manifest.environment !== "prod" || manifest.version !== expectedVersion || !manifest.buildTime) {
+              console.error("已发布 Release ZIP 内的 version.json 校验失败:", manifest);
+              process.exit(1);
+            }
+          ' "${verify_dir}/version.json" "${TAG#v}"
+
+          echo "检测到已发布的 GitHub Release ${TAG}，直接复用原 ZIP 与校验文件以保证与镜像字节一致。"
+          echo "reused=true" >> "$GITHUB_OUTPUT"
+
       - name: Set up Vite+
+        if: steps.existing_release.outputs.reused != 'true'
         uses: voidzero-dev/setup-vp@6eb3ef76e48ad5aca2d217e4ee277786b3865699 # v0.3.1
         with:
           node-version: "24.21.0"
@@ -55,34 +198,67 @@ jobs:
           run-install: false
 
       - name: Install dependencies
+        if: steps.existing_release.outputs.reused != 'true'
         run: vp install --frozen-lockfile --ignore-scripts
 
       - name: Build
+        if: steps.existing_release.outputs.reused != 'true'
         env:
-          VITE_APP_ENV: prod
+          TARGET_ENV: ${{ needs.prepare.outputs.env }}
+          VITE_APP_ENV: ${{ needs.prepare.outputs.app_env }}
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           VITE_UMAMI_WEBSITE_ID: ${{ vars.VITE_UMAMI_WEBSITE_ID }}
           VITE_UMAMI_DOMAINS: ${{ vars.VITE_UMAMI_DOMAINS }}
         run: |
           set -euo pipefail
-          if [[ -z "$VITE_API_BASE_URL" ]]; then
-            echo "需要在 Actions Variables 配置 VITE_API_BASE_URL"
+          trimmed_api_url="$(printf '%s' "$VITE_API_BASE_URL" | xargs)"
+          if [[ -z "$trimmed_api_url" ]]; then
+            echo "需要在 GitHub Environment (${TARGET_ENV}) Variables 配置非空的 VITE_API_BASE_URL" >&2
             exit 1
           fi
-          vp run --no-cache build:prod
+          vp run --no-cache "build:${VITE_APP_ENV}"
 
-      - name: Package
+      - name: Package prod release
+        if: needs.prepare.outputs.env == 'prod' && steps.existing_release.outputs.reused != 'true'
+        run: node tools/release-package.mjs
+
+      - name: Set prod package outputs
         id: names
+        if: needs.prepare.outputs.env == 'prod'
         run: |
           set -euo pipefail
-          node tools/release-package.mjs
           archive="longlian-oa-frontend-${GITHUB_REF_NAME}.zip"
           {
             echo "archive=${archive}"
             echo "checksum=${archive}.sha256"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Upload package
+      - name: Validate sit dist
+        if: needs.prepare.outputs.env == 'sit'
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          test -f dist/version.json
+          node -e '
+            const fs = require("node:fs");
+            const manifest = JSON.parse(fs.readFileSync("dist/version.json", "utf8"));
+            if (manifest.environment !== "test") {
+              console.error("sit 构建产物 environment 必须为 test，实际：", manifest.environment);
+              process.exit(1);
+            }
+            if (typeof manifest.buildTime !== "string" || manifest.buildTime.trim() === "") {
+              console.error("sit 构建产物缺少有效的 buildTime。");
+              process.exit(1);
+            }
+            const html = fs.readFileSync("dist/index.html", "utf8");
+            if (!html.includes("<title>【测试】白箱</title>") || !html.includes("href=\"/logo-test.webp\"")) {
+              console.error("sit 构建产物 dist/index.html 缺少测试环境标题或图标标识。");
+              process.exit(1);
+            }
+          '
+
+      - name: Upload prod release package
+        if: needs.prepare.outputs.env == 'prod'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: frontend-release
@@ -91,32 +267,49 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+      - name: Upload sit dist
+        if: needs.prepare.outputs.env == 'sit'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: frontend-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
   github-release:
     name: Publish GitHub Release
-    needs: package
+    needs: [prepare, build]
+    if: needs.prepare.outputs.env == 'prod'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
     steps:
+      - name: Skip if release already published
+        if: needs.build.outputs.reused_release == 'true'
+        run: echo "GitHub Release ${GITHUB_REF_NAME} 已发布，复用原发布包，跳过重复创建。"
+
       - name: Download package
+        if: needs.build.outputs.reused_release != 'true'
         uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: frontend-release
           path: release
 
       - name: Verify checksum
+        if: needs.build.outputs.reused_release != 'true'
         run: |
           set -euo pipefail
           cd release
-          sha256sum --check --strict "${{ needs.package.outputs.checksum }}"
+          sha256sum --check --strict "${{ needs.build.outputs.checksum }}"
 
       - name: Publish release
+        if: needs.build.outputs.reused_release != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          ARCHIVE: ${{ needs.package.outputs.archive }}
-          CHECKSUM: ${{ needs.package.outputs.checksum }}
+          ARCHIVE: ${{ needs.build.outputs.archive }}
+          CHECKSUM: ${{ needs.build.outputs.checksum }}
         run: |
           set -euo pipefail
           notes="$(printf '%s\n' \
@@ -135,9 +328,12 @@ jobs:
 
   cnb-release:
     name: Publish CNB Release
-    needs: [package, github-release]
+    needs: [prepare, build, github-release]
+    if: needs.prepare.outputs.env == 'prod'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - name: Checkout release tooling
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -156,7 +352,7 @@ jobs:
         run: |
           set -euo pipefail
           cd release
-          sha256sum --check --strict "${{ needs.package.outputs.checksum }}"
+          sha256sum --check --strict "${{ needs.build.outputs.checksum }}"
 
       - name: Sync to CNB Repository
         uses: docker://tencentcom/git-sync@sha256:b7c4672616ddea5b89948dcd034610b29d37d8430e74b4bc83b421c963c25f77 # latest
@@ -173,6 +369,264 @@ jobs:
           CNB_TOKEN: ${{ secrets.CNB_RELEASE_TOKEN }}
           TAG: ${{ github.ref_name }}
           COMMIT: ${{ github.sha }}
-          ARCHIVE: ${{ needs.package.outputs.archive }}
-          CHECKSUM: ${{ needs.package.outputs.checksum }}
+          ARCHIVE: ${{ needs.build.outputs.archive }}
+          CHECKSUM: ${{ needs.build.outputs.checksum }}
         run: node tools/cnb-release.mjs "release/${ARCHIVE}" "release/${CHECKSUM}"
+
+  docker-image:
+    name: Build, verify and push Docker image (${{ needs.prepare.outputs.env }})
+    needs: [prepare, build]
+    environment: ${{ needs.prepare.outputs.env }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Download prod release package
+        if: needs.prepare.outputs.env == 'prod'
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: frontend-release
+          path: release
+
+      - name: Verify checksum and unpack prod dist
+        if: needs.prepare.outputs.env == 'prod'
+        env:
+          ARCHIVE: ${{ needs.build.outputs.archive }}
+          CHECKSUM: ${{ needs.build.outputs.checksum }}
+        run: |
+          set -euo pipefail
+          (cd release && sha256sum --check --strict "$CHECKSUM")
+          rm -rf dist
+          mkdir -p dist
+          unzip -q "release/${ARCHIVE}" -d dist
+          test -f dist/index.html
+          test -f dist/version.json
+
+      - name: Download sit dist
+        if: needs.prepare.outputs.env == 'sit'
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: frontend-dist
+          path: dist
+
+      - name: Verify unpacked dist
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          test -f dist/version.json
+
+      - name: Check CNB registry token
+        env:
+          TARGET_ENV: ${{ needs.prepare.outputs.env }}
+          CNB_REGISTRY_TOKEN: ${{ secrets.CNB_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CNB_REGISTRY_TOKEN" ]]; then
+            echo "需要在 GitHub Environment (${TARGET_ENV}) Secrets 配置 CNB_REGISTRY_TOKEN" >&2
+            exit 1
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4
+        with:
+          registry: ${{ env.GHCR_REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to CNB
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4
+        with:
+          registry: ${{ env.CNB_REGISTRY }}
+          username: cnb
+          password: ${{ secrets.CNB_REGISTRY_TOKEN }}
+
+      - name: Check prod fixed tag immutability
+        id: immutability
+        env:
+          TARGET_ENV: ${{ needs.prepare.outputs.env }}
+          TARGET_TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -Eeuo pipefail
+          if [[ "$TARGET_ENV" != "prod" ]]; then
+            echo "mode=build-and-push-both" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          ghcr_repo="${GHCR_IMAGE,,}"
+          ghcr_fixed="${GHCR_REGISTRY}/${ghcr_repo}:${TARGET_TAG}"
+          cnb_fixed="${CNB_REGISTRY}/${CNB_IMAGE}:${TARGET_TAG}"
+
+          inspect_image() {
+            local ref="$1"
+            local output
+            if output=$(docker manifest inspect "$ref" 2>&1); then
+              echo "exists"
+              return 0
+            fi
+            if grep -Eiq 'manifest unknown|no such manifest|not found|name unknown|404' <<< "$output"; then
+              echo "missing"
+              return 0
+            fi
+            echo "探测镜像 ${ref} 状态失败（非 404，拒绝误判为不存在）：" >&2
+            echo "$output" >&2
+            return 1
+          }
+
+          ghcr_state=$(inspect_image "$ghcr_fixed")
+          cnb_state=$(inspect_image "$cnb_fixed")
+
+          if [[ "$ghcr_state" == "exists" && "$cnb_state" == "exists" ]]; then
+            echo "固定版本镜像 :${TARGET_TAG} 已在 GHCR 和 CNB 发布，禁止覆盖已发布的正式版本镜像；如需修复请发新补丁版本。" >&2
+            exit 1
+          elif [[ "$ghcr_state" == "exists" ]]; then
+            echo "检测到 GHCR 已存在不可变镜像 ${ghcr_fixed}，仅校验并同步至 CNB，禁止覆盖 GHCR。"
+            {
+              echo "mode=sync-from-ghcr"
+              echo "source_image=${ghcr_fixed}"
+            } >> "$GITHUB_OUTPUT"
+          elif [[ "$cnb_state" == "exists" ]]; then
+            echo "检测到 CNB 已存在不可变镜像 ${cnb_fixed}，仅校验并同步至 GHCR，禁止覆盖 CNB。"
+            {
+              echo "mode=sync-from-cnb"
+              echo "source_image=${cnb_fixed}"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=build-and-push-both" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Extract Docker metadata (GHCR)
+        id: meta_ghcr
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        with:
+          images: |
+            ${{ env.GHCR_REGISTRY }}/${{ env.GHCR_IMAGE }}
+          # sit 与预发布标签不能带上 latest，避免覆盖生产浮动标签。
+          flavor: |
+            latest=${{ needs.prepare.outputs.env == 'prod' && !contains(github.ref_name, '-') }}
+          tags: |
+            type=raw,value=${{ needs.prepare.outputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},enable=${{ needs.prepare.outputs.env == 'prod' }}
+
+      - name: Extract Docker metadata (CNB)
+        id: meta_cnb
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        with:
+          images: |
+            ${{ env.CNB_REGISTRY }}/${{ env.CNB_IMAGE }}
+          flavor: |
+            latest=${{ needs.prepare.outputs.env == 'prod' && !contains(github.ref_name, '-') }}
+          tags: |
+            type=raw,value=${{ needs.prepare.outputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},enable=${{ needs.prepare.outputs.env == 'prod' }}
+
+      - name: Build static image locally (single build)
+        if: steps.immutability.outputs.mode == 'build-and-push-both'
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          # 显式指定本地目录为构建上下文，确保打包前序步骤解压/下载的 dist/。
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          # CNB Docker 制品库拒绝 Buildx 默认附带的 provenance attestation。
+          provenance: false
+          load: true
+          push: false
+          tags: shirohako-frontend:verified
+          labels: ${{ steps.meta_ghcr.outputs.labels }}
+
+      - name: Pull existing immutable image for partial-push recovery
+        if: steps.immutability.outputs.mode == 'sync-from-ghcr' || steps.immutability.outputs.mode == 'sync-from-cnb'
+        env:
+          SOURCE_IMAGE: ${{ steps.immutability.outputs.source_image }}
+        run: |
+          set -euo pipefail
+          docker pull --platform linux/amd64 "$SOURCE_IMAGE"
+          docker tag "$SOURCE_IMAGE" shirohako-frontend:verified
+
+      - name: Smoke-verify static container image
+        env:
+          APP_ENV: ${{ needs.prepare.outputs.app_env }}
+        run: |
+          set -Eeuo pipefail
+          container_name="shirohako-frontend-smoke"
+          cleanup() {
+            docker rm -f "$container_name" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          docker run -d --name "$container_name" -p 127.0.0.1:18080:8080 shirohako-frontend:verified
+          if ! node tools/verify-static-image.mjs \
+            http://127.0.0.1:18080 \
+            "$APP_ENV" \
+            --expected-version-json dist/version.json; then
+            echo "=== Container logs ===" >&2
+            docker logs "$container_name" >&2 || true
+            exit 1
+          fi
+
+      - name: Push verified image to GHCR
+        if: steps.immutability.outputs.mode != 'sync-from-ghcr'
+        env:
+          TAGS: ${{ steps.meta_ghcr.outputs.tags }}
+        run: |
+          set -Eeuo pipefail
+          while IFS= read -r tag; do
+            [[ -n "$tag" ]] || continue
+            docker tag shirohako-frontend:verified "$tag"
+            docker push "$tag"
+          done <<< "$TAGS"
+
+      - name: Push verified image to CNB
+        if: steps.immutability.outputs.mode != 'sync-from-cnb'
+        env:
+          TAGS: ${{ steps.meta_cnb.outputs.tags }}
+        run: |
+          set -Eeuo pipefail
+          while IFS= read -r tag; do
+            [[ -n "$tag" ]] || continue
+            docker tag shirohako-frontend:verified "$tag"
+            docker push "$tag"
+          done <<< "$TAGS"
+
+  notify-deploy:
+    name: Notify deploy repo (${{ needs.prepare.outputs.env }})
+    needs: [prepare, docker-image]
+    if: vars.ENABLE_AUTO_DEPLOY == 'true'
+    environment: ${{ needs.prepare.outputs.env }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    concurrency:
+      group: deploy-notify-${{ needs.prepare.outputs.env }}
+      cancel-in-progress: false
+    steps:
+      - name: Trigger longlian-deploy workflow_dispatch
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_TRIGGER_TOKEN }}
+          TARGET_ENV: ${{ needs.prepare.outputs.env }}
+          TARGET_TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -Eeuo pipefail
+          : "${GH_TOKEN:?DEPLOY_TRIGGER_TOKEN is required}"
+          payload=$(jq -n \
+            --arg ref "main" \
+            --arg env "$TARGET_ENV" \
+            --arg project "$PROJECT_NAME" \
+            --arg tag "$TARGET_TAG" \
+            '{ref: $ref, inputs: {env: $env, project: $project, tag: $tag}}')
+          curl -sS -L --fail-with-body -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${DEPLOY_REPO}/actions/workflows/deploy-dispatch.yml/dispatches" \
+            -d "$payload"

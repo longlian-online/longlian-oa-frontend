@@ -69,8 +69,8 @@ flowchart LR
   - **报表聚合**：确保带筛选/分页参数的同一路由在 Umami Pages 报表中聚合为同一页面路径。
 - **分环境隔离**：
   - **本地开发**：执行 `vp dev`，默认不配置 `VITE_UMAMI_WEBSITE_ID`，零网络请求。
-  - **测试服（SIT）**：在 EdgeOne Pages 使用 `vp run build:test`（`VITE_APP_ENV=test`）并在构建环境变量中配置测试服专用站点 ID。
-  - **正式服（Prod）**：在 GitHub Actions 使用 `vp run build:prod`（`VITE_APP_ENV=prod`），并在仓库级 Variable 中配置正式服专用 `VITE_UMAMI_WEBSITE_ID`（见 [.github/workflows/publish-frontend.yml](../.github/workflows/publish-frontend.yml)），严禁与测试服混用。
+  - **测试服（SIT）**：在 GitHub Actions（`sit` 分支）使用 `vp run build:test`（`VITE_APP_ENV=test`），并在 `sit` Environment Variables 中配置测试服专用 `VITE_UMAMI_WEBSITE_ID`（及可选 `VITE_UMAMI_DOMAINS`）。
+  - **正式服（Prod）**：在 GitHub Actions（`v*.*.*` tag）使用 `vp run build:prod`（`VITE_APP_ENV=prod`），并在 `prod` Environment Variables 中配置正式服专用 `VITE_UMAMI_WEBSITE_ID`（见 [.github/workflows/publish-frontend.yml](../.github/workflows/publish-frontend.yml)），同时删除仓库级 `VITE_*` 变量，严禁与测试服混用。
 
 ---
 

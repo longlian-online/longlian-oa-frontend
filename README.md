@@ -105,18 +105,39 @@ VITE_API_PROXY_TARGET=http://127.0.0.1:10003 vp dev
 
 构建阶段通过 `VITE_APP_ENV` 显式区分环境，**未传入或值非法时直接终止构建**，避免误发到错误环境：
 
-| 环境 | 环境标识 (`VITE_APP_ENV`) | 命令                | 部署渠道       | API 与 Umami 配置                                                                                                                  | 页面标题 / 图标                                                                |
-| ---- | ------------------------- | ------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| 正式 | `prod`                    | `vp run build:prod` | GitHub Actions | 在仓库 Actions Variables 配置正式服 `VITE_API_BASE_URL`（必填）与正式服专用 `VITE_UMAMI_WEBSITE_ID`（及可选 `VITE_UMAMI_DOMAINS`） | `白箱` / 白色方块（`/logo.webp`）                                              |
-| 测试 | `test`                    | `vp run build:test` | EdgeOne Pages  | 在部署平台环境变量中单独配置测试服 `VITE_API_BASE_URL` 与测试服专用 `VITE_UMAMI_WEBSITE_ID`（严禁复用正式服配置）                  | `【测试】白箱` / 橙色方块（`/logo-test.webp`），使用手册同步带 `【测试】` 前缀 |
-| 本地 | 默认 `dev`                | `vp dev`            | 本地开发       | 默认不配置 `VITE_API_BASE_URL`（同源请求由 `VITE_API_PROXY_TARGET` 代理），默认不配置 `VITE_UMAMI_WEBSITE_ID`（不注入统计脚本）    | `白箱` / 白色方块（如需本地预览测试态可传 `VITE_APP_ENV=test`）                |
+| 环境 | 环境标识 (`VITE_APP_ENV`) | 命令                | 发布与部署渠道                 | API 与 Umami 配置                                                                                                                               | 页面标题 / 图标                                                                |
+| ---- | ------------------------- | ------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| 正式 | `prod`                    | `vp run build:prod` | GitHub Actions（`v*.*.*` tag） | 在 `prod` Environment Variables 配置正式服 `VITE_API_BASE_URL`（必填）与正式服专用 `VITE_UMAMI_WEBSITE_ID`（及可选 `VITE_UMAMI_DOMAINS`）       | `白箱` / 白色方块（`/logo.webp`）                                              |
+| 测试 | `test`                    | `vp run build:test` | GitHub Actions（`sit` 分支）   | 在 `sit` Environment Variables 单独配置测试服 `VITE_API_BASE_URL`（必填）与测试服专用 `VITE_UMAMI_WEBSITE_ID`（严禁与正式服共用或回落仓库变量） | `【测试】白箱` / 橙色方块（`/logo-test.webp`），使用手册同步带 `【测试】` 前缀 |
+| 本地 | 默认 `dev`                | `vp dev`            | 本地开发                       | 默认不配置 `VITE_API_BASE_URL`（同源请求由 `VITE_API_PROXY_TARGET` 代理），默认不配置 `VITE_UMAMI_WEBSITE_ID`（不注入统计脚本）                 | `白箱` / 白色方块（如需本地预览测试态可传 `VITE_APP_ENV=test`）                |
 
 > **环境隔离说明**：
 >
-> - `build:prod` 与 `build:test` 只负责注入和校验 `VITE_APP_ENV`，仍会继承当前执行环境中的 `VITE_API_BASE_URL`、`VITE_UMAMI_WEBSITE_ID` 与 `VITE_UMAMI_DOMAINS`。本地构建或配置部署平台时，务必确认后端接口地址与统计站点标识与目标环境一致，避免出现测试版页面请求正式服后端或埋点混用。
-> - 未配置 `VITE_API_BASE_URL`（或为空）时，前端接口请求使用空前缀（同源相对路径，如 `/app/...`、`/common/...`），仅适用于与后端同域反代部署或本地 `vp dev` / `vp preview` 代理场景。
+> - `build:prod` 与 `build:test` 只负责注入和校验 `VITE_APP_ENV`，仍会继承当前执行环境中的 `VITE_API_BASE_URL`、`VITE_UMAMI_WEBSITE_ID` 与 `VITE_UMAMI_DOMAINS`。配置 GitHub Environments 时，务必将 `VITE_*` 独立配置在 `prod` / `sit` Environment 下并移除仓库级 `VITE_*` 变量，避免静默回落导致测试版请求正式服或埋点混用。
+> - 未配置 `VITE_API_BASE_URL`（或为空）时，前端接口请求使用空前缀（同源相对路径，如 `/app/...`、`/common/...`），仅适用于与后端同域反代部署或本地 `vp dev` / `vp preview` 代理场景；正式与测试 CI 发布均强制要求非空 `VITE_API_BASE_URL`。
 
 构建产物会在根目录生成 `version.json`（含 `version`、`buildTime`、`environment` 字段），便于部署核验与排查。正式发布打包（`vp run release:package`）会强制校验 `dist/version.json` 的 `environment` 为 `prod`，禁止将测试包作为正式包发布。
+
+### 生产静态容器镜像与自动发布
+
+仓库提供基于 Caddy（`caddy:2-alpine`）的非 root 生产静态镜像（[Dockerfile](./Dockerfile)、[Caddyfile](./Caddyfile)），监听 `:8080` 并提供 `/healthz` 探针、SPA 路由回退及分路径缓存策略：
+
+```bash
+# 1. 先构建静态产物（正式环境 build:prod，测试环境 build:test）
+VITE_API_BASE_URL=https://api.example.com vp run build:prod
+
+# 2. 构建并启动生产静态镜像
+docker build -t longlian-oa-frontend:local .
+docker run -d --rm --name shirohako-web -p 127.0.0.1:8080:8080 longlian-oa-frontend:local
+
+# 3. 执行静态镜像冒烟校验（/healthz、/version.json、缓存头、SPA 回退、MIME）
+node tools/verify-static-image.mjs http://127.0.0.1:8080 prod --expected-version-json dist/version.json
+```
+
+CI 发布流水线（[.github/workflows/publish-frontend.yml](./.github/workflows/publish-frontend.yml)）与后端保持一致：
+
+- **正式发版（推送 `v*.*.*` tag）**：构建 `prod` 产物 → 发布 GitHub / CNB Release ZIP → 复用同一份 ZIP 单次构建并冒烟校验 Caddy 镜像 → 推送至 GHCR 与 CNB（`:<version>`、`:<major>.<minor>`、`:latest`，禁止覆盖已发布的固定版本）；当仓库级 Variable `ENABLE_AUTO_DEPLOY=true` 时触发 `longlian-online/longlian-deploy`（`project: shirohako-frontend`）。
+- **测试发布（推送 `sit` 分支）**：构建 `test` 产物 → 单次构建并冒烟校验 Caddy 镜像 → 推送不可变标签 `:sit-<7位SHA>` 至 GHCR 与 CNB；当 `ENABLE_AUTO_DEPLOY=true` 时触发 `longlian-online/longlian-deploy` 自动更新测试服。
 
 ### 常用命令
 
