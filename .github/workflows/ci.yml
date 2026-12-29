@@ -63,6 +63,19 @@ jobs:
           VITE_API_BASE_URL: ""
         run: vp run --no-cache build:prod
 
+      - name: Build and smoke-verify static Docker image
+        if: ${{ steps.target.outputs.live == '0' }}
+        env:
+          DOCKER_BUILDKIT: "1"
+        run: |
+          set -Eeuo pipefail
+          docker build -t shirohako-frontend:ci .
+          container=$(docker run -d -p 127.0.0.1:18080:8080 shirohako-frontend:ci)
+          trap 's=$?; if [ "$s" -ne 0 ]; then docker logs "$container" >&2 || true; fi; docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          base_url=http://127.0.0.1:18080
+          curl -fsS --connect-timeout 2 --max-time 5 --retry 5 --retry-all-errors --retry-delay 1 "$base_url/health" >/dev/null
+          node tools/verify-static-image.mjs "$base_url" prod
+
       - name: Install Playwright headless Chromium
         run: vp exec playwright install --with-deps --only-shell chromium
 
@@ -88,6 +101,7 @@ jobs:
             echo "| \`vp check\` | 格式（oxfmt）+ 静态检查（oxlint）+ 类型检查（含 E2E） |"
             echo "| \`vp test --run\` | 单元测试与页面/组件集成测试（Vitest） |"
             echo "| \`vp run build:prod\` | 实际正式环境构建（\`tsc && vp build\`，注入 \`VITE_APP_ENV=prod\`） |"
+            echo "| \`docker build + verify-static-image\` | 复用 \`dist/\` 构建 Static Web Server 生产静态镜像并运行容器冒烟校验 |"
             echo "| \`vp run test:e2e\` | PC 端 Chromium（1440×900）黑盒黄金链路验收 |"
           } >> "$GITHUB_STEP_SUMMARY"
 

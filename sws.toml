@@ -1,0 +1,40 @@
+[general]
+host = "0.0.0.0"
+port = 8080
+root = "/srv"
+log-level = "warn"
+health = true
+compression = true
+cache-control-headers = true
+redirect-trailing-slash = false
+security-headers = false
+
+[advanced]
+
+# 静态资源目录与根目录带扩展名文件原样放行（缺失时返回 404，不回退 index.html）
+[[advanced.rewrites]]
+source = "/{assets,vendor}/{**}"
+destination = "/$1/$2"
+
+[[advanced.rewrites]]
+source = "/docs/screenshots/{**}"
+destination = "/docs/screenshots/$1"
+
+[[advanced.rewrites]]
+source = "/{*.*}"
+destination = "/$1"
+
+# 其余前端路由统一重写到 /index.html（避免 /docs 与 dist/docs/ 物理目录冲突）
+[[advanced.rewrites]]
+source = "/**"
+destination = "/index.html"
+
+# /assets/* 沿用内置 cache-control-headers（200/304 为 max-age=31536000，404 为 no-cache）
+# 入口 HTML、清单、/vendor/* 与无哈希静态资源强制协商缓存（no-cache）
+[[advanced.headers]]
+source = "/{index.html,version.json,flyfish-viewer-assets.json,logo.webp,logo-test.webp,logo-full.webp,favicon.ico,favicon.svg,icons.svg}"
+headers = { Cache-Control = "no-cache" }
+
+[[advanced.headers]]
+source = "/{vendor,docs/screenshots}/**"
+headers = { Cache-Control = "no-cache" }
