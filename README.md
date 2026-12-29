@@ -131,13 +131,16 @@ docker build -t longlian-oa-frontend:local .
 docker run -d --rm --name shirohako-web -p 127.0.0.1:8080:8080 longlian-oa-frontend:local
 
 # 3. 执行静态镜像冒烟校验（/healthz、/version.json、缓存头、SPA 回退、MIME）
-node tools/verify-static-image.mjs http://127.0.0.1:8080 prod --expected-version-json dist/version.json
+node tools/verify-static-image.mjs http://127.0.0.1:8080 prod
 ```
 
-CI 发布流水线（[.github/workflows/publish-frontend.yml](./.github/workflows/publish-frontend.yml)）与后端保持一致：
+[发布流水线](./.github/workflows/publish-frontend.yml) 使用与后端相同的 Docker Actions 构建镜像并推送至 GHCR 和 CNB。PR CI 会用正式构建产物启动真实容器，执行上面的冒烟校验。
 
-- **正式发版（推送 `v*.*.*` tag）**：构建 `prod` 产物 → 发布 GitHub / CNB Release ZIP → 复用同一份 ZIP 单次构建并冒烟校验 Caddy 镜像 → 推送至 GHCR 与 CNB（`:<version>`、`:<major>.<minor>`、`:latest`，禁止覆盖已发布的固定版本）；当仓库级 Variable `ENABLE_AUTO_DEPLOY=true` 时触发 `longlian-online/longlian-deploy`（`project: shirohako-frontend`）。
-- **测试发布（推送 `sit` 分支）**：构建 `test` 产物 → 单次构建并冒烟校验 Caddy 镜像 → 推送不可变标签 `:sit-<7位SHA>` 至 GHCR 与 CNB；当 `ENABLE_AUTO_DEPLOY=true` 时触发 `longlian-online/longlian-deploy` 自动更新测试服。
+- **正式发布**（稳定版本标签 `vX.Y.Z`）：GitHub 和 CNB Release 发布同一份 ZIP 及校验文件，镜像从该 ZIP 解压构建，标签为 `X.Y.Z`、`X.Y`、`latest`。
+- **测试发布**（推送 `sit` 分支）：直接打包 `build:test` 的 `dist/`，仅推送 `sit-<7位SHA>`。
+- 两个 Environment 分别配置 `CNB_REGISTRY_TOKEN`（`registry-package:rw`）。任一镜像仓库已存在固定版本标签时停止推送，避免覆盖。
+
+过渡期保持仓库变量 `ENABLE_AUTO_DEPLOY` 未设置或为 `false`。镜像发布后在 `longlian-deploy` 手动更新 `<sit|prod>/shirohako-frontend/version.env` 中的 `IMAGE_TAG` 并同步 CNB。部署仓库接入后，在两个 Environment 配置 `DEPLOY_TRIGGER_TOKEN`（仅授权部署仓库的 Actions 读写），再将开关设为 `true`。双库推送成功后，流水线会通知部署仓库更新 `shirohako-frontend`。
 
 ### 常用命令
 
